@@ -1,6 +1,6 @@
 # 迁移最早的笔记仓库 ~/repos/notes 的总计划
 
-Status: In progress — 下一步：在新 session 中做批次 4（网络）；每批一个 session。批次 1 的 14 张卡、批次 2 的 25 张卡、批次 3 的 10 张卡待 Anki 打开后推送
+Status: In progress — 下一步：在新 session 中做批次 5（算法）；每批一个 session。批次 1 的 14 张卡、批次 2 的 25 张卡、批次 3 的 10 张卡待推送（批次 4 已推送）；批次 1–3 并入中文笔记的英文段落待用户决定是否改成中文（见「决定」7）
 
 `~/repos/notes` 是最早的笔记仓库（856 个提交，最后提交 2026-09-23，曾发布为 GitHub Pages）。本文件是这次迁移的汇总文件；各批次需要单独任务文件时，在其 Status 写明由本文件统筹。
 
@@ -34,7 +34,7 @@ Status: In progress — 下一步：在新 session 中做批次 4（网络）；
 - [x] 1. C++（约 1,370 行）：`cpp/cpp.org`、`cpp/cppconcurrency.org` → `C++/`（`cpp/examples/atm.cc` 不迁）
 - [x] 2. 操作系统 / CS:APP（约 2,000 行）：`os/os.org`（CS:APP）、`os/apue.org`、`os/linux_programming.org` → `Linux/`；表示、优化、链接等语言 / 体系结构内容按主题分到 `C++/` 或新归属
 - [x] 3. Linux 使用与性能（约 1,360 行）：`os/linux.org`、`os/shell_scripting.org`、`geekbang/Linux性能优化.org` → `Linux/`（`deployment/docker.org`、`git/git.org` 跳过）
-- [ ] 4. 网络（约 1,330 行）：`os/network.org`、`os/linux.org` 的 Network / DNS 一节（批次 3 留下）、`geekbang/网络协议.org`、`web/webserver.org`、`web/oauth.org` → `Network/`（OAuth 可能归 `Tools/` 或 `SystemDesign/`）
+- [x] 4. 网络（约 1,330 行）：`os/network.org`、`os/linux.org` 的 Network / DNS 一节（批次 3 留下）、`geekbang/网络协议.org`、`web/webserver.org`、`web/oauth.org` → `Network/`（OAuth 可能归 `Tools/` 或 `SystemDesign/`）
 - [ ] 5. 算法（约 1,470 行）：`cs/algorithms.org`、`geekbang/数据结构算法拾遗.org`、`cs/crypto.org` → `Algorithms/`
 - [ ] 6. Python 语言 a（约 3,170 行）：`python/basic.org`、`python/fluent.org` → `Python/`
 - [ ] 7. Python 语言 b（约 1,950 行）：`python/cookbook.org` → `Python/`（预计大部分是可查询的配方，删减最多）
@@ -55,12 +55,13 @@ Status: In progress — 下一步：在新 session 中做批次 4（网络）；
 
 ## 决定（2026-12-12，用户）
 
-1. 迁入的笔记统一用英语（并入现有中文笔记时，新增部分也用英语）。
+1. 迁入的新笔记统一用英语。并入现有笔记时，按原笔记的语言写（2026-12-12 批次 4 中用户更正，原先写的是「并入中文笔记也用英语」）；卡片语言跟随来源笔记。
 2. 新领域（数据库、设计模式、微积分、离散数学、Emacs / Org、经济学与期货等）的档位不提前定，迁到该领域时再问。
 3. 数据库 → `SystemDesign/`；设计模式 → `Programming/`；微积分 → 新大类 `Calculus/`；离散数学 → 新大类 `Math/`。
 4. 直接跳过：`data/data_analysis.org`（numpy / pandas）、`data/web_scraping.org`、`gui/pyqt.org`、`web/flask.org`、`deployment/docker.org`、`git/git.org`。收尾时在不迁清单里登记。
 5. `notebooks/`、`codes/` 全部不迁（含 `cpp/examples/atm.cc`、两个 `.el` 小游戏）。
 6. 源内容按书籍 / 课程资料处理（过准入测试才留），不当作须保全信息的用户草稿；明显是用户自己的判断或经历的段落归 `My Take :mine:`，拿不准的记入本文件问用户。
+7. 待用户决定：批次 1–3 按旧规则向中文笔记并入了英文段落（如批次 3 的 `shell_scripting_pitfalls`、`linux_users_groups`、`linux_boot_process`，批次 1–2 的 C++ / Linux 笔记，及对应卡片），是否改写成中文。
 
 节奏（2026-12-12 用户决定，覆盖上一轮「连续做完各批」的约定）：*每一批（含批次 0）在一个新 session 中完成*。新 session 从本文件开始，做下一个未勾选的批次：做完笔记、索引、卡片、验证、`org-roam-db-sync` 和本地提交后，勾选该批、更新 Status 和进度记录，然后停下，不接着做下一批。途中的小取舍记入本文件；进入新领域时先问档位。
 
@@ -75,3 +76,4 @@ Status: In progress — 下一步：在新 session 中做批次 4（网络）；
 - 2026-12-12：批次 2（CS:APP / APUE / Linux Programming）完成。源文件以 API 原型、指令表和硬件细节为主，按准入测试大量删减。新建 4 篇：`C++/cpp_integer_floating_point_arithmetic`（补码、溢出 UB、有无符号混用、除法与移位、IEEE 754、非规格化数变慢）接入 C++ Language Core；`C++/x86_64_assembly_reading`（取汇编、AT&T / Intel、System V 调用约定、编译器惯用法）接入 C++ Toolchain；`Linux/instruction_level_parallelism`（延迟 / 吞吐界、多累加器、优化障碍、条件传送）接入 Computer Hardware；`Linux/linux_signals`（不排队、handler 安全、EINTR、sigsuspend、进程组与 Ctrl-C，吸收 `linux_programming.org`）接入 Linux Processes。并入：`cpp_compilation_linking`（目标文件节、GCC 10 `-fno-common`、PIC / GOT / PLT、lazy binding、符号插入与 `LD_PRELOAD`；加 TOC）、`cpu_cache_hierarchy`（组相联、三类未命中、2 的幂步长冲突实测、写分配）、`cpp_condition_variables`（信号量对比与有界缓冲区）、`cpp_mutexes_locks_deadlock`（`shared_mutex` 写者饥饿实测）。均在 Intel Core Ultra 7 155H、GCC 16.2.1、glibc 2.44 上核对；发现 C++26 饱和运算在 libstdc++ 16 中名为 `std::saturating_add`（`add_sat` 不存在），已写入笔记。删去：整数 / 浮点公式推导、指令与寻址表、DRAM / 磁盘 / SSD / 总线、gprof、Unix I/O 与 socket API（文件描述符、I/O 多路复用已有笔记）、pthread API、`setjmp` / `longjmp`、生产者-消费者 / 读者-写者完整程序；`apue.org` 的预读已由 Page Cache 笔记覆盖。未迁图片（保留内容不需要）。源中无用户自己的判断，没有 `My Take`。新增 25 张卡（`ankinotes/cpp.org` 15、`ankinotes/linux.org` 10，英语）；Anki 未运行，尚未推送。
 - 2026-12-12：批次 3 方案。`geekbang/Linux性能优化.org` 与 `os/linux.org` 的 Profiler、进程状态、信号、`/proc`、文件类型、硬链接、目录结构、cron、用户三个文件、启动流程均已被 2026-10-26 / 27 迁入的 `Linux/` 笔记完整覆盖，不迁。新建 2 篇：`Linux/systemd_units_services`（接入 System Administration and Shell，变为 8 个子节点）、`Linux/linux_logging_journald_syslog`（接入 Observability and Troubleshooting，变为 8 个）。并入：`shell_scripting_pitfalls`（读行与管道子 shell、`[ ]` 中的 `<` `>`、花括号展开与通配、`which` 与 `command -v`、`$[ ]`）、`linux_users_groups`（`useradd` 不建主目录、sudo 的环境重置与重定向）、`linux_boot_process`（改 GRUB 配置的正确位置）。`os/linux.org` 的 Network / DNS 一节（`resolv.conf`、`nsswitch.conf`、`dig +trace`，及图片 `os/DNSRecordType.png`、`os/DNSProcessing.png`）留给批次 4 与 `geekbang/网络协议.org` 的 DNS 内容一起处理。LDAP、命令选项表、Shell 基本语法、bc 用法删去（可查询）。
 - 2026-12-12：批次 3 完成。新建 `Linux/systemd_units_services`（依赖与顺序分离、enable 与 start、文件分层与 drop-in、依赖选项对比、`Type=` 对比、stop / disable / mask；在 systemd 262 上用临时用户 unit 实测 `Requires=` 不带 `After=` 时并行启动、依赖失败仍启动，`Type=simple` 对不存在的程序也报成功而 `Type=exec` 报错）和 `Linux/linux_logging_journald_syslog`（日志管道 PlantUML 图、facility / severity、journald 与 rsyslog 对比、持久化、容量与限速、logrotate 与打开的 fd；发现 systemd 262 的 `Storage=` 编译默认已是 persistent，旧资料写 auto）。并入：`shell_scripting_pitfalls` 新增 Reading Lines and Comparing Values 一节（bash 5.3.20 实测）、`linux_users_groups` 新增 Account and sudo Pitfalls 一节、`linux_boot_process` 增一条 GRUB 配置。均用英语。源中无用户自己的判断，没有 `My Take`；未迁图片（syslog 表格图过准入测试后不需要）。`ankinotes/linux.org` 新增 10 张卡（英语）；Anki 未运行，尚未推送。
+- 2026-12-12：批次 4（网络）完成。档位：HTTP 能判断、OAuth 知道，放 `Network/`（已写入 learning-goals）。新建 4 篇英语笔记：`Network/ip_addressing_forwarding_icmp`（CIDR 与广播地址、常见地址段、最长前缀匹配、头部字段、ICMP 与 traceroute 读法、分片为何被避免、IPv6 差异与过渡、距离向量 vs 链路状态与 BGP）接入 Fundamentals；`Network/dns_resolution`（递归 / 迭代、Linux 的 nsswitch → systemd-resolved 路径、记录类型、传输、TTL / ndots / dig 与 getent 不一致 / 端口 53 被劫持等坑；PlantUML 图）、`Network/http_semantics_caching_versions`（安全与幂等、易混状态码、重定向与 PRG（curl 8.24.0 实测 301/302/303 改 GET、307/308 保留 POST）、Cache-Control 与再验证、Cookie 属性、HTTP/1.1 / 2 / 3 对比、server push 已废弃）、`Network/oauth2_authorization`（角色、授权码 + PKCE 流程图、token 种类、OAuth 与 OIDC、坑）接入新建的中间索引 `Network/application_protocols`（Application Protocols），并把 TLS 笔记从 Fundamentals 移到这里（ID 不变）。并入（按原笔记语言用中文）：`network_layers_data_units` 新增「各层的检错」（CRC vs 校验和、汉明距离）、`nat_dhcp_home_networks` 加 PXE 一条、`linux_routing_policy_routing` 能力地图加 =UP= / =LOWER_UP= 一行；英语笔记 `Tools/keycloak` 加一句指向 OAuth 笔记。核对：Python 3.14 ~ipaddress~（IPv6 压缩、广播地址）、本机 sysctl 与上游默认一致（~ipfrag_time~ 30、~icmp_ratelimit~ 1000、~ip_default_ttl~ 64、~bc_forwarding~ 0；~default_qdisc~ 本机 fq_codel 来自 systemd 的 50-default.conf）、systemd-resolved 262 与 dig 9.20.31。删去：物理层（时延公式、调制、Nyquist / Shannon）、奇偶校验与 CRC / Hamming 计算步骤、停等与滑动窗口（TCP 笔记已有）、ALOHA / CSMA / MACA / 令牌环、交换机内部与 STP（档位「不需要」）、TCP 握手图（已有）、知名端口表、`ip` / `ifconfig` 配置命令、qdisc 细节、URL 结构、urllib、Heroku、负载均衡（SystemDesign 已有）、HTTPS 概述（TLS 笔记已有）、`os/linux.org` DNS 一节中的 BIND、nsswitch 无配置时的默认值。未迁图片（改用 PlantUML 或文字）。源中无用户自己的判断，没有 `My Take`。`ankinotes/network.org` 新增 21 张卡（20 张英语、1 张中文），已推送到 Anki。

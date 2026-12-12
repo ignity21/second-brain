@@ -1,0 +1,11 @@
+:PROPERTIES:
+:ID:       ce9f2db8-5b94-4de5-b020-2a7490689070
+:ROAM_ALIASES: "应用层协议"
+:END:
+#+title: Networking Application Protocols
+#+filetags: :Network:
+
+* [[id:8a1d8e55-92b3-4409-84fc-bbf798b95984][DNS Resolution]]
+* [[id:bd717382-4d1f-451a-bbbd-b19069ad946f][HTTP]]
+* [[id:176c3083-6489-4b3e-a17e-41eaebc62bee][TLS Handshake and Certificates]]
+* [[id:87c7a369-df97-4d28-b7fe-e41a57c4795e][OAuth 2.0 and OpenID Connect]]

@@ -1,0 +1,63 @@
+:PROPERTIES:
+:ID:       87c7a369-df97-4d28-b7fe-e41a57c4795e
+:ROAM_ALIASES: "OAuth 2.0 授权"
+:END:
+#+title: OAuth 2.0 Authorization and OpenID Connect
+#+filetags: :Network:
+
+* Intuition
+OAuth 2.0 lets a user grant an application limited access to their data on another service /without giving the application their password/. The application gets an access token instead: limited in scope and lifetime, and revocable on its own.
+
+| Role | Example |
+|---|---|
+| Resource owner | The user |
+| Client | The app that wants access (a web app, mobile app, CLI) |
+| Authorization server | Issues tokens after the user logs in and consents (Google accounts, Keycloak) |
+| Resource server | The API holding the data; validates the token on every request |
+
+The client never has to understand the token: the authorization server issues it and the resource server validates it. A /scope/ is a space-separated string set (e.g. =openid email repo:read=) that names the rights requested, and the resource server defines what each scope means.
+
+* Authorization Code Flow with PKCE
+The default flow for any client with a user, including single-page and mobile apps:
+
+#+begin_src plantuml :file images/oauth2_auth_code_pkce.png
+@startuml
+actor User as U
+participant Client as C
+participant "Authorization server" as AS
+participant "Resource server" as RS
+C -> C : generate code_verifier,\ncode_challenge = SHA256(verifier)
+C -> U : redirect to AS /authorize\n(client_id, scope, redirect_uri, state, code_challenge)
+U -> AS : log in, consent
+AS -> U : redirect to redirect_uri?code=...&state=...
+U -> C : follows redirect (code via browser)
+C -> AS : POST /token (code, code_verifier)
+AS -> AS : check SHA256(verifier) == challenge
+AS --> C : access_token (+ refresh_token, id_token)
+C -> RS : Authorization: Bearer <access_token>
+RS --> C : data
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/oauth2_auth_code_pkce.png]]
+
+- The code travels through the browser and may leak (history, logs, a malicious app registered for the same redirect scheme), so it is useless alone: it is single-use, short-lived and must be exchanged on a back channel.
+- *PKCE* binds the code to the client that started the flow: only the holder of the original =code_verifier= can redeem it. Public clients (SPA, mobile, CLI) have no secret to protect the exchange, which is why PKCE was invented for them; current guidance uses it for every client.
+- =state= ties the redirect to the session that started it and stops cross-site request forgery on the callback.
+
+Other grants: *client credentials* for service-to-service calls with no user; *device code* for TVs and CLIs without a browser (the user approves on another device). The /implicit/ grant (token returned directly in the URL fragment) and the /password/ grant (client collects the user's password) are deprecated by the OAuth security best practice (RFC 9700) and dropped from the OAuth 2.1 draft.
+
+* Tokens
+| Token | Audience | Purpose |
+|---|---|---|
+| Access token | Resource server | Authorises API calls; short-lived (minutes). Either opaque (the API asks the AS: introspection) or a signed JWT the API verifies locally |
+| Refresh token | Authorization server | Gets new access tokens without asking the user again; long-lived, must be stored safely; often rotated on every use |
+| ID token | Client | OpenID Connect only: a JWT saying /who the user is/ (=sub=, =email=, ...) |
+
+*OAuth is authorization; OpenID Connect (OIDC) adds authentication.* "Log in with Google" is OIDC: the =openid= scope makes the server also return an ID token, and the client must validate its signature, issuer, audience and expiry. Using a bare access token as proof of identity is the classic mistake: a token issued to another app for the same user would also be accepted.
+
+* Pitfalls
+- *Bearer tokens work for whoever holds them*: anyone who obtains one (logs, a leaked URL, a compromised browser extension) can use it until it expires. Send them only over TLS, in the =Authorization= header rather than a query string, and keep access tokens short-lived.
+- *A JWT access token cannot be revoked before it expires* without extra machinery (a deny list or introspection), because the API checks it locally; that is the price of not calling the authorization server on each request.
+- *Validate =redirect_uri= exactly*: prefix or wildcard matching on the authorization server lets an attacker send the code to their own URL.

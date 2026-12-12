@@ -60,6 +60,7 @@ S -> C : ACK
 - 续租：租期过半（T1）时单播找原服务器续；到 87.5%（T2）仍未续上，就广播找任意服务器；租期到期则放弃地址。
 - 广播不跨路由器。DHCP 服务器不在本网段时，要由路由器上的 DHCP 中继（relay）转发。
 - 除了地址，Offer / ACK 中的选项还带子网掩码、默认网关、DNS 服务器和租期；设备拿到的网关和 DNS 不对，先查这里。
+- 网络启动（PXE）也从 DHCP 开始：固件里的 PXE 客户端先用 DHCP 要地址，DHCP 应答中的两个额外字段告诉它从哪里启动： =next-server= （TFTP 服务器）和 =filename= （引导程序）。之后它用 TFTP 下载引导程序、内核和 initramfs。dnsmasq（OpenWRT）中对应 =dhcp-boot= 选项。
 
 ** OpenWRT 中的 DHCP
 - DHCPv4 由 dnsmasq 提供（同时兼做 DNS 转发），IPv6 的 DHCPv6 和路由通告（RA）由 odhcpd 负责；配置在 =/etc/config/dhcp= 。

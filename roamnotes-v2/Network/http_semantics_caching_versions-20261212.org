@@ -1,0 +1,105 @@
+:PROPERTIES:
+:ID:       bd717382-4d1f-451a-bbbd-b19069ad946f
+:ROAM_ALIASES: "HTTP 语义、缓存与版本"
+:VERIFIED_WITH: curl 8.24.0 (2026-12-12)
+:END:
+#+title: HTTP Semantics, Caching and Versions
+#+filetags: :Network:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#method-semantics][Method Semantics]]
+- [[#status-codes-worth-distinguishing][Status Codes Worth Distinguishing]]
+- [[#redirects-and-postredirectget][Redirects and Post/Redirect/Get]]
+- [[#caching][Caching]]
+- [[#cookies][Cookies]]
+- [[#http11-vs-http2-vs-http3][HTTP/1.1 vs HTTP/2 vs HTTP/3]]
+- [[#misconceptions][Misconceptions]]
+
+* Intuition
+HTTP is a stateless request/response protocol: a request line (method, target, version), headers, an optional body; a response has a status line, headers and a body. Header names are case-insensitive (HTTP/2 and 3 require them in lowercase on the wire). =Host= is mandatory in HTTP/1.1 because one IP address serves many sites.
+
+Most of what a programmer needs to judge is not the syntax but the /promises/ attached to methods, status codes and headers. Browsers, proxies, CDNs, crawlers and client libraries act on those promises without asking the application: they retry, cache and prefetch.
+
+* Method Semantics
+| Method | Safe | Idempotent | Cacheable | Typical use |
+|---|---|---|---|---|
+| GET | yes | yes | yes | Read a resource |
+| HEAD | yes | yes | yes | Same as GET but headers only (size, type, freshness) |
+| OPTIONS | yes | yes | no | Ask what the server supports; CORS preflight |
+| PUT | no | yes | no | Create or replace the resource at this URL |
+| DELETE | no | yes | no | Remove it |
+| POST | no | no | rarely | Create a child resource, submit a form, any action |
+| PATCH | no | no | no | Partial update |
+
+- *Safe* = the client asks for no state change. Crawlers, link prefetchers and browser previews follow GET links freely, so a GET that deletes or sends something will eventually fire by accident.
+- *Idempotent* = repeating the request has the same effect as sending it once. Clients and proxies retry idempotent requests automatically after a dropped connection; a POST is not retried, and the browser warns before resubmitting one. Make non-idempotent operations safe to retry with an idempotency key the server deduplicates on.
+- POST is not "more secure" than GET: both are plain text without TLS. The real difference is that GET parameters end up in the URL, hence in history, logs and the =Referer= header.
+
+* Status Codes Worth Distinguishing
+| Code | Meaning | Not to confuse with |
+|---|---|---|
+| 401 Unauthorized | Not authenticated: send credentials | 403 Forbidden: authenticated, but not allowed |
+| 404 Not Found | No such resource (also used to hide a 403) | 410 Gone: removed on purpose |
+| 429 Too Many Requests | Rate limited; honour =Retry-After= | 503: the server is overloaded overall |
+| 502 Bad Gateway | The proxy got an invalid response or connection error from upstream | 504 Gateway Timeout: upstream did not answer in time |
+| 304 Not Modified | Cached copy is still valid (answer to a conditional request) | |
+
+* Redirects and Post/Redirect/Get
+| Code | Permanent | Method on the follow-up request |
+|---|---|---|
+| 301 Moved Permanently | yes | POST may become GET (historical browser behaviour) |
+| 302 Found | no | POST may become GET |
+| 303 See Other | no | Always GET |
+| 307 Temporary Redirect | no | Unchanged: POST stays POST with its body |
+| 308 Permanent Redirect | yes | Unchanged |
+
+Verified with ~curl -L -d x=1~ (curl 8.24.0) against a local server: after 301, 302 and 303 curl sent =GET= without a body; after 307 and 308 it re-sent =POST= with the body. ~--post301~, ~--post302~, ~--post303~ force curl to keep POST.
+
+*Post/Redirect/Get (PRG)*: after a successful form POST, answer =303= with =Location= pointing at the result instead of =200= with a page. The browser then GETs the result, so reloading the page or going back repeats a harmless GET rather than resubmitting the form.
+
+* Caching
+Caches sit in the browser, in shared proxies and CDNs, and in reverse proxies in front of the application. All of them follow the response's =Cache-Control=:
+
+| Directive | Meaning |
+|---|---|
+| =max-age=N= | Fresh for N seconds; served from cache without asking |
+| =s-maxage=N= | Same, for shared caches (CDN) only |
+| =no-cache= | /May/ be stored, but must be revalidated before every use |
+| =no-store= | Never store (sensitive data) |
+| =private= / =public= | Only the browser may store it / shared caches may too |
+| =immutable= | Will never change while fresh; the browser skips revalidation even on reload |
+
+After a response goes stale, the cache /revalidates/: it sends =If-None-Match: <ETag>= (or =If-Modified-Since=), and the server replies =304 Not Modified= with no body if nothing changed. Revalidation saves bandwidth, not the round trip.
+
+The common pattern for web assets: put a content hash in the file name (=app.3f9a2c.js=) and serve it with =max-age=31536000, immutable=; serve the HTML that references it with =no-cache=, so a deploy is picked up on the next page load.
+
+* Cookies
+The server sends =Set-Cookie: name=value; attributes=; the browser returns =Cookie: name=value= on later matching requests. Because HTTP is stateless, a session is usually just a random session ID in a cookie, mapped to state on the server.
+
+| Attribute | Effect |
+|---|---|
+| =Domain=, =Path= | Which requests carry the cookie. Without =Domain= it goes to the exact host only; with it, to subdomains as well |
+| =Expires= / =Max-Age= | Persistent cookie; without them it is a session cookie, gone when the browser session ends |
+| =Secure= | Only sent over HTTPS |
+| =HttpOnly= | Hidden from JavaScript (~document.cookie~), so an XSS bug cannot read the session ID |
+| =SameSite= | =Strict=: never on cross-site requests; =Lax=: only on top-level navigations (clicking a link), the main CSRF defence; =None=: always, and requires =Secure=. Chromium treats a missing =SameSite= as =Lax=; other browsers differ, so set it explicitly |
+
+* HTTP/1.1 vs HTTP/2 vs HTTP/3
+| | HTTP/1.1 | HTTP/2 | HTTP/3 |
+|---|---|---|---|
+| Transport | TCP (+ TLS) | TCP + TLS (browsers only use h2 over TLS, negotiated by ALPN) | QUIC over UDP, TLS 1.3 built in |
+| Concurrency on one connection | One request at a time (keep-alive reuses the connection; pipelining is effectively unused), so browsers open about 6 connections per host | Many streams multiplexed as binary frames | Many independent streams |
+| Head-of-line blocking | At the HTTP level: a slow response blocks the queue | Solved at HTTP level, but one lost TCP segment stalls /all/ streams | Loss only stalls the stream it belongs to |
+| Headers | Plain text, repeated every request | HPACK compression | QPACK |
+| Handshake to first request | TCP + TLS (2 RTT with TLS 1.3 on a new connection) | Same | 1 RTT (0-RTT on resumption) |
+
+Version drift: HTTP/2 /server push/ (the server sends =style.css= before it is requested) is often listed as a feature, but it rarely helped and Chrome disabled it in version 106 (2022). Use =103 Early Hints= or =<link rel=preload>= instead.
+
+HTTP/1.1-era tricks such as domain sharding, sprite sheets and concatenating every script into one file work against HTTP/2, which wants one connection and fine-grained cacheable resources.
+
+* Misconceptions
+** GET vs POST is about how much data and how secure?
+Assumed: GET is for small requests and POST is for large or secret data.
+
+Actually: the difference that matters is semantics. GET is safe and idempotent, so it may be cached, prefetched, retried and bookmarked; POST is none of these. Size limits on URLs are an implementation detail and neither method encrypts anything; TLS does.

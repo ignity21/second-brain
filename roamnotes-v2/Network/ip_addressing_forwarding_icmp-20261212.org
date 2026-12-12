@@ -1,0 +1,142 @@
+:PROPERTIES:
+:ID:       6d3d1e94-6a10-4739-b887-2e532ab183c9
+:ROAM_ALIASES: "IP 协议：地址、转发与 ICMP"
+:END:
+#+title: IP Addressing, Forwarding and ICMP
+#+filetags: :Network:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#addresses-and-prefixes][Addresses and Prefixes]]
+- [[#forwarding-longest-prefix-match][Forwarding: Longest Prefix Match]]
+- [[#header-fields-that-matter][Header Fields That Matter]]
+- [[#icmp-and-traceroute][ICMP and traceroute]]
+- [[#fragmentation][Fragmentation]]
+- [[#ipv6-differences][IPv6 Differences]]
+- [[#how-routers-learn-routes][How Routers Learn Routes]]
+- [[#misconceptions][Misconceptions]]
+
+* Intuition
+IP is the "narrow waist" of the Internet: it asks almost nothing of the link below and promises almost nothing to the transport above. Every packet is an independent datagram carrying the full destination address; each router looks the destination up in its forwarding table and hands the packet to a next hop. There is no connection, no delivery guarantee and no ordering. Packets can be dropped, duplicated, reordered or take different paths, and anything better is built on top (TCP).
+
+The alternative design, virtual circuits, sets up a path first and lets packets carry only a short circuit label. Routers then keep per-connection state, which makes quality of service easier but failures harder to route around. IP chose per-destination state instead; ISPs still run circuit-like MPLS paths /inside/ their backbones, invisible to hosts.
+
+* Addresses and Prefixes
+An IPv4 address is 32 bits. In CIDR notation =10.100.122.2/24= the first 24 bits are the network prefix and the remaining 8 the host part; =/24= is the same as netmask =255.255.255.0=.
+
+Worked example (Python ~ipaddress~, 3.14):
+
+| Prefix | Netmask | Broadcast | Usable hosts |
+|---|---|---|---|
+| =10.100.122.0/24= | =255.255.255.0= | =10.100.122.255= | .1 – .254 (256 − 2) |
+| =192.168.1.64/26= | =255.255.255.192= | =192.168.1.127= | .65 – .126 (64 − 2) |
+
+Two kinds of broadcast address:
+- *Limited broadcast* =255.255.255.255=: "everyone on this link". Routers never forward it, which is why DHCP needs a relay to cross subnets.
+- *Directed broadcast* (prefix + all-ones host part, e.g. =10.100.122.255=): aimed at a remote subnet. It was abused for amplification attacks (smurf), so routers drop it by default; Linux has ~net.ipv4.conf.all.bc_forwarding~ = 0 and ~net.ipv4.icmp_echo_ignore_broadcasts~ = 1.
+
+Address ranges worth recognising on sight:
+
+| Range | Meaning | Where you meet it |
+|---|---|---|
+| =10.0.0.0/8=, =172.16.0.0/12=, =192.168.0.0/16= | Private (RFC 1918) | Home and office LANs, behind NAT |
+| =100.64.0.0/10= | Shared address space for carrier-grade NAT | Router WAN address under CGNAT; also Tailscale addresses |
+| =169.254.0.0/16= | Link-local | A host that asked DHCP and got no answer gave itself one |
+| =127.0.0.0/8= | Loopback | =127.0.1.1= is the Debian-style convention for the machine's own hostname in =/etc/hosts= |
+| =198.18.0.0/15= | Benchmarking (RFC 2544) | Proxy tools in "fake-IP" mode hand these out as DNS answers |
+
+* Forwarding: Longest Prefix Match
+A forwarding table maps prefixes to next hops, and prefixes may overlap (=192.24.0.0/18= via D and =192.24.12.0/22= via B). The rule is *longest matching prefix*: the most specific entry wins. This gives cheap defaults plus exceptions: a short prefix (ultimately =0.0.0.0/0=, the default route) catches everything, and longer prefixes carve out special cases for performance, cost or security.
+
+A host's table is usually just two entries:
+
+| Prefix | Next hop |
+|---|---|
+| My own subnet (e.g. =192.168.1.0/24=) | Deliver directly: ARP for the destination itself |
+| =0.0.0.0/0= | My router: ARP for the gateway's MAC, keep the remote IP in the packet |
+
+The link-layer half of that decision is in [[id:5dd548b6-be23-4868-b45b-0737c1d87509][Ethernet Switching, ARP and VLAN]].
+
+* Header Fields That Matter
+| Field | Purpose | Consequence |
+|---|---|---|
+| TTL (IPv6: hop limit) | Decremented at every router; at 0 the packet is dropped and an ICMP Time Exceeded goes back to the source | Stops forwarding loops from circulating forever; Linux sends with 64 |
+| Protocol (IPv6: next header) | What the payload is: 1 ICMP, 6 TCP, 17 UDP | |
+| Identification, flags (DF, MF), fragment offset | Fragmentation and reassembly | See [[*Fragmentation][Fragmentation]] |
+| DSCP / ECN (old ToS byte) | Priority class; ECN marks congestion instead of dropping | ~pfifo_fast~ (the kernel's built-in default qdisc) picks one of three priority bands from it; systemd overrides the default to ~fq_codel~, which ignores it |
+| Header checksum | Covers the header only, recomputed at every hop because TTL changes | Payload integrity is the transport's job; IPv6 dropped this checksum entirely |
+
+* ICMP and traceroute
+ICMP (IP protocol 1) is IP's error and diagnostic channel. A router that cannot forward a packet drops it and sends an ICMP message back to the packet's /source/ address, carrying the start of the offending packet so the sender can match it to a socket.
+
+| Message | Type / code | Used by |
+|---|---|---|
+| Destination unreachable (net / host / port) | 3 / 0, 1, 3 | Connection errors; port unreachable is how a UDP send to a closed port fails |
+| Fragmentation needed and DF set | 3 / 4 | Path MTU discovery |
+| Time exceeded in transit | 11 / 0 | traceroute |
+| Echo request / reply | 8 / 0 and 0 / 0 | ping |
+
+*traceroute* sends probes with TTL 1, 2, 3, ...; the router where the TTL hits zero answers with Time Exceeded, revealing itself, until the destination itself replies. The probe type differs by tool:
+
+| Tool | Default probe | Final reply |
+|---|---|---|
+| Linux ~traceroute~ | UDP to ports 33434 and up | ICMP port unreachable from the destination |
+| ~traceroute -I~, Windows ~tracert~ | ICMP echo request | Echo reply |
+| ~traceroute -T~, ~tcptraceroute~ | TCP SYN to a real port (e.g. 443) | SYN-ACK or RST; gets through firewalls that drop UDP / ICMP |
+| ~tracepath~ | UDP, also reports path MTU | Needs no root |
+
+Reading the output:
+- =* * *= at a middle hop means that router did not answer (ICMP rate-limited or filtered), not that packets are lost there. Linux itself limits ICMP errors (~net.ipv4.icmp_ratelimit~, default 1000 ms between messages per target).
+- High latency at one middle hop that does /not/ carry through to later hops is the router answering ICMP slowly on its CPU, not a bottleneck. Only latency or loss that persists to the final hop is real.
+- Each hop shows the path /to/ the destination; the return path can be different (asymmetric routing).
+
+Blocking all ICMP "for security" breaks Path MTU discovery; the resulting black hole is described in [[id:72d3cced-60c4-4109-bc8c-a4ccbec10039][Network Layers and Data Units]].
+
+* Fragmentation
+When an IPv4 packet is larger than the next link's MTU and DF is clear, the router splits it: every fragment gets a copy of the header with the same Identification, its own length, an offset (in 8-byte units) and MF set on all but the last. Only the destination reassembles.
+
+Why everything avoids it:
+- *Loss amplification*: losing any fragment loses the whole packet, and there is no fragment-level retransmission.
+- *Middleboxes are blind*: only the first fragment contains the TCP/UDP ports, so NAT and firewalls must reassemble or guess.
+- *Reassembly costs and attacks*: the receiver holds partial packets (Linux caps this at ~net.ipv4.ipfrag_high_thresh~, 4 MiB, and drops incomplete ones after ~ipfrag_time~, 30 s); overlapping-fragment tricks have a long history of exploits.
+
+So TCP sizes segments by MSS and sets DF; QUIC sets DF and starts at 1200-byte packets; DNS over UDP keeps EDNS buffer sizes around 1232 bytes. IPv6 went further: *routers never fragment*. Only the sending host may, using an extension header, and every IPv6 link must carry at least 1280 bytes.
+
+* IPv6 Differences
+| Topic | IPv4 | IPv6 |
+|---|---|---|
+| Address | 32 bits, dotted decimal | 128 bits, eight groups of 4 hex digits |
+| Header | Variable, with options and checksum | Fixed 40 bytes plus chained extension headers; no checksum |
+| Fragmentation | Routers may fragment | Source only |
+| Broadcast | Yes | None; replaced by multicast (e.g. =ff02::1= all nodes) |
+| Neighbor discovery | ARP | NDP over ICMPv6 |
+| Address configuration | DHCP | SLAAC from router advertisements, optionally DHCPv6 |
+| NAT | Common | Normally not used; every device gets a global address |
+
+Writing addresses: drop leading zeros in each group, and replace /one/ run of all-zero groups with =::=. If there are several runs, the longest (leftmost on a tie) is compressed:
+
+| Full | Compressed |
+|---|---|
+| =2001:0db8:0000:0000:0000:ff00:0042:8329= | =2001:db8::ff00:42:8329= |
+| =2001:0db8:0000:0000:0001:0000:0000:0001= | =2001:db8::1:0:0:1= |
+
+The formats are incompatible, so the transition uses dual stack (hosts speak both; clients race the two with "Happy Eyeballs" and use whichever connects first), tunnels (IPv6 carried inside IPv4, e.g. 6in4) and translators (NAT64 with DNS64 for IPv6-only networks).
+
+* How Routers Learn Routes
+Forwarding is per-packet table lookup; routing is the protocol that fills the table.
+
+| | Distance vector | Link state |
+|---|---|---|
+| What a router sends | Its distance to every destination, only to neighbours | The state of its own links, flooded to every router |
+| What each router knows | Neighbours' claims | The full topology; runs Dijkstra itself |
+| Convergence | One hop per exchange; slow on failures | Fast |
+| Failure mode | *Count to infinity*: after a partition, routers keep raising each other's stale distance to the lost destination. Split horizon / poison reverse (do not advertise a route back to where you learned it) helps but does not fully fix it | Needs more memory and CPU |
+| Protocols | RIP (infinity = 16 hops, updates every 30 s over UDP) | OSPF, IS-IS |
+
+Between organisations (autonomous systems) the Internet uses BGP, a path-vector protocol: routes carry the full list of ASes they pass through, which prevents loops and lets each AS apply its own business policy.
+
+* Misconceptions
+** traceroute hop with high latency is the bottleneck?
+Assumed: the hop where latency jumps is where the problem is.
+
+Actually: intermediate routers generate ICMP replies on a slow path and rate-limit them. A spike that disappears at later hops says nothing about forwarding. Look at the last hop, and only blame a hop when the increase persists from it all the way to the destination.

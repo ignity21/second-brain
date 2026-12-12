@@ -103,6 +103,7 @@ Tailscale 给自己发出的（已加密的）UDP 包打上标记 0x80000，让�
 | 需要 | 用什么 |
 |---|---|
 | 看接口和地址 | ~ip -br -c addr~ 、 ~ip -br -c link~ （ ~-br~ 每个接口一行， ~-c~ 彩色） |
+| 链路是否真的通了 | 看 ~ip link~ 的标志： =UP= 表示管理上已启用， =LOWER_UP= 表示物理层有载波（网线插着、Wi-Fi 已关联）。有 =UP= 没有 =LOWER_UP= （显示 =NO-CARRIER= 、状态 =DOWN= ）时，物理网卡是网线或无线的问题；而 =docker0= 这类网桥只是因为还没有接入任何端口 |
 | 接口开关、改 MTU、改 MAC | ~ip link set dev <接口> up/down~ 、 ~ip link set dev <接口> mtu <n>~ 、先 down 再 ~ip link set dev <接口> address <MAC>~ |
 | 看 ARP / NDP 缓存 | ~ip neigh~ ，表项状态见 [[id:5dd548b6-be23-4868-b45b-0737c1d87509][Ethernet Switching, ARP and VLAN]] |
 | 看所有表的路由 | ~ip route show table all~ |

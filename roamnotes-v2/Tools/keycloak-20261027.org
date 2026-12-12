@@ -5,7 +5,7 @@
 #+filetags: :Tools:
 
 * Concepts
-Keycloak is an identity provider: applications (clients) delegate login to it and receive OpenID Connect tokens describing the user.
+Keycloak is an identity provider: applications (clients) delegate login to it and receive OpenID Connect tokens describing the user. It plays the authorization server role of [[id:87c7a369-df97-4d28-b7fe-e41a57c4795e][OAuth 2.0 and OpenID Connect]], so the flows and token types there apply unchanged.
 
 | Concept | Analogy | Purpose |
 |---|---|---|

@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID:       8a1d8e55-92b3-4409-84fc-bbf798b95984
+:ROAM_ALIASES: "DNS 域名解析"
+:VERIFIED_WITH: systemd-resolved 262, dig 9.20.31 (2026-12-12)
+:END:
+#+title: DNS Resolution
+#+filetags: :Network:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#the-lookup-path-on-linux][The Lookup Path on Linux]]
+- [[#records][Records]]
+- [[#transport][Transport]]
+- [[#pitfalls][Pitfalls]]
+- [[#misconceptions][Misconceptions]]
+
+* Intuition
+DNS is a distributed, cached tree of name → record mappings. No single server knows everything: each zone's /authoritative/ servers know their own names and delegate subdomains to other servers via NS records. A /recursive resolver/ (the ISP's, the home router's, 1.1.1.1) does the walking on a client's behalf and caches every answer for its TTL. The application itself only talks to a local /stub resolver/.
+
+#+begin_src plantuml :file images/dns_resolution_path.png
+@startuml
+participant "Application\n(getaddrinfo)" as A
+participant "Stub resolver\n(nsswitch, resolv.conf)" as S
+participant "Recursive resolver\n(router / ISP / 1.1.1.1)" as R
+participant "Root servers" as Root
+participant ".com TLD servers" as TLD
+participant "example.com\nauthoritative" as Auth
+A -> S : www.example.com?
+S -> R : recursive query (RD flag)
+R -> Root : www.example.com A?
+Root --> R : referral: NS for com.
+R -> TLD : www.example.com A?
+TLD --> R : referral: NS for example.com.
+R -> Auth : www.example.com A?
+Auth --> R : answer + TTL
+R --> S : answer (cached by R for TTL)
+S --> A : address list
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/dns_resolution_path.png]]
+
+The stub asks once and expects a final answer (a /recursive/ query). The resolver then asks each level /iteratively/, following referrals; with a warm cache it skips straight to the deepest zone it already knows.
+
+* The Lookup Path on Linux
+Applications call ~getaddrinfo()~, which does not go to DNS directly. It follows the =hosts:= line of =/etc/nsswitch.conf= in order, for example (Arch default):
+
+#+begin_example
+hosts: mymachines resolve [!UNAVAIL=return] files myhostname dns
+#+end_example
+
+- ~resolve~ hands the query to systemd-resolved; ~[!UNAVAIL=return]~ means "if resolved is running, its answer (including 'not found') is final"; the later modules only run when resolved is down. resolved itself reads =/etc/hosts= and answers the local hostname, so they are still honoured.
+- ~files~ is =/etc/hosts=; ~dns~ is the classic resolver configured by =/etc/resolv.conf=.
+
+With systemd-resolved, =/etc/resolv.conf= is a symlink to its stub file and lists =nameserver 127.0.0.53=; the real upstream servers are per interface, shown by ~resolvectl status~ (a VPN or Tailscale interface can carry its own DNS server and search domains).
+
+Testing tools see different things:
+
+| Tool | Path | Use it to |
+|---|---|---|
+| ~getent ahosts <name>~ | Full nsswitch path, same as applications | Reproduce what a program will get |
+| ~resolvectl query <name>~ | systemd-resolved, with cache / source info | Check resolved's view and which link answered |
+| ~dig <name>~, ~dig @server <name>~ | Sends a DNS query straight to a server; skips nsswitch and =/etc/hosts= | Inspect records, flags and TTLs |
+| ~dig +trace <name>~ | Walks from the root itself, ignoring caches | See where a delegation is broken |
+
+* Records
+| Type | Maps a name to | Note |
+|---|---|---|
+| A / AAAA | IPv4 / IPv6 address | |
+| CNAME | Another name (alias) | A name with a CNAME can have no other records, so the zone apex (=example.com= itself, which needs SOA and NS) cannot be a CNAME; providers offer ALIAS / flattening instead |
+| NS | The authoritative servers for a zone | How delegation works |
+| SOA | Zone metadata | Its last field sets how long "does not exist" answers are cached |
+| MX | Mail servers, with preference | |
+| TXT | Free text | SPF, DKIM, domain-ownership checks (e.g. ACME DNS-01) |
+| PTR | Address → name (reverse DNS) | Under =in-addr.arpa= / =ip6.arpa= |
+| SRV | Host and port of a service | |
+
+* Transport
+DNS runs on port 53, normally over UDP: one datagram per question and answer, no handshake. When an answer does not fit, the server sets the TC (truncated) flag and the client retries over TCP; zone transfers always use TCP. EDNS(0) lets the client advertise a bigger UDP buffer, but resolvers keep it around 1232 bytes to avoid IP fragmentation. Encrypted variants (DNS over TLS on 853, DNS over HTTPS on 443) hide queries from the network path.
+
+* Pitfalls
+- *Changes are slow because of TTL caching*: every resolver keeps the old record until its TTL runs out. Lower the TTL a day /before/ a migration, then change the record. Negative answers (NXDOMAIN) are cached too, so querying a name before creating it can delay it for the SOA negative TTL.
+- *Search domains and =ndots= multiply queries*: a name with fewer dots than =ndots= (default 1, see resolv.conf(5)) is first tried with each =search= suffix appended. Kubernetes pods use =ndots:5=, so =api.example.com= is tried as =api.example.com.<ns>.svc.cluster.local= etc. before the real name; write a trailing dot (=api.example.com.=) to make a name absolute.
+- *=dig= disagrees with the application*: dig skips =/etc/hosts= and nsswitch, and a program with its own resolver (Go's pure-Go resolver, browsers with DNS over HTTPS) may skip them too. Compare against ~getent ahosts~.
+- *=dig @8.8.8.8= may not reach 8.8.8.8*: transparent proxies, TUN-mode proxy tools and some routers intercept all port-53 traffic. Verified 2026-12-12 on a machine behind a TUN proxy: ~dig @1.1.1.1 <local hostname>~ returned the =/etc/hosts= address, which no public resolver could know. Proxy tools in "fake-IP" mode also answer with addresses from =198.18.0.0/15=, so ~dig +trace~ and address-based debugging stop meaning anything.
+- *Clients cache too*: browsers and some language runtimes keep their own DNS caches, and connection pools keep using already-open connections; a DNS change does not move long-lived connections.
+
+* Misconceptions
+** The client walks the tree from the root?
+Assumed: my machine queries the root, then =.com=, then the domain's server.
+
+Actually: the stub on my machine sends one recursive query to a resolver and waits; the /resolver/ does the iterative walk and caches each level. Only ~dig +trace~ or a self-hosted recursive resolver (unbound) walks from the root on this machine.

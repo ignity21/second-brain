@@ -9,6 +9,7 @@ Status: In progress — 笔记类型已应用；卡片由用户按牌组分批�
 - [x] anki-cards skill、README 更新
 - [x] 应用笔记类型（2026-12-12，用户同意；已核对三个模型的字段、模板、样式；原状态备份在 `ankinotes/note-types/backup/`）。下次同步 AnkiWeb 需单向全量上传
 - [ ] 按牌组分批推送 `ankinotes/*.org`（用户复习到哪块推哪块），每次查 `ANKI_FAILURE_REASON` 并提交同步字段。未推送的旧卡在 Anki 中来源仍在 Back 末尾、`Source` 为空，模板不显示来源行，可正常复习
+- 2026-12-12：迁移批次 4 推送新卡时对整个 `ankinotes/network.org` 执行了 `anki-editor-push-notes`，顺带把 Network 牌组的 61 张旧卡按新 `Source` 字段推送了（非用户主动选择，已告知用户），无 `ANKI_FAILURE_REASON`。Network 牌组视为已推送
 - [ ] 在桌面和手机上看一眼浅色 / 深色效果
 
 注意：推送后，原先没有 `Back` 的挖空卡在 Anki 中的 Back 由「卡片标题」变为空（advice 的效果，符合 skill 原意）。

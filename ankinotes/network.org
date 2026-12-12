@@ -9,7 +9,7 @@
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1778729504142
-:ANKI_NOTE_HASH: ec855cbd96ce9517fc4fee29a05b13ed
+:ANKI_NOTE_HASH: 9de67edeed229283e9bbc7e1fea70152
 :END:
 
 *** Front
@@ -27,7 +27,7 @@ Ethernet Switching, ARP and VLAN
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1778730929296
-:ANKI_NOTE_HASH: 53a2b2610461c9e69f5b5a106ad033ee
+:ANKI_NOTE_HASH: 816766c15dbbc8968a285dd26e9bf9e9
 :END:
 
 *** Front
@@ -44,7 +44,7 @@ Ethernet Switching, ARP and VLAN
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1778731536244
-:ANKI_NOTE_HASH: 323908af39beb11398988651c8f6df59
+:ANKI_NOTE_HASH: d877d40969aac560ec30515c3f746e7d
 :END:
 
 *** Front
@@ -67,7 +67,7 @@ Ethernet Switching, ARP and VLAN
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223675
-:ANKI_NOTE_HASH: 8b1c455f6b0d9abce35ca971df935e83
+:ANKI_NOTE_HASH: b7538cf9ddbd129ebb8cc031012dbde7
 :END:
 
 *** Front
@@ -85,7 +85,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223690
-:ANKI_NOTE_HASH: 33e50500ddb6e8cd5bbb8092fc508dc2
+:ANKI_NOTE_HASH: b32e54ed93681483e87955320a11ab00
 :END:
 
 *** Front
@@ -103,7 +103,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223725
-:ANKI_NOTE_HASH: d3489cc14df0cfd6fc04b0d1b677fb03
+:ANKI_NOTE_HASH: 8b62e1164f39ee8f6548b3c4c9766999
 :END:
 
 *** Front
@@ -122,7 +122,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223759
-:ANKI_NOTE_HASH: 89172e5f83d06f354c2b33f91d00033a
+:ANKI_NOTE_HASH: d02d28468d74af38483dcca16e69cfa1
 :END:
 
 *** Front
@@ -142,7 +142,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223792
-:ANKI_NOTE_HASH: 315e31c426951cac518b65a52e57c177
+:ANKI_NOTE_HASH: 9650476086e6d8c2c8c4098cbea7990b
 :END:
 
 *** Front
@@ -161,7 +161,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223842
-:ANKI_NOTE_HASH: 807e688ed2c039e1999213e0526c9e12
+:ANKI_NOTE_HASH: 2a8c1f8a12b504d3bb432f7a86f55b20
 :END:
 
 *** Front
@@ -181,7 +181,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223876
-:ANKI_NOTE_HASH: 2d3880613f14916382375528b5da303c
+:ANKI_NOTE_HASH: f4b8989993c50af516fe2b949192f28b
 :END:
 
 *** Front
@@ -199,7 +199,7 @@ TCP Connection Management
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223909
-:ANKI_NOTE_HASH: afae9d14ed2d2532ca9eec68216d2d83
+:ANKI_NOTE_HASH: 52294b95ba9e427890a21ee679788fd1
 :END:
 
 *** Front
@@ -217,7 +217,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223943
-:ANKI_NOTE_HASH: 053a1200b08a007ba806f3b494dfa49e
+:ANKI_NOTE_HASH: a62e462677c493a547e4a8251bc45214
 :END:
 
 *** Front
@@ -233,7 +233,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210223976
-:ANKI_NOTE_HASH: 811c30879d84ccb529241d67ae253197
+:ANKI_NOTE_HASH: 38f2086517cba21ea8d129a7db0b3ce7
 :END:
 
 *** Front
@@ -252,7 +252,7 @@ Network Layers and Data Units
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224011
-:ANKI_NOTE_HASH: b11680f27e1c9cfdcab9ef2b48458e7f
+:ANKI_NOTE_HASH: e31735538738be46a1a1739e51353a98
 :END:
 
 *** Front
@@ -271,7 +271,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224043
-:ANKI_NOTE_HASH: de9ade6cecf0709f72b31a38add7e714
+:ANKI_NOTE_HASH: 90772a5864afa6d95a64cf957d32ffad
 :END:
 
 *** Front
@@ -292,7 +292,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224078
-:ANKI_NOTE_HASH: 42332f364eede5fe9c6ec7bed25e6f60
+:ANKI_NOTE_HASH: 597884b0094448adeb38ea941c47f499
 :END:
 
 *** Front
@@ -310,7 +310,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224125
-:ANKI_NOTE_HASH: 2bc902068e4198b7e78d93c2be935971
+:ANKI_NOTE_HASH: 27aa2d63a6990a7cdb54f45221519465
 :END:
 
 *** Front
@@ -329,7 +329,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224158
-:ANKI_NOTE_HASH: 9926165b969d5c8cc984ddea36e23f72
+:ANKI_NOTE_HASH: 94b9fe1a3c74ff605953a6ed53d5cd9a
 :END:
 
 *** Front
@@ -347,7 +347,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224191
-:ANKI_NOTE_HASH: 93c92aba71bf75ba8c601555b469febb
+:ANKI_NOTE_HASH: 8c0893dd33fec62308f36182925f816a
 :END:
 
 *** Front
@@ -366,7 +366,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224225
-:ANKI_NOTE_HASH: 581828201d0396708f4501930ab7c4fe
+:ANKI_NOTE_HASH: 19a45607fdd719011f2d077268a3206d
 :END:
 
 *** Front
@@ -384,7 +384,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224259
-:ANKI_NOTE_HASH: 9ba18b9f99e3c877d8c55930173a106c
+:ANKI_NOTE_HASH: 6f866955f4f739f37866da6d5fcc8982
 :END:
 
 *** Front
@@ -402,7 +402,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224276
-:ANKI_NOTE_HASH: 324c4bfcc9bb215a9d952a2258851be1
+:ANKI_NOTE_HASH: 4ceda66a10c4e59e3c6bdfdb4da15656
 :END:
 
 *** Front
@@ -420,7 +420,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224307
-:ANKI_NOTE_HASH: 4efbe53a22a8f6287a9fdb5c91d511d5
+:ANKI_NOTE_HASH: 9693396fec18f5bf6b4245927f7380b7
 :END:
 
 *** Front
@@ -436,7 +436,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224342
-:ANKI_NOTE_HASH: b493098d18ed00722b5e3fe0e1f13a60
+:ANKI_NOTE_HASH: cba6635a6546253f13e341b87a5b540b
 :END:
 
 *** Front
@@ -454,7 +454,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224363
-:ANKI_NOTE_HASH: efcb0ab21865fbbce9676bed3c756597
+:ANKI_NOTE_HASH: 2a112446b85d5ad80f39169fe1238c9b
 :END:
 
 *** Front
@@ -472,7 +472,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224378
-:ANKI_NOTE_HASH: e2b17a8ca5dda7e4fb576a72944a172d
+:ANKI_NOTE_HASH: f84cec1a6fba7f1f80553cc1a3834aa6
 :END:
 
 *** Front
@@ -492,7 +492,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224408
-:ANKI_NOTE_HASH: c9a30b078fbb018cb9a205722f64b8fb
+:ANKI_NOTE_HASH: 854081d328c829519bda6b04a77b83f2
 :END:
 
 *** Front
@@ -510,7 +510,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224442
-:ANKI_NOTE_HASH: 3bdc0a2b8c1fb4c1d0f371dac41590e3
+:ANKI_NOTE_HASH: ffacaed7417d0da9b96abca1c06417c1
 :END:
 
 *** Front
@@ -527,7 +527,7 @@ TCP Reliable Delivery and Flow Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1792210224476
-:ANKI_NOTE_HASH: 3cd2e6cf8e4740ed53904109e113f5f5
+:ANKI_NOTE_HASH: 6d8f2563fd7efc56a4f0ae375a4cbe8b
 :END:
 
 *** Front
@@ -545,7 +545,7 @@ TCP Congestion Control
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032142
-:ANKI_NOTE_HASH: edd644fd30d5595665162b02da7c359b
+:ANKI_NOTE_HASH: 17ee2f732873c3267ad2909440e363b3
 :END:
 
 *** Front
@@ -561,7 +561,7 @@ curl for HTTP and TLS Debugging
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032164
-:ANKI_NOTE_HASH: 99a07afc4f8b4922884fec697555fffb
+:ANKI_NOTE_HASH: e0c16da8a19e790ee31ffa94b31da092
 :END:
 
 *** Front
@@ -577,7 +577,7 @@ curl for HTTP and TLS Debugging
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032172
-:ANKI_NOTE_HASH: ad7a4e64b88715c2905431c2a020513c
+:ANKI_NOTE_HASH: 51e8366d3e3a3a285762175e2ae2601f
 :END:
 
 *** Front
@@ -593,7 +593,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032187
-:ANKI_NOTE_HASH: 44a8b19e4d9ef8b8738a7922540aa18a
+:ANKI_NOTE_HASH: 44586ebbc6311385e749fe280ae93f1e
 :END:
 
 *** Front
@@ -609,7 +609,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032200
-:ANKI_NOTE_HASH: 9b56c37d408b1c42bb355bbf824347c4
+:ANKI_NOTE_HASH: 6593befc1c58e45d667663d9be03c51a
 :END:
 
 *** Front
@@ -625,7 +625,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032214
-:ANKI_NOTE_HASH: 6c10cd4f09bb3fd28a6103db6b064048
+:ANKI_NOTE_HASH: 032743744e54f99e61819db98c91008c
 :END:
 
 *** Front
@@ -641,7 +641,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032229
-:ANKI_NOTE_HASH: a595e45e666832b52e4982575a9e6b49
+:ANKI_NOTE_HASH: 3996ef1941c2d0b388662e985460f78e
 :END:
 
 *** Front
@@ -659,7 +659,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032242
-:ANKI_NOTE_HASH: 2a7a7c6ead526ff4e3bc5eedcd1b73b2
+:ANKI_NOTE_HASH: a081cb99e5ee10ea94714f4d56e630d3
 :END:
 
 *** Front
@@ -675,7 +675,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032256
-:ANKI_NOTE_HASH: 7e1aee552701f37178bc2b48f3abce2b
+:ANKI_NOTE_HASH: 1c4045cdd8d0badfc891a88d88cd73b0
 :END:
 
 *** Front
@@ -691,7 +691,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032272
-:ANKI_NOTE_HASH: 719fa03c7a25cf3da48a8321805b2edf
+:ANKI_NOTE_HASH: 3d4621f9fcf35262879f499d32d6054f
 :END:
 
 *** Front
@@ -707,7 +707,7 @@ Linux Network Stack Receive and Transmit Paths
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032284
-:ANKI_NOTE_HASH: f85311a27f1aa7053b17d0546a5764c6
+:ANKI_NOTE_HASH: dd0dd9753536fb6ecd8ec77400918635
 :END:
 
 *** Front
@@ -723,7 +723,7 @@ Linux Netfilter, iptables and nftables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032299
-:ANKI_NOTE_HASH: f5f8ea73a4e876c9821c26e1f11cfff7
+:ANKI_NOTE_HASH: 41c6e1841bdcadfa1cfb90d3da065969
 :END:
 
 *** Front
@@ -739,7 +739,7 @@ Linux Netfilter, iptables and nftables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032319
-:ANKI_NOTE_HASH: aa67271d36b9fda65a7cc5c9586f827d
+:ANKI_NOTE_HASH: 00a29e02cbd5e4bf0c1fe5b4a37e39b3
 :END:
 
 *** Front
@@ -756,7 +756,7 @@ Linux Netfilter, iptables and nftables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032332
-:ANKI_NOTE_HASH: f8f15590646d670fc39c17d22a74d5e9
+:ANKI_NOTE_HASH: 54fb036c925e1df1149bbf4029e14468
 :END:
 
 *** Front
@@ -772,7 +772,7 @@ Linux Netfilter, iptables and nftables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032346
-:ANKI_NOTE_HASH: 287a85f1a7c5bccf2457cc3d76777e96
+:ANKI_NOTE_HASH: c956b28e8eab37e9ba0a692f53449e0c
 :END:
 
 *** Front
@@ -788,7 +788,7 @@ Linux Netfilter, iptables and nftables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032360
-:ANKI_NOTE_HASH: f95edad143646e8a95e1a1459a20d24e
+:ANKI_NOTE_HASH: 1d3a735ba63240cb5932a0c90f74c653
 :END:
 
 *** Front
@@ -804,7 +804,7 @@ Network Performance Testing with iperf3 and pktgen
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032375
-:ANKI_NOTE_HASH: a4a8a3fb2c31913694c3ade8f42649fa
+:ANKI_NOTE_HASH: 833e211474410b8727800b3df7954ac2
 :END:
 
 *** Front
@@ -820,7 +820,7 @@ Network Performance Testing with iperf3 and pktgen
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032389
-:ANKI_NOTE_HASH: 5670715a767e9f6c7a126516d2525459
+:ANKI_NOTE_HASH: 09aa37894b03fd1b530309b94ea8a5cb
 :END:
 
 *** Front
@@ -839,7 +839,7 @@ Ethernet Switching, ARP and VLAN
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032402
-:ANKI_NOTE_HASH: 900a24f3e5bdf273e08dc580bb4cd92f
+:ANKI_NOTE_HASH: 7adb3256eab6b14ebb3afe21f2ee21f6
 :END:
 
 *** Front
@@ -856,7 +856,7 @@ Ethernet Switching, ARP and VLAN
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032416
-:ANKI_NOTE_HASH: 9fba990321dcc92eb02fa81eced9ca9b
+:ANKI_NOTE_HASH: 52466fa647ca8b352d39ea3a742930b7
 :END:
 
 *** Front
@@ -874,7 +874,7 @@ NAT and DHCP in Home Networks
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032425
-:ANKI_NOTE_HASH: 327c62926de0cd3a285768e44a3e4936
+:ANKI_NOTE_HASH: dec20904d93ecff806f3e58b4bfce688
 :END:
 
 *** Front
@@ -891,7 +891,7 @@ NAT and DHCP in Home Networks
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032437
-:ANKI_NOTE_HASH: d7f5a243ea1c836417cadba7b8b5fbf4
+:ANKI_NOTE_HASH: cebb777eaa2dd4f16d93abf7beaf9f11
 :END:
 
 *** Front
@@ -909,7 +909,7 @@ NAT and DHCP in Home Networks
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032451
-:ANKI_NOTE_HASH: 648ca3bd9cf59606533607835e518696
+:ANKI_NOTE_HASH: 422a74e251b7fe6550ea0dab87f48819
 :END:
 
 *** Front
@@ -928,7 +928,7 @@ NAT and DHCP in Home Networks
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032467
-:ANKI_NOTE_HASH: d9220cccebe224c5953692edaaa1766e
+:ANKI_NOTE_HASH: 5799683fa0b183db24d7841748e93e43
 :END:
 
 *** Front
@@ -945,7 +945,7 @@ NAT and DHCP in Home Networks
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032479
-:ANKI_NOTE_HASH: 065aa6111f6350c0cbb2c35cff567696
+:ANKI_NOTE_HASH: e6aaa4ad98b4eedb5c6e57796d29116f
 :END:
 
 *** Front
@@ -963,7 +963,7 @@ TLS Handshake and Certificates
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032493
-:ANKI_NOTE_HASH: 6b9487be47a20ba338a4469bcb4439fb
+:ANKI_NOTE_HASH: 104386d1d84f3f44da3775f155a39fb6
 :END:
 
 *** Front
@@ -981,7 +981,7 @@ TLS Handshake and Certificates
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032507
-:ANKI_NOTE_HASH: ad56e1d13b94bcb17a45c9e69bc1ba08
+:ANKI_NOTE_HASH: 7e949b361fafa0acc99da2ba683afb19
 :END:
 
 *** Front
@@ -999,7 +999,7 @@ TLS Handshake and Certificates
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032605
-:ANKI_NOTE_HASH: 0f8f3f43ea44e1dce3f452902ad9054a
+:ANKI_NOTE_HASH: 30b6c9d4a141e24dcc3250b05cf5e425
 :END:
 
 *** Front
@@ -1016,7 +1016,7 @@ Linux Netfilter, iptables and nftables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032620
-:ANKI_NOTE_HASH: 5805a4c335d67c52f073887556b6e749
+:ANKI_NOTE_HASH: f2aa1d6d0bfba78114db5570ae606d84
 :END:
 
 *** Front
@@ -1034,7 +1034,7 @@ Linux Routing and Policy Routing
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032632
-:ANKI_NOTE_HASH: 30588cc3b4f7c2ede262bb58399cf75b
+:ANKI_NOTE_HASH: dee65af61fc557b99d69f4d28113c78a
 :END:
 
 *** Front
@@ -1052,7 +1052,7 @@ Linux Routing and Policy Routing
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078032646
-:ANKI_NOTE_HASH: 84e4d7d278050abb804f8ad0c3d7da26
+:ANKI_NOTE_HASH: 376e32468055d17098a6d7462cfdf25c
 :END:
 
 *** Front
@@ -1070,7 +1070,7 @@ Network Layers and Data Units
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Cloze
 :ANKI_NOTE_ID: 1793078032660
-:ANKI_NOTE_HASH: 308f1c9e08a3377686e1026ee7bf7159
+:ANKI_NOTE_HASH: 5a514324f38eb605e092ea637f2d59eb
 :END:
 
 *** Text
@@ -1081,3 +1081,336 @@ Wi-Fi 不同：802.11 在链路层有确认和重传。
 
 *** Source
 Network Layers and Data Units
+
+** 端到端校验和与链路 CRC
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994428
+:ANKI_NOTE_HASH: f812a40b17fcefcc0766d305db1439ef
+:END:
+
+*** Front
+以太网每一跳都校验 CRC-32，为什么数据仍可能损坏后送达？在意数据完整性的协议怎么办？
+
+*** Back
+每条链路的 CRC 在每一跳重算，路由器内存里发生的损坏能通过所有链路校验。端到端只有 TCP / UDP 的 16 位反码校验和，而且很弱（例如两个 16 位字互换就发现不了）。TLS 对每条记录做认证；存储和复制协议另加 CRC32C 或哈希。
+
+*** Source
+Network Layers and Data Units
+
+** Limited vs directed broadcast
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994442
+:ANKI_NOTE_HASH: 38ae91352df928d0c1ae6835af7c70b4
+:END:
+
+*** Front
+What is the difference between ~255.255.255.255~ and ~10.100.122.255~ (in ~10.100.122.0/24~) as destinations, and do routers forward them?
+
+*** Back
+~255.255.255.255~ is the limited broadcast: this link only, never forwarded (so DHCP needs a relay across subnets). ~10.100.122.255~ is that subnet's directed broadcast, aimed at a remote subnet; routers drop it by default because it was used for amplification attacks (Linux: ~bc_forwarding~ = 0).
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** Longest prefix match
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994461
+:ANKI_NOTE_HASH: 2f3626a367902fca016d9c74fc2cfbd0
+:END:
+
+*** Front
+A router has ~192.24.0.0/18 via D~, ~192.24.12.0/22 via B~ and ~0.0.0.0/0 via E~. Where does a packet to ~192.24.13.7~ go, and why?
+
+*** Back
+To B. Both /18 and /22 contain it; the longest (most specific) matching prefix wins. The default route only catches what nothing else matches.
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** How traceroute works
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994475
+:ANKI_NOTE_HASH: 89c140ed3fb63ebcd0c9be3a39db97b8
+:END:
+
+*** Front
+How does traceroute discover each router on the path, and what probe does Linux ~traceroute~ send by default?
+
+*** Back
+It sends probes with TTL 1, 2, 3, …; the router where TTL hits 0 drops the probe and returns ICMP Time Exceeded (11/0), revealing its address. Linux sends UDP to ports 33434+ and stops when the destination answers ICMP port unreachable (~-I~ uses ICMP echo, ~-T~ TCP SYN).
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** Reading a latency spike in traceroute
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994495
+:ANKI_NOTE_HASH: abf1f4b561a79aec0b07815cfcee6bbd
+:END:
+
+*** Front
+In traceroute, hop 5 shows 200 ms and ~* * *~ appears at hop 7, but hops 6, 8 and the destination are at 20 ms. Is there a problem at hops 5 or 7?
+
+*** Back
+No. Routers generate ICMP replies on a slow CPU path and rate-limit or filter them; that affects only their own replies, not forwarding. A hop matters only if the latency or loss persists from it all the way to the last hop.
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** Why IP fragmentation is avoided
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994512
+:ANKI_NOTE_HASH: e67b1e7ced6a0dd8e55dac0a3186390d
+:END:
+
+*** Front
+Give three reasons why TCP, QUIC and DNS all try to avoid IP fragmentation, and what IPv6 changed about it.
+
+*** Back
+1. Losing any fragment loses the whole packet (no per-fragment retransmission). 2. Only the first fragment carries ports, so NAT and firewalls are blind to the rest. 3. Reassembly holds state and has a history of exploits. IPv6 routers never fragment; only the source may, and every link carries at least 1280 bytes.
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** IPv6 address compression
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994523
+:ANKI_NOTE_HASH: d1a22cd8c011e7a60a6db5e237ed6189
+:END:
+
+*** Front
+Write ~2001:0db8:0000:0000:0001:0000:0000:0001~ in compressed form.
+
+*** Back
+~2001:db8::1:0:0:1~. Drop leading zeros per group; ~::~ may replace only one run of zero groups, the longest (leftmost on a tie).
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** Distance vector count to infinity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994544
+:ANKI_NOTE_HASH: 5b8da4eca926130d15138b6f0eaf56f6
+:END:
+
+*** Front
+What is "count to infinity" in distance-vector routing, and why does link-state routing not suffer from it?
+
+*** Back
+After a destination becomes unreachable, neighbours keep advertising stale distances to it back and forth, each raising its cost by one per exchange, so the bad news spreads slowly (RIP caps "infinity" at 16 hops; split horizon / poison reverse only partly helps). Link-state routers flood their own link states and compute paths from the full topology themselves, so no router relies on a neighbour's second-hand distance.
+
+*** Source
+IP Addressing, Forwarding and ICMP
+
+** Recursive vs iterative DNS
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994557
+:ANKI_NOTE_HASH: dd8928093c3d49ff9f7be6dca6b6499e
+:END:
+
+*** Front
+When a program on your laptop resolves ~www.example.com~ with a cold cache, who talks to the root and TLD servers?
+
+*** Back
+The recursive resolver (router, ISP, 1.1.1.1), not the laptop. The laptop's stub sends one recursive query and waits; the resolver walks root → ~.com~ → ~example.com~ iteratively, following referrals, and caches each answer for its TTL.
+
+*** Source
+DNS Resolution
+
+** dig vs getent
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994574
+:ANKI_NOTE_HASH: 6da908a703799f5c6f2b59d9bbbe062d
+:END:
+
+*** Front
+~dig app.internal~ fails but the application resolves it fine (or the reverse). Why can they differ, and which command shows what the application sees?
+
+*** Back
+Applications use ~getaddrinfo()~, which follows ~/etc/nsswitch.conf~ (~/etc/hosts~, systemd-resolved, per-link DNS). ~dig~ sends a raw DNS query to one server and skips all of that. Use ~getent ahosts app.internal~ to reproduce the application's view.
+
+*** Source
+DNS Resolution
+
+** DNS record change and TTL
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994585
+:ANKI_NOTE_HASH: cede3e8fa4669a928e97a4e1410605f8
+:END:
+
+*** Front
+You will move a service to a new IP tomorrow; its A record has a TTL of 86400. What should you do today, and why?
+
+*** Back
+Lower the TTL (e.g. to 300) now, at least one old TTL before the change. Resolvers keep the old record until its TTL expires, so a change made with a one-day TTL can take a day to propagate.
+
+*** Source
+DNS Resolution
+
+** search domains and ndots
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Cloze
+:ANKI_NOTE_ID: 1797046994599
+:ANKI_NOTE_HASH: da3d353c5bc9c6ef0ef57574508d8e76
+:END:
+
+*** Text
+A name with fewer dots than {{c1::~ndots~ (default 1)}} is first tried with each ~search~ suffix from ~resolv.conf~ appended; Kubernetes pods use ~ndots:5~, so external names cost extra queries unless written with {{c2::a trailing dot}}.
+
+*** Source
+DNS Resolution
+
+** Safe and idempotent methods
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994614
+:ANKI_NOTE_HASH: 9d8c732bc2abedaca5b005a0186ad07a
+:END:
+
+*** Front
+Why must a GET never change state, and why does it matter that PUT and DELETE are idempotent but POST is not?
+
+*** Back
+GET is "safe": crawlers, link prefetchers and previews fire it freely, so a state-changing GET will eventually run by accident. Idempotent requests (GET, PUT, DELETE) are retried automatically by clients and proxies after a dropped connection; POST is not, so retrying a POST needs an idempotency key the server deduplicates on.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** Redirect codes and POST
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994627
+:ANKI_NOTE_HASH: a1f60bcd767fecdb83bd4645420528c2
+:END:
+
+*** Front
+A POST gets a redirect. Which status codes make the client re-send a POST with its body, and which turn it into a GET?
+
+*** Back
+307 and 308 keep the method and body. 303 always switches to GET; 301 and 302 switch POST to GET in browsers and curl for historical reasons.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** Post/Redirect/Get
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994642
+:ANKI_NOTE_HASH: 849652d497c3872901a4600d3ae046e7
+:END:
+
+*** Front
+What problem does the Post/Redirect/Get pattern solve, and which status code does the server return?
+
+*** Back
+After a form POST succeeds, the server answers ~303 See Other~ with ~Location~ of the result instead of ~200~ with a page. The browser GETs the result, so reload or Back repeats a harmless GET instead of resubmitting the form.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** no-cache vs no-store
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994649
+:ANKI_NOTE_HASH: a6da70351453da326cc4eae11b0c94da
+:END:
+
+*** Front
+What is the difference between ~Cache-Control: no-cache~ and ~no-store~?
+
+*** Back
+~no-cache~: may be stored but must be revalidated (~If-None-Match~ → ~304~) before every use. ~no-store~: must not be stored at all, for sensitive data.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** Caching hashed assets
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994662
+:ANKI_NOTE_HASH: b3271f80e5b59132271556ef82f358c4
+:END:
+
+*** Front
+How do you cache a web app's JS/CSS for a year yet have users get a new deploy on their next page load?
+
+*** Back
+Put a content hash in asset file names (~app.3f9a2c.js~) and serve them with ~max-age=31536000, immutable~; serve the HTML that references them with ~no-cache~. A deploy changes the HTML's references, so new files are fetched.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** Session cookie attributes
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994678
+:ANKI_NOTE_HASH: 24fee2d6e41b46438954ca7377d777ad
+:END:
+
+*** Front
+Which three ~Set-Cookie~ attributes should a session-ID cookie carry, and what does each defend against?
+
+*** Back
+~Secure~: only sent over HTTPS (no sniffing). ~HttpOnly~: invisible to JavaScript, so XSS cannot steal it. ~SameSite=Lax~ (or ~Strict~): not sent on cross-site subrequests, the main CSRF defence.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** HTTP/2 vs HTTP/3 head-of-line blocking
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994692
+:ANKI_NOTE_HASH: 6047db86eec38bf2ffd8ce1c8d417712
+:END:
+
+*** Front
+HTTP/2 multiplexes many requests on one connection. What head-of-line blocking remains, and how does HTTP/3 remove it?
+
+*** Back
+HTTP/2 runs over one TCP connection, so a single lost segment stalls every stream until it is retransmitted (TCP delivers bytes in order). HTTP/3 runs over QUIC on UDP, which orders and recovers loss per stream, so a loss only stalls its own stream.
+
+*** Source
+HTTP Semantics, Caching and Versions
+
+** PKCE
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994705
+:ANKI_NOTE_HASH: 3a3483097971e44d6b37bded2c4f89a7
+:END:
+
+*** Front
+In the OAuth authorization code flow, what attack does PKCE prevent and how?
+
+*** Back
+A stolen authorization code (it travels through the browser) being redeemed by someone else. The client sends ~SHA256(code_verifier)~ with the authorize request and the verifier itself with the token request; only the client that started the flow can redeem the code. Essential for public clients (SPA, mobile, CLI) that have no secret.
+
+*** Source
+OAuth 2.0 Authorization and OpenID Connect
+
+** OAuth vs OpenID Connect
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797046994718
+:ANKI_NOTE_HASH: 8cae1c4b9089388a0c14c3ea6f5bd8c3
+:END:
+
+*** Front
+Why is accepting an OAuth access token as proof of "who the user is" a mistake, and what should a login use instead?
+
+*** Back
+OAuth is authorization: an access token says "this bearer may call this API", and a token issued to a different app for the same user would be accepted too. Login should use OpenID Connect's ID token, validating its signature, issuer, audience (your client ID) and expiry.
+
+*** Source
+OAuth 2.0 Authorization and OpenID Connect
