@@ -60,6 +60,7 @@ Status: In progress — 下一步：在新 session 中做批次 1（C++）；每
 3. 数据库 → `SystemDesign/`；设计模式 → `Programming/`；微积分 → 新大类 `Calculus/`；离散数学 → 新大类 `Math/`。
 4. 直接跳过：`data/data_analysis.org`（numpy / pandas）、`data/web_scraping.org`、`gui/pyqt.org`、`web/flask.org`、`deployment/docker.org`、`git/git.org`。收尾时在不迁清单里登记。
 5. `notebooks/`、`codes/` 全部不迁（含 `cpp/examples/atm.cc`、两个 `.el` 小游戏）。
+6. 源内容按书籍 / 课程资料处理（过准入测试才留），不当作须保全信息的用户草稿；明显是用户自己的判断或经历的段落归 `My Take :mine:`，拿不准的记入本文件问用户。
 
 节奏（2026-12-12 用户决定，覆盖上一轮「连续做完各批」的约定）：*每一批（含批次 0）在一个新 session 中完成*。新 session 从本文件开始，做下一个未勾选的批次：做完笔记、索引、卡片、验证、`org-roam-db-sync` 和本地提交后，勾选该批、更新 Status 和进度记录，然后停下，不接着做下一批。途中的小取舍记入本文件；进入新领域时先问档位。
 
