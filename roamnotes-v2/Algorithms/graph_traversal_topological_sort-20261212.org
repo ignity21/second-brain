@@ -1,0 +1,181 @@
+:PROPERTIES:
+:ID:       c38db090-4ca4-4bf0-880a-eba9b7030756
+:ROAM_ALIASES: "图的遍历与拓扑排序"
+:VERIFIED_WITH: Python 3.14.10 (2026-12-12)
+:END:
+#+title: Graph Traversal and Topological Sort
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#recognition][Recognition]]
+- [[#core-idea][Core Idea]]
+- [[#template][Template]]
+- [[#complexity][Complexity]]
+- [[#variants][Variants]]
+- [[#pitfalls][Pitfalls]]
+- [[#practice][Practice]]
+
+* Recognition
+- Grid of cells, word ladder, lock combinations, social links: anything with "states" and "moves" is an implicit graph; neighbours are generated, not stored.
+- Fewest steps / edges, all edges the same cost → BFS. Weighted edges → Dijkstra and friends, which generalise BFS.
+- Count regions, flood fill, "is everything reachable", connected components → DFS or BFS (either works; DFS is shorter to write). Components that merge over time → union-find, see [[id:6b946ab5-2b58-44f8-974c-1943c99461e8][Minimum Spanning Trees and Union-Find]].
+- Prerequisites, build order, "can all courses be finished" → topological sort; failure to order all nodes means a cycle.
+- Use every *edge* exactly once (itinerary from tickets, draw without lifting the pen) → Euler path.
+
+* Core Idea
+** Representation
+| | Adjacency list | Adjacency matrix |
+|---|---|---|
+| Space | O(V + E) | O(V²) |
+| Is ~(u, v)~ an edge | O(deg u) | O(1) |
+| Iterate neighbours of ~u~ | O(deg u) | O(V) |
+| Fits | sparse graphs, almost every interview problem | dense graphs, Floyd–Warshall |
+
+Interview input usually arrives as an edge list; build ~defaultdict(list)~ first. For undirected graphs add both directions.
+
+** BFS and DFS
+- BFS uses a queue and visits nodes in order of distance from the source, so the first time a node is reached is via a shortest (fewest-edges) path. Mark a node visited when it is *enqueued*, not when it is dequeued, or the same node is queued many times.
+- DFS uses a stack (the call stack or an explicit one) and goes deep first. Its value is the structure it reveals: entry / exit order, back edges (cycles), post-order.
+- Both are O(V + E): each node is visited once and each edge examined once (twice if undirected).
+
+** Cycles and topological order
+- A topological order exists iff the directed graph has no cycle (is a DAG).
+- *Kahn's algorithm* (BFS): repeatedly output a node with in-degree 0 and delete its outgoing edges. If some nodes are never output, they sit on or behind a cycle.
+- *DFS*: reverse post-order is a topological order. A cycle shows up as an edge to a node that is still on the current DFS path (GREY). In an undirected graph, any edge to a visited node other than the parent closes a cycle.
+
+** Euler path
+A path that uses every edge once.
+
+| Graph | Euler circuit (returns to start) | Euler path |
+|---|---|---|
+| Undirected, connected | every vertex has even degree | exactly 0 or 2 odd-degree vertices; start at an odd one |
+| Directed, connected | in-degree = out-degree everywhere | start has out − in = 1, end has in − out = 1, the rest balanced |
+
+Hierholzer's algorithm builds it in O(E): walk edges, deleting them as you go; when a node has no unused edges left, append it to the answer. Dead ends get appended first, so reversing the list puts them last. (A Hamiltonian path, visiting every *vertex* once, has no such efficient algorithm: it is NP-complete.)
+
+* Template
+#+begin_src python :results output
+from collections import defaultdict, deque
+
+def bfs_dist(adj, src):
+    """Fewest edges from src to every reachable node."""
+    dist = {src: 0}
+    q = deque([src])
+    while q:
+        u = q.popleft()
+        for v in adj[u]:
+            if v not in dist:           # mark when enqueued
+                dist[v] = dist[u] + 1
+                q.append(v)
+    return dist
+
+def topo_sort(n, edges):
+    """Kahn. edges: (u, v) means u before v. Returns [] if there is a cycle."""
+    adj = defaultdict(list)
+    indeg = [0] * n
+    for u, v in edges:
+        adj[u].append(v)
+        indeg[v] += 1
+    q = deque(i for i in range(n) if indeg[i] == 0)
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in adj[u]:
+            indeg[v] -= 1
+            if indeg[v] == 0:
+                q.append(v)
+    return order if len(order) == n else []
+
+def has_cycle_directed(n, edges):
+    """Three colours: an edge into a GREY node (still on the DFS path) is a back edge."""
+    WHITE, GREY, BLACK = 0, 1, 2
+    adj = defaultdict(list)
+    for u, v in edges:
+        adj[u].append(v)
+    color = [WHITE] * n
+
+    def dfs(u):
+        color[u] = GREY
+        for v in adj[u]:
+            if color[v] == GREY or (color[v] == WHITE and dfs(v)):
+                return True
+        color[u] = BLACK
+        return False
+
+    return any(color[u] == WHITE and dfs(u) for u in range(n))
+
+def count_islands(grid):
+    """Grid as an implicit graph; iterative DFS avoids the recursion limit."""
+    rows, cols = len(grid), len(grid[0])
+    seen, islands = set(), 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1" and (r, c) not in seen:
+                islands += 1
+                seen.add((r, c))
+                stack = [(r, c)]
+                while stack:
+                    i, j = stack.pop()
+                    for ni, nj in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                        if (0 <= ni < rows and 0 <= nj < cols
+                                and grid[ni][nj] == "1" and (ni, nj) not in seen):
+                            seen.add((ni, nj))
+                            stack.append((ni, nj))
+    return islands
+
+def euler_path(edges, start):
+    """Hierholzer, directed. Smallest-first neighbour order gives the lexicographic answer (LT332)."""
+    adj = defaultdict(list)
+    for u, v in sorted(edges, reverse=True):   # pop() yields the smallest neighbour
+        adj[u].append(v)
+    path, stack = [], [start]
+    while stack:
+        while adj[stack[-1]]:
+            stack.append(adj[stack[-1]].pop())
+        path.append(stack.pop())                # no unused edges left: finalise
+    return path[::-1]
+
+adj = {0: [1, 2], 1: [3], 2: [3], 3: [], 4: []}
+assert bfs_dist(adj, 0) == {0: 0, 1: 1, 2: 1, 3: 2}
+dag = [(0, 1), (0, 2), (1, 3), (2, 3)]
+pos = {v: i for i, v in enumerate(topo_sort(4, dag))}
+assert all(pos[u] < pos[v] for u, v in dag)
+assert topo_sort(3, [(0, 1), (1, 2), (2, 0)]) == []
+assert not has_cycle_directed(4, dag)             # diamond: two paths, no cycle
+assert has_cycle_directed(3, [(0, 1), (1, 2), (2, 0)])
+assert count_islands(["11000", "11000", "00100", "00011"]) == 3
+tickets = [("JFK", "SFO"), ("JFK", "ATL"), ("SFO", "ATL"), ("ATL", "JFK"), ("ATL", "SFO")]
+assert euler_path(tickets, "JFK") == ["JFK", "ATL", "JFK", "SFO", "ATL", "SFO"]
+# the dead end KUL is smallest but must come last
+assert euler_path([("JFK", "KUL"), ("JFK", "NRT"), ("NRT", "JFK")], "JFK") == ["JFK", "NRT", "JFK", "KUL"]
+print("ok")
+#+end_src
+
+#+RESULTS:
+: ok
+
+* Complexity
+| Algorithm | Time | Extra space |
+|---|---|---|
+| BFS / DFS, adjacency list | O(V + E) | O(V) visited + queue / stack |
+| BFS / DFS, adjacency matrix | O(V²) | O(V) |
+| Kahn / DFS topological sort | O(V + E) | O(V) |
+| Hierholzer | O(E), plus O(E log E) if neighbours must be sorted | O(E) |
+| Grid of R × C | O(RC) | O(RC) |
+
+* Variants
+- *Multi-source BFS* (LT994 rotting oranges, LT542 distance to nearest 0): put all sources in the queue at distance 0.
+- *Level-by-level BFS*: process ~len(q)~ nodes per round when the answer is the number of rounds.
+- *Bipartite check* (LT785): BFS / DFS colouring with two colours; an edge between same-coloured nodes means an odd cycle.
+- *Lexicographically smallest topological order*: Kahn with a min-heap instead of a queue.
+
+* Pitfalls
+- *Marking visited on dequeue* in BFS: still correct for distances but each node can enter the queue once per incoming edge, blowing up time and memory on dense graphs.
+- *Undirected cycle check with a plain visited set*: the edge back to the parent looks like a cycle. Skip the parent, or use union-find.
+- *Directed cycle check with two colours*: a diamond (two paths to the same node) reaches a BLACK node again, which is not a cycle. Only GREY means cycle.
+- *Recursive DFS on large grids*: a 1000 × 1000 grid can need a million frames; Python's default limit is 1000. Use the explicit stack.
+- *Euler path by greedy "smallest next"*: can walk into a dead end early (the KUL case above); Hierholzer's post-order fixes it.
+
+* Practice
+- LT200 (islands), LT133 (clone graph), LT994 (multi-source BFS), LT127 (word ladder), LT785 (bipartite), LT207 / LT210 (course schedule), LT269 (alien dictionary), LT332 (Euler path)

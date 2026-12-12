@@ -1,0 +1,145 @@
+:PROPERTIES:
+:ID:       6b946ab5-2b58-44f8-974c-1943c99461e8
+:ROAM_ALIASES: "最小生成树与并查集"
+:VERIFIED_WITH: Python 3.14.10 (2026-12-12)
+:END:
+#+title: Minimum Spanning Trees and Union-Find
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#recognition][Recognition]]
+- [[#core-idea][Core Idea]]
+- [[#template][Template]]
+- [[#complexity][Complexity]]
+- [[#variants][Variants]]
+- [[#pitfalls][Pitfalls]]
+- [[#practice][Practice]]
+
+* Recognition
+- "Connect all points / cities / servers at minimum total cost" on an undirected weighted graph → minimum spanning tree (MST).
+- Pairs get connected over time and the question is "are x and y connected now?", "how many groups?", "which edge first creates a cycle?" → union-find (disjoint set union, DSU).
+- Equivalence from pairwise facts (~a == b~ constraints, accounts sharing an email, similar strings) → union-find.
+- Union-find only *merges*. If connections are also removed, or the question is about paths rather than membership, use BFS / DFS.
+
+* Core Idea
+** Union-find
+Each group is a tree; its root is the group's representative. ~find(x)~ walks to the root; ~union(a, b)~ attaches one root under the other.
+
+- *Union by size (or rank)*: attach the smaller tree under the larger, so a node's depth grows only when its tree at least doubles: depth ≤ log₂ n.
+- *Path compression*: during ~find~, point visited nodes closer to the root (the template uses path halving: each node skips to its grandparent).
+- With both, a sequence of m operations costs O(m α(n)); α is the inverse Ackermann function, ≤ 4 for any realistic n, so treat each operation as O(1).
+
+** MST
+- A spanning tree of a connected graph with V nodes has exactly V − 1 edges. An MST minimises their total weight; it is not unique when weights tie, but the total is.
+- *Cut property* (why greedy works): split the nodes into any two sides; the lightest edge crossing the split belongs to some MST. Both algorithms below just pick such an edge repeatedly. This is the exchange argument from [[id:836f3c49-46ec-4e5d-9047-6e051c9ad763][Greedy Algorithms]]: swap any heavier crossing edge in an MST for the lightest one and the tree does not get heavier.
+- *Kruskal*: sort all edges by weight; take an edge if it joins two different components (union-find), skip it if it would close a cycle.
+- *Prim*: grow one tree from any node; repeatedly take the lightest edge leaving the tree (min-heap). Same shape as Dijkstra, but the heap key is the edge weight, not the distance from the source.
+
+| | Kruskal | Prim (binary heap) |
+|---|---|---|
+| Time | O(E log E) for the sort | O(E log V) |
+| Fits | sparse graphs, edges given as a list | dense graphs, adjacency list or implicit neighbours |
+| Needs | union-find | heap |
+
+* Template
+#+begin_src python :results output
+import heapq
+
+class DSU:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.size = [1] * n
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]   # path halving
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False                                   # already connected
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra                               # smaller under larger
+        self.size[ra] += self.size[rb]
+        return True
+
+def kruskal(n, edges):
+    """edges = [(w, u, v)]. Returns total weight, or None if the graph is disconnected."""
+    dsu = DSU(n)
+    total = used = 0
+    for w, u, v in sorted(edges):
+        if dsu.union(u, v):
+            total += w
+            used += 1
+            if used == n - 1:
+                break
+    return total if used == n - 1 else None
+
+def prim(n, adj):
+    """adj[u] = [(w, v)]. Heap holds edges leaving the tree; skip those whose end is already in."""
+    seen = [False] * n
+    heap = [(0, 0)]
+    total = count = 0
+    while heap and count < n:
+        w, u = heapq.heappop(heap)
+        if seen[u]:
+            continue
+        seen[u] = True
+        total += w
+        count += 1
+        for e in adj[u]:
+            if not seen[e[1]]:
+                heapq.heappush(heap, e)
+    return total if count == n else None
+
+def redundant_connection(edges):
+    """LT684: the edge that first joins two already-connected nodes."""
+    dsu = DSU(len(edges) + 1)
+    for u, v in edges:
+        if not dsu.union(u, v):
+            return [u, v]
+
+edges = [(1, 0, 1), (4, 0, 2), (3, 1, 2), (2, 1, 3), (5, 2, 3)]
+adj = [[] for _ in range(4)]
+for w, u, v in edges:
+    adj[u].append((w, v))
+    adj[v].append((w, u))
+assert kruskal(4, edges) == prim(4, adj) == 6
+assert kruskal(3, [(1, 0, 1)]) is None
+assert prim(3, [[(1, 1)], [(1, 0)], []]) is None
+assert redundant_connection([[1, 2], [1, 3], [2, 3]]) == [2, 3]
+pts = [(0, 0), (2, 2), (3, 10), (5, 2), (7, 0)]           # LT1584
+full = [(abs(a[0] - b[0]) + abs(a[1] - b[1]), i, j)
+        for i, a in enumerate(pts) for j, b in enumerate(pts) if i < j]
+assert kruskal(len(pts), full) == 20
+print("ok")
+#+end_src
+
+#+RESULTS:
+: ok
+
+* Complexity
+| Operation | Time |
+|---|---|
+| Union-find, both optimisations | O(α(n)) amortised per operation |
+| Union-find, neither | O(n) per ~find~ in the worst case (a chain) |
+| Kruskal | O(E log E) |
+| Prim, binary heap | O(E log V) |
+| Complete graph of n points (LT1584) | E = n²/2; Prim with an O(n) array scan per step, O(n²), beats both |
+
+* Variants
+- *Count components*: start at n, decrement on every successful ~union~.
+- *Weighted union-find* (LT399 evaluate division): store each node's ratio to its parent and update it during path compression.
+- *Offline queries with a threshold* (LT1697): sort queries and edges by weight, add edges up to each query's limit, then ask ~find(a) == find(b)~.
+
+* Pitfalls
+- *Recursive ~find~ with full path compression*: elegant, but a long chain built before any compression can exceed Python's recursion limit. The iterative path-halving form avoids it.
+- *Using union-find on a directed graph*: it models undirected connectivity only; directed cycles need DFS colouring or Kahn.
+- *Prim's heap key*: pushing ~dist[u] + w~ (Dijkstra's key) gives a shortest-path tree, which is generally not the MST.
+- *Disconnected input*: both algorithms return a spanning forest; check the edge or node count before reporting a total.
+
+* Practice
+- LT547 (number of provinces), LT684 (redundant connection), LT721 (accounts merge), LT990 (equality equations), LT1584 (min cost to connect points), LT1135 (connecting cities), LT1697 (offline thresholds)

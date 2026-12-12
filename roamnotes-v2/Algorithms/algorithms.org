@@ -7,5 +7,7 @@
 
 * [[id:92ec20d3-96c9-40c5-b80c-de0379733dc3][Data Structures]]
 * [[id:5327de41-f17d-4d80-8819-e72cbb7ab1b4][Sorting and Searching]]
+* [[id:11e380aa-fd76-4422-a762-8742a3fccd54][Graph Algorithms]]
 * [[id:e6313ffb-b29a-4d38-9527-03b0c4f0f5b6][Design Paradigms]]
 * [[id:2a5c55d1-d2f4-4638-9005-31c291e91f17][LeetCode Techniques]]
+* [[id:fb3e6972-33aa-4e5c-9043-2dd6533212f5][Algorithm Analysis]]

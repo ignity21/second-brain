@@ -6,4 +6,4 @@
 #+filetags: :Algorithms:
 
 * [[id:8426d96d-fa58-4775-9500-c44546b37266][Sorting Algorithms]]
-* [[id:2b951be4-acf8-4778-97e4-111695cb414e][A* Search]]
+* [[id:15164c45-500b-4cc2-83eb-023d1b487feb][Binary Search]]

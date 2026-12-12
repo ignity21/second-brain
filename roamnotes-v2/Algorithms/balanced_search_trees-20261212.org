@@ -1,0 +1,114 @@
+:PROPERTIES:
+:ID:       a17c1418-4161-4584-b77e-e56515145b11
+:ROAM_ALIASES: "平衡二叉搜索树"
+:VERIFIED_WITH: Python 3.14.10, sortedcontainers 2.4.0, libstdc++ 16 (2026-12-12)
+:END:
+#+title: Balanced Binary Search Trees
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#recognition][Recognition]]
+- [[#core-idea][Core Idea]]
+- [[#template][Template]]
+- [[#complexity][Complexity]]
+- [[#pitfalls][Pitfalls]]
+- [[#practice][Practice]]
+
+* Recognition
+- Need lookups *and* order: range queries, floor / ceiling (largest key ≤ x), in-order iteration, min / max under inserts and deletes → ordered map, i.e. a balanced BST (C++ ~std::map~ / ~std::set~, a red-black tree in libstdc++).
+- Only exact-key lookup → hash table: O(1) average instead of O(log n), no ordering.
+- Python has no balanced tree in the standard library. Use ~sortedcontainers.SortedList~ / ~SortedDict~ (a list of sorted sublists, not a tree, but the same O(log n)-ish operations), or a heap if only the minimum is needed.
+- Data on disk, node read = page read → B-tree / B+ tree; see [[id:8e0d2181-f0e0-4e39-94ae-94df96168095][Storage Engines]].
+
+* Core Idea
+- *BST invariant*: every key in the left subtree < node < every key in the right subtree. In-order traversal yields sorted keys. Search, insert and delete all walk one root-to-leaf path, so they cost O(height).
+- *Degeneration*: inserting keys in sorted order turns a plain BST into a linked list of height n. Balanced trees restore O(log n) by bounding the height after every update, using rotations (which preserve the BST invariant) and recolouring.
+
+| Tree | Balance rule | Height bound | Strength | Used by |
+|---|---|---|---|---|
+| AVL | subtree heights differ by ≤ 1 at every node | ≈ 1.44 log₂ n | shortest height, fastest lookups | read-heavy in-memory indexes |
+| Red-black | no red node has a red child; every root-to-null path has the same number of black nodes | ≤ 2 log₂(n+1) | O(1) rotations per update (≤ 2 for insert, ≤ 3 for delete) | ~std::map~ / ~std::set~ in libstdc++ |
+| B-tree / B+ tree | every node holds between ⌈M/2⌉ and M children; all leaves at the same depth | ≈ log_M n | huge fan-out, few page reads | databases, file systems |
+| Skip list | random levels, not a tree | O(log n) expected | simple, easy to make concurrent | in-memory ordered sets |
+
+- *Red-black ↔ 2-3 tree*: a red link glues two keys into one 3-node of a 2-3 tree. "No two reds in a row" means no 4-node survives, and "same black count on every path" is the 2-3 tree's "all leaves at the same depth". The height bound follows: at worst every other link is red.
+- *B+ tree vs B-tree*: B+ trees keep values only in the leaves and link the leaves, so internal nodes fit more keys (shallower) and a range scan walks the leaf chain.
+
+* Template
+Deletion is the part interviews ask for (LT450). With two children, copy in the in-order successor (minimum of the right subtree) and delete it from the right subtree (Hibbard deletion).
+
+#+begin_src python :results output
+class Node:
+    def __init__(self, key, left=None, right=None):
+        self.key, self.left, self.right = key, left, right
+
+def insert(root, key):
+    if root is None:
+        return Node(key)
+    if key < root.key:
+        root.left = insert(root.left, key)
+    elif key > root.key:
+        root.right = insert(root.right, key)
+    return root
+
+def delete(root, key):
+    if root is None:
+        return None
+    if key < root.key:
+        root.left = delete(root.left, key)
+    elif key > root.key:
+        root.right = delete(root.right, key)
+    else:
+        if root.left is None:           # 0 or 1 child: splice the node out
+            return root.right
+        if root.right is None:
+            return root.left
+        succ = root.right                # 2 children: successor has no left child
+        while succ.left:
+            succ = succ.left
+        root.key = succ.key
+        root.right = delete(root.right, succ.key)
+    return root
+
+def inorder(root):
+    return inorder(root.left) + [root.key] + inorder(root.right) if root else []
+
+def height(root):
+    return 1 + max(height(root.left), height(root.right)) if root else 0
+
+root = None
+for k in [50, 30, 70, 20, 40, 60, 80, 65]:
+    root = insert(root, k)
+for k in [20, 70, 50, 99]:               # leaf, two children, the root, missing key
+    root = delete(root, k)
+assert inorder(root) == [30, 40, 60, 65, 80]
+assert delete(Node(1), 1) is None
+
+chain = None
+for k in range(200):                     # sorted input: plain BST degenerates
+    chain = insert(chain, k)
+assert height(chain) == 200
+print("ok")
+#+end_src
+
+#+RESULTS:
+: ok
+
+* Complexity
+| Implementation | Search | Insert | Delete | Ordered ops |
+|---|---|---|---|---|
+| Unsorted array / list | O(n) | O(1) | O(n) | no |
+| Sorted array + binary search | O(log n) | O(n) shift | O(n) shift | yes |
+| Plain BST | O(log n) average, O(n) worst | same | same | yes |
+| Balanced BST | O(log n) worst | O(log n) | O(log n) | yes |
+| Hash table | O(1) average | O(1) amortised | O(1) average | no |
+
+A sorted array wins when the data is built once and then only queried: same O(log n) lookup, contiguous memory, no pointers. See [[id:15164c45-500b-4cc2-83eb-023d1b487feb][Binary Search]].
+
+* Pitfalls
+- *Recursion depth*: the recursive template above is fine for balanced trees, but a degenerate BST of 10⁴ nodes exceeds Python's default recursion limit.
+- *Mutable keys*: changing a key that is already in a tree (or a ~std::set~ element through a cast) breaks the invariant silently; remove, modify, re-insert.
+- *SortedList is not a tree*: indexing ~s[i]~ and ~bisect_left~ are fast, which a real BST cannot do without augmenting nodes with subtree sizes.
+
+* Practice
+- LT98 (validate BST), LT701 (insert), LT450 (delete), LT230 (k-th smallest), LT220 (contains duplicate III: ordered set), LT729 (my calendar: floor / ceiling)

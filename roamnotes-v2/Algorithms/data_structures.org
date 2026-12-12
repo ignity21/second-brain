@@ -9,3 +9,4 @@
 * [[id:4b726816-d357-47d6-a932-2783ec6b1bf6][Stacks and Queues]]
 * [[id:6bda11af-ed0f-4606-af75-7e11a4224199][Heaps and Priority Queues]]
 * [[id:d1d44f25-6889-4c33-a970-2ab35e6e20fd][Binary Tree Traversal]]
+* [[id:a17c1418-4161-4584-b77e-e56515145b11][Balanced Binary Search Trees]]

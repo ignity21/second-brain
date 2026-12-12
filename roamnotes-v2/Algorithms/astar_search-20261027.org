@@ -16,7 +16,7 @@
 
 * Recognition
 - 带权图或网格上，从起点到 *某一个* 终点的最短路径，且能估计任一点到终点的距离（地图寻路、游戏 AI、拼图求解）→ A* 搜索。
-- 没有可用的估计，或要求到所有点的最短距离 → Dijkstra；边权都相同 → BFS。
+- 没有可用的估计，或要求到所有点的最短距离 → Dijkstra；边权都相同 → BFS。A* 是在 Dijkstra 上加启发函数，Dijkstra 本身及其他最短路算法的选择见 [[id:8a94674f-bfbf-4ca1-b867-6f8b933c95db][Shortest Path Algorithms]]。
 
 * Core Idea
 - 每个节点的优先级 $f(n) = g(n) + h(n)$ ： $g$ 是从起点到 $n$ 的已知代价， $h$ 是从 $n$ 到终点的估计代价（启发函数，heuristic）。总是先扩展 $f$ 最小的节点。

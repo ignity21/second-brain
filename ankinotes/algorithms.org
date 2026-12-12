@@ -554,3 +554,441 @@ LT459：如何用前缀函数判断字符串 ~s~ 是否由某个子串重复多�
 
 *** Source
 KMP String Matching
+
+** lower_bound with a half-open interval
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write ~lower_bound(a, x)~ in Python: the first index ~i~ with ~a[i] >= x~ (or ~len(a)~), using the half-open search space ~[lo, hi)~.
+
+*** Back
+#+begin_src python
+def lower_bound(a, x):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] < x:
+            lo = mid + 1   # mid is not the answer
+        else:
+            hi = mid       # mid may be the answer
+    return lo
+#+end_src
+Invariant: ~a[:lo] < x~ and ~a[hi:] >= x~; at exit ~lo == hi~.
+
+*** Source
+Binary Search
+
+** Binary search on the answer
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+LT875: find the minimum eating speed ~k~ that finishes all piles within ~h~ hours. Why can you binary search over ~k~, and what do you search for?
+
+*** Back
+The predicate ~hours(k) <= h~ is monotone in ~k~ (F … F T … T): a faster speed never needs more hours. Search ~k~ in ~[1, max(piles)]~ for the *first* ~True~. Total cost O(n log max(piles)).
+Check monotonicity first; a non-monotone predicate gives a silently wrong answer.
+
+*** Source
+Binary Search
+
+** Binary search infinite loop
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A binary search updates ~lo = mid~ (not ~mid + 1~) and computes ~mid = (lo + hi) // 2~. What goes wrong and how do you fix it?
+
+*** Back
+When ~hi = lo + 1~, ~mid == lo~, so ~lo = mid~ never shrinks the range: infinite loop. Round up instead: ~mid = (lo + hi + 1) // 2~.
+
+*** Source
+Binary Search
+
+** Count and last index with bisect
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With Python's ~bisect~ on a sorted list ~a~, how do you get (1) the number of occurrences of ~x~ and (2) the last index with ~a[i] <= x~?
+
+*** Back
+(1) ~bisect_right(a, x) - bisect_left(a, x)~
+(2) ~bisect_right(a, x) - 1~
+
+*** Source
+Binary Search
+
+** Master theorem: merge sort and binary search
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Solve with the master theorem: merge sort $T(n) = 2T(n/2) + \Theta(n)$ and binary search $T(n) = T(n/2) + O(1)$. Which case applies?
+
+*** Back
+Compare $f(n)$ with $n^{\log_b a}$.
+- Merge sort: $n^{\log_2 2} = n = f(n)$ → balanced case, every level does $n$ work over $\log n$ levels: $\Theta(n \log n)$.
+- Binary search: $n^{\log_2 1} = 1 = f(n)$ → balanced case: $\Theta(\log n)$.
+
+*** Source
+Asymptotic Complexity Analysis
+
+** Big-O is not worst case
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Someone says "O(n²) means the worst case". What is wrong with that?
+
+*** Back
+Big-O is an upper bound on a /function/; worst, average and best case are different functions, each of which can be bounded with O, Ω or Θ. Quick sort's worst case is $\Theta(n^2)$ and its average case is $\Theta(n \log n)$. Also O is not tight: $n$ is $O(n^2)$ too.
+
+*** Source
+Asymptotic Complexity Analysis
+
+** Amortised vs average case
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Dynamic-array append is "amortised O(1)". How does that differ from "average-case O(1)", and why is it O(1)?
+
+*** Back
+Amortised is a worst-case guarantee over any /sequence/ of operations; average case averages over an input distribution. With capacity doubling, n appends copy $1 + 2 + 4 + \dots < 2n$ elements in total, so O(1) each, though a single append can be O(n).
+
+*** Source
+Asymptotic Complexity Analysis
+
+** Input size to feasible complexity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With a 1-second limit (about $10^8$ simple operations in C++), what complexity is feasible for n ≈ 20, n ≈ 5,000 and n ≈ $10^5$?
+
+*** Back
+n ≈ 20: $O(2^n)$ (subsets, bitmask DP). n ≈ 5,000: $O(n^2)$. n ≈ $10^5$: $O(n \log n)$. In Python (about 10× slower) move one notch toward smaller n.
+
+*** Source
+Asymptotic Complexity Analysis
+
+** Comparison sort lower bound
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why can no comparison sort beat $\Omega(n \log n)$ comparisons in the worst case?
+
+*** Back
+It must distinguish all $n!$ orderings and each comparison has two outcomes, so the decision tree has height at least $\log_2 n! = \Theta(n \log n)$. Counting/radix sort escape it only by not comparing.
+
+*** Source
+Asymptotic Complexity Analysis
+
+** BST deletion with two children
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Deleting a BST node that has two children (LT450): what do you do?
+
+*** Back
+Replace its key with the in-order successor (the minimum of the right subtree), then delete that successor from the right subtree. The successor has no left child, so that second deletion is the easy 0/1-child case (splice it out).
+
+*** Source
+Balanced Binary Search Trees
+
+** Red-black tree vs AVL
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+AVL and red-black trees are both O(log n). What is the trade-off between them?
+
+*** Back
+AVL balances strictly (height ≈ 1.44 log₂ n): shorter trees, faster lookups, but more rotations on updates. Red-black allows height ≤ 2 log₂(n+1) but needs only O(1) rotations per insert/delete, so it is the usual general-purpose choice (e.g. ~std::map~ in libstdc++).
+
+*** Source
+Balanced Binary Search Trees
+
+** Ordered map vs hash table
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When do you need a balanced BST (ordered map) instead of a hash table, and what do you use in Python?
+
+*** Back
+When you need order: range queries, floor/ceiling, in-order iteration, min/max under inserts and deletes. Hash tables give only exact-key lookup (O(1) average). Python has no stdlib balanced tree: use ~sortedcontainers.SortedList~ / ~SortedDict~, or a heap if only the minimum matters.
+
+*** Source
+Balanced Binary Search Trees
+
+** BFS: mark visited on enqueue
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In BFS, why mark a node visited when it is enqueued rather than when it is dequeued?
+
+*** Back
+If you mark on dequeue, a node can be enqueued once per incoming edge before it is processed, blowing up queue size and time on dense graphs. Marking on enqueue keeps each node in the queue at most once, so BFS stays O(V + E).
+
+*** Source
+Graph Traversal and Topological Sort
+
+** Kahn's algorithm
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Describe Kahn's topological sort and how it detects a cycle.
+
+*** Back
+Compute in-degrees; queue every node with in-degree 0; pop a node, append it to the order, decrement its successors' in-degrees and queue those that reach 0. If the order has fewer than n nodes, the rest are on or behind a cycle.
+
+*** Source
+Graph Traversal and Topological Sort
+
+** Directed cycle detection: three colours
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+DFS cycle detection on a directed graph uses WHITE/GREY/BLACK. Why is a plain visited set not enough?
+
+*** Back
+Only an edge to a GREY node (still on the current DFS path) is a back edge, i.e. a cycle. In a diamond (0→1→3, 0→2→3), node 3 is reached again but it is BLACK (finished): no cycle. A visited set cannot tell these apart.
+
+*** Source
+Graph Traversal and Topological Sort
+
+** Euler path existence (directed)
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When does a connected directed graph have an Euler path (every edge once) that is not a circuit?
+
+*** Back
+The start has out-degree − in-degree = 1, the end has in-degree − out-degree = 1, and every other node is balanced. (Circuit: all balanced. Undirected: 0 or 2 odd-degree vertices.)
+
+*** Source
+Graph Traversal and Topological Sort
+
+** Hierholzer's key step
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Hierholzer's algorithm (e.g. LT332 itinerary), when is a node appended to the answer, and why reverse at the end?
+
+*** Back
+A node is appended when it has no unused outgoing edges left (post-order), then the list is reversed. Dead ends are therefore finalised first and end up last in the path, which greedy "take the smallest next" gets wrong.
+
+*** Source
+Graph Traversal and Topological Sort
+
+** Choosing a shortest-path algorithm
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which shortest-path algorithm for: (1) all edges equal, (2) weights 0/1, (3) non-negative weights, (4) negative weights or "at most k edges", (5) all pairs with V ≈ 300?
+
+*** Back
+(1) BFS O(V+E); (2) 0-1 BFS with a deque; (3) Dijkstra O(E log V); (4) Bellman–Ford O(VE); (5) Floyd–Warshall O(V³).
+
+*** Source
+Shortest Path Algorithms
+
+** Why Dijkstra fails with negative edges
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does Dijkstra's correctness argument break with a negative edge?
+
+*** Back
+Dijkstra finalises the node with the smallest tentative distance, assuming any other path to it only adds weight. A negative edge lets a later, longer-looking path come back cheaper, after the node (and its descendants) were already finalised. Use Bellman–Ford.
+
+*** Source
+Shortest Path Algorithms
+
+** Dijkstra with heapq
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Python's ~heapq~ has no decrease-key. How does the standard Dijkstra template handle updated distances?
+
+*** Back
+Push a new ~(dist, node)~ entry on every improvement and leave the old one in the heap; on pop, skip stale entries with ~if d > dist[u]: continue~. Each edge pushes at most once: O(E log V).
+
+*** Source
+Shortest Path Algorithms
+
+** Floyd–Warshall loop order
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Floyd–Warshall, why must the intermediate node ~k~ be the outermost loop?
+
+*** Back
+After iteration k, ~d[i][j]~ is the shortest path using only intermediates from ~{0..k}~; the DP step $d_k[i][j] = \min(d_{k-1}[i][j], d_{k-1}[i][k] + d_{k-1}[k][j])$ needs layer k−1 complete for all pairs. With k inside, it runs but is silently wrong.
+
+*** Source
+Shortest Path Algorithms
+
+** Bellman–Ford with at most k edges
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+LT787 (cheapest flight within k stops) with Bellman–Ford: how many rounds, and what detail is essential?
+
+*** Back
+Run exactly k + 1 rounds (k stops = k + 1 edges), relaxing from a /copy/ of the previous round's distances. Without the copy, one round can chain several edges and exceed the limit.
+
+*** Source
+Shortest Path Algorithms
+
+** Union-find find and union
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write a Python union-find with path halving and union by size (~find~ and ~union~ returning whether a merge happened).
+
+*** Back
+#+begin_src python
+def find(x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]   # path halving
+        x = parent[x]
+    return x
+
+def union(a, b):
+    ra, rb = find(a), find(b)
+    if ra == rb:
+        return False
+    if size[ra] < size[rb]:
+        ra, rb = rb, ra
+    parent[rb] = ra
+    size[ra] += size[rb]
+    return True
+#+end_src
+Both optimisations together: O(α(n)) amortised per operation.
+
+*** Source
+Minimum Spanning Trees and Union-Find
+
+** Kruskal's algorithm
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Describe Kruskal's MST algorithm and its cost.
+
+*** Back
+Sort edges by weight; for each edge, ~union(u, v)~: keep it if the endpoints were in different components, skip it if it would close a cycle; stop at V − 1 edges. O(E log E), dominated by the sort.
+
+*** Source
+Minimum Spanning Trees and Union-Find
+
+** Prim vs Dijkstra
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Prim's MST and Dijkstra look alike with a min-heap. What differs in the heap key?
+
+*** Back
+Prim keys by the /edge weight/ leaving the tree; Dijkstra keys by /distance from the source/ (~dist[u] + w~). Using Dijkstra's key builds a shortest-path tree, which is generally not an MST.
+
+*** Source
+Minimum Spanning Trees and Union-Find
+
+** MST cut property
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why are greedy MST algorithms correct? State the property they rely on.
+
+*** Back
+Cut property: for any split of the nodes into two sides, the lightest edge crossing it belongs to some MST. Exchange argument: replacing a heavier crossing edge of an MST with it does not increase the total. Kruskal and Prim both repeatedly pick such an edge.
+
+*** Source
+Minimum Spanning Trees and Union-Find
+
+** 插入排序与逆序对
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+插入排序的移动次数（也是冒泡排序的交换次数）等于数组的什么量？由此解释它为什么平均 O(n²)、几乎有序时接近 O(n)。
+
+*** Back
+等于逆序对数（ ~i < j~ 且 ~a[i] > a[j]~ 的对数）：每次相邻交换或移动正好消除一个逆序对。随机排列平均有 n(n-1)/4 个逆序对，所以平均 O(n²)；几乎有序时逆序对很少，接近 O(n)。
+
+*** Source
+Sorting Algorithms
+
+** 归并统计逆序对
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+用归并排序统计逆序对时，在合并步骤的哪里累加、加多少？
+
+*** Back
+当右半边的 ~right[j]~ 先于左半边输出（ ~left[i] > right[j]~ ）时，加 ~len(left) - i~ ：它比左半边剩下的元素都小。总时间 O(n log n)。
+
+*** Source
+Sorting Algorithms
+
+** 三路划分中 gt 一侧的交换
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+三路划分快排中，遇到 ~a[i] > p~ 时与 ~a[gt]~ 交换并 ~gt -= 1~ ，为什么 ~i~ 不前进？
+
+*** Back
+从 ~gt~ 换过来的值还没检查过，可能小于、等于或大于 ~p~ ，要在原位置 ~i~ 再判断一次。与 ~lt~ 交换时换来的是已检查过的等于 ~p~ 的元素，所以那时 ~i~ 可以前进。
+
+*** Source
+Sorting Algorithms

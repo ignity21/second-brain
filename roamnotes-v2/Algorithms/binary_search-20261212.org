@@ -1,0 +1,138 @@
+:PROPERTIES:
+:ID:       15164c45-500b-4cc2-83eb-023d1b487feb
+:ROAM_ALIASES: "二分查找"
+:VERIFIED_WITH: Python 3.14.10 (2026-12-12)
+:END:
+#+title: Binary Search
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#recognition][Recognition]]
+- [[#core-idea][Core Idea]]
+- [[#template][Template]]
+- [[#complexity][Complexity]]
+- [[#variants][Variants]]
+- [[#edge-cases][Edge Cases]]
+- [[#practice][Practice]]
+
+* Recognition
+- Sorted array + find a position or boundary (first ≥ x, last ≤ x, insertion point, count of x) → lower bound.
+- "Minimum value such that a condition holds" or "maximum value such that ..." where the condition flips only once as the value grows (minimum eating speed, minimum ship capacity, maximise the minimum distance) → binary search on the answer.
+- Sorted array that was rotated, peak of a mountain array → binary search on a different property that is still monotone around ~mid~.
+- Input size around $10^9$ or larger, or a required O(log n) → think binary search first.
+
+* Core Idea
+Binary search does not need a sorted array; it needs a *monotone predicate*: over the search space, ~pred~ is ~False … False True … True~. Every problem above reduces to "find the first ~True~".
+
+Write the loop from an invariant, not from memory of ~+1~ / ~-1~:
+
+- Half-open search space ~[lo, hi)~. Invariant: everything left of ~lo~ is ~False~, everything from ~hi~ on is ~True~.
+- ~pred(mid)~ is ~False~ → ~mid~ is not the answer, ~lo = mid + 1~.
+- ~pred(mid)~ is ~True~ → ~mid~ may be the answer, keep it: ~hi = mid~.
+- Loop while ~lo < hi~; each step strictly shrinks the range because ~lo <= mid < hi~. At exit ~lo == hi~ is the first ~True~ (or the original ~hi~ if none).
+
+Lower bound is the special case ~pred(i) = a[i] >= x~; upper bound is ~a[i] > x~.
+
+* Template
+#+begin_src python :results output
+import bisect
+import math
+
+def lower_bound(a, x):
+    """First index i with a[i] >= x; len(a) if none. Invariant: a[:lo] < x, a[hi:] >= x."""
+    lo, hi = 0, len(a)              # half-open [lo, hi)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if a[mid] < x:
+            lo = mid + 1            # mid is not the answer
+        else:
+            hi = mid                # mid may be the answer
+    return lo
+
+def first_true(lo, hi, pred):
+    """Smallest v in [lo, hi) with pred(v) True; hi if none. pred must be F..F T..T."""
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if pred(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+def min_eating_speed(piles, h):
+    """LT875: binary search on the answer. Faster speed never needs more hours."""
+    return first_true(1, max(piles) + 1,
+                      lambda k: sum(math.ceil(p / k) for p in piles) <= h)
+
+a = [1, 2, 2, 2, 5, 7]
+for x in range(0, 9):
+    assert lower_bound(a, x) == bisect.bisect_left(a, x)
+    assert first_true(0, len(a), lambda i: a[i] > x) == bisect.bisect_right(a, x)
+assert lower_bound([], 3) == 0
+assert min_eating_speed([3, 6, 7, 11], 8) == 4
+assert min_eating_speed([30, 11, 23, 4, 20], 5) == 30
+print("ok")
+#+end_src
+
+#+RESULTS:
+: ok
+
+Answers derived from the two bounds:
+
+| Question | Expression |
+|---|---|
+| First index with ~a[i] >= x~ | ~bisect_left(a, x)~ |
+| First index with ~a[i] > x~ | ~bisect_right(a, x)~ |
+| Last index with ~a[i] <= x~ | ~bisect_right(a, x) - 1~ |
+| Last index with ~a[i] < x~ | ~bisect_left(a, x) - 1~ |
+| Count of ~x~ | ~bisect_right(a, x) - bisect_left(a, x)~ |
+| Is ~x~ present | ~i < len(a) and a[i] == x~ with ~i = bisect_left(a, x)~ |
+
+* Complexity
+- O(log n) probes on an array; binary search on the answer costs O(log R) evaluations of the predicate over a range of size R, so the total is O(cost of ~pred~ × log R). LT875 is O(n log max(piles)).
+- Recurrence $T(n) = T(n/2) + O(1)$; see [[id:20b6185e-db5f-438d-8157-204bd517ed47][Asymptotic Complexity Analysis]] for solving it.
+
+* Variants
+- *Closed interval* ~[lo, hi]~ with ~while lo <= hi~ and ~hi = mid - 1~: the textbook "find exact x or return -1" form. It works, but mixing it with the half-open template is the main source of off-by-one bugs; keep one primary form.
+- *Rotated sorted array* (LT33, distinct values): one half around ~mid~ is always sorted. Check whether ~x~ falls inside the sorted half's range; if so search there, otherwise search the other half.
+
+  #+begin_src python :results output
+  def search_rotated(a, x):
+      lo, hi = 0, len(a) - 1          # closed [lo, hi]
+      while lo <= hi:
+          mid = (lo + hi) // 2
+          if a[mid] == x:
+              return mid
+          if a[lo] <= a[mid]:         # left half sorted
+              if a[lo] <= x < a[mid]:
+                  hi = mid - 1
+              else:
+                  lo = mid + 1
+          else:                       # right half sorted
+              if a[mid] < x <= a[hi]:
+                  lo = mid + 1
+              else:
+                  hi = mid - 1
+      return -1
+
+  r = [4, 5, 6, 7, 0, 1, 2]
+  assert [search_rotated(r, x) for x in r] == list(range(7))
+  assert search_rotated(r, 3) == -1 and search_rotated([], 1) == -1
+  print("ok")
+  #+end_src
+
+  #+RESULTS:
+  : ok
+
+- *Real-valued answer* (square root, a rate): loop a fixed number of times (about 100 halvings) instead of comparing floats with a tolerance.
+- *Python* ~bisect~ (3.10+) accepts ~key=~; the key is applied to the list elements only, not to ~x~: ~bisect_left(people, 2, key=lambda p: p[1])~ searches by age with a bare age as the target.
+
+* Edge Cases
+- *Empty array*: the half-open template returns 0 without entering the loop.
+- *Duplicates*: an exact-match search returns an arbitrary copy; use the bounds when the first or last copy matters.
+- *Infinite loop*: with ~lo = mid~ (instead of ~mid + 1~) and ~mid = (lo + hi) // 2~, a two-element range never shrinks. If the update must be ~lo = mid~, round up: ~mid = (lo + hi + 1) // 2~.
+- *Overflow* in C++ / Java: ~(lo + hi) / 2~ overflows for large ints; write ~lo + (hi - lo) / 2~. Python ints do not overflow.
+- *Predicate not monotone*: binary search on the answer silently returns a wrong value. Check that "works for k" implies "works for every larger k" before using it.
+
+* Practice
+- LT704 (exact match), LT34 (first and last position), LT35 (insertion point), LT875 (eating speed), LT1011 (ship capacity), LT33 / LT153 (rotated array), LT162 (peak element), LT69 (integer square root)

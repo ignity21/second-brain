@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID:       20b6185e-db5f-438d-8157-204bd517ed47
+:ROAM_ALIASES: "渐近复杂度分析"
+:END:
+#+title: Asymptotic Complexity Analysis
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#definitions][Definitions]]
+- [[#derivation][Derivation]]
+- [[#worked-example][Worked Example]]
+- [[#assumptions][Assumptions]]
+- [[#misconceptions][Misconceptions]]
+
+* Intuition
+Compare algorithms by how their cost *grows* as the input grows, ignoring machine-dependent constants and lower-order terms. A $\Theta(n^2)$ algorithm always loses to a $\Theta(n \log n)$ one for large enough $n$, whatever the constants; for small $n$ the constants can win (which is why library sorts switch to insertion sort on short runs, see [[id:8426d96d-fa58-4775-9500-c44546b37266][Sorting Algorithms]]).
+
+* Definitions
+For functions $f, g$ of the input size $n$:
+
+| Notation | Definition | Reads as |
+|---|---|---|
+| $f = O(g)$ | $\exists C, k: \lvert f(n)\rvert \le C\lvert g(n)\rvert$ for all $n > k$ | upper bound |
+| $f = \Omega(g)$ | $\exists C, k: \lvert f(n)\rvert \ge C\lvert g(n)\rvert$ for all $n > k$ | lower bound |
+| $f = \Theta(g)$ | both $O(g)$ and $\Omega(g)$ | tight bound |
+| $f = o(g)$ | $\lim_{n\to\infty} f(n)/g(n) = 0$ | strictly slower growth |
+| $f \sim g$ | $\lim_{n\to\infty} f(n)/g(n) = 1$ | same growth, same constant |
+
+- $C$ and $k$ are the /witnesses/. $O(g)$ is a set of functions; "$f = O(g)$" means membership.
+- Sum: $O(g_1) + O(g_2) = O(\max(g_1, g_2))$. Product: $O(g_1) \cdot O(g_2) = O(g_1 g_2)$. Both relations are transitive.
+- Polynomial of degree $d$ is $\Theta(n^d)$; the base of a logarithm only changes the constant, so it is dropped.
+- Common growth orders: $1 < \log n < n < n\log n < n^2 < n^3 < 2^n < n!$.
+
+* Derivation
+** Divide and conquer recurrences
+A problem split into $a$ subproblems of size $n/b$, with $f(n)$ work to split and combine:
+
+$$T(n) = a\,T(n/b) + f(n)$$
+
+The recursion tree has $\log_b n$ levels and $a^{\log_b n} = n^{\log_b a}$ leaves. Level $i$ does $a^i f(n/b^i)$ work. Which end of the tree dominates decides the answer (master theorem, with $c^* = \log_b a$):
+
+| Case | Condition | $T(n)$ | Why |
+|---|---|---|---|
+| Leaves dominate | $f(n) = O(n^{c^*-\epsilon})$ | $\Theta(n^{c^*})$ | per-level work grows geometrically toward the leaves |
+| Balanced | $f(n) = \Theta(n^{c^*})$ | $\Theta(n^{c^*}\log n)$ | every level does the same work, $\log n$ levels |
+| Root dominates | $f(n) = \Omega(n^{c^*+\epsilon})$ and $a f(n/b) \le c f(n)$ for some $c<1$ | $\Theta(f(n))$ | per-level work shrinks geometrically |
+
+** Recurrences that are not divide and conquer
+Unroll them. Quick sort's worst case peels off one element per call: $T(n) = T(n-1) + n = n + (n-1) + \dots + 1 = \Theta(n^2)$. Unmemoised Fibonacci-style recursion $T(n) = T(n-1) + T(n-2) + O(1)$ grows like $\phi^n \approx 1.618^n$, i.e. exponential.
+
+** Comparison sort lower bound
+A comparison sort must distinguish all $n!$ orderings; each comparison has two outcomes, so the decision tree has height at least $\log_2 n! = \Theta(n \log n)$ (Stirling). Linear-time sorts escape the bound only by not comparing.
+
+** Amortised cost
+Some operations are occasionally expensive but cheap on average over any sequence. A dynamic array that doubles its capacity when full copies $1 + 2 + 4 + \dots + n < 2n$ elements over $n$ appends, so each append is amortised $O(1)$ even though a single append can be $O(n)$. This is a guarantee over the sequence, not an average over random inputs.
+
+* Worked Example
+| Algorithm | Recurrence | $a, b, c^*$ | Case | Result |
+|---|---|---|---|---|
+| Binary search | $T(n/2) + O(1)$ | $1, 2, 0$ | balanced | $\Theta(\log n)$ |
+| Tree traversal | $2T(n/2) + O(1)$ | $2, 2, 1$ | leaves | $\Theta(n)$ |
+| Merge sort | $2T(n/2) + \Theta(n)$ | $2, 2, 1$ | balanced | $\Theta(n \log n)$ |
+| Quick select (good pivots) | $T(n/2) + \Theta(n)$ | $1, 2, 0$ | root | $\Theta(n)$ |
+
+** From input size to feasible complexity
+Measured on this machine (2026-12-12, Intel Core Ultra 7 155H): a trivial C++ loop at ~-O2~ runs about $4 \times 10^8$ iterations/s; the same loop in CPython 3.14 about $3 \times 10^7$, roughly 15× slower. Real loop bodies do more work, so budget about $10^8$ simple operations per second in C++ and $10^7$ in Python. For a 1-second limit:
+
+| $n$ up to | Feasible complexity | Typical technique |
+|---|---|---|
+| 10–12 | $O(n!)$ | permutations |
+| 20–25 | $O(2^n)$ | subsets, bitmask DP |
+| 500 | $O(n^3)$ | interval DP, Floyd–Warshall |
+| 5,000 | $O(n^2)$ | 2-D DP, all pairs |
+| $10^5$–$10^6$ | $O(n \log n)$ | sorting, heap, binary search |
+| larger | $O(n)$ or $O(\log n)$ | one pass, two pointers, math |
+
+In Python move each row about one notch toward smaller $n$.
+
+* Assumptions
+- Asymptotics compare growth for large $n$. With small $n$ or very different constants (cache misses, Python interpreter overhead), measure instead; see [[id:d734bb0e-c8fc-4cd7-a1d9-5432aed0c7d0][CPU Cache Hierarchy]] for why a linked list loses to an array at the same big-O.
+- The unit-cost model assumes each basic operation is $O(1)$. Arithmetic on big integers, string comparison and hashing long keys are not.
+- The master theorem needs equal-size subproblems and polynomial-like $f(n)$; outside that, draw the recursion tree.
+
+* Misconceptions
+- *"O means worst case."* Big-O is a bound on a function; worst, average and best case are different functions. "Quick sort is $O(n^2)$" and "quick sort's average is $\Theta(n \log n)$" are both true statements about different functions.
+- *"O(n²) is the exact cost."* $O$ is only an upper bound: $n$ is also $O(n^2)$. In interviews people say O and mean Θ; when it matters, say "tight".
+- *"Amortised O(1) means every call is fast."* One call can still be O(n); latency-sensitive code may need to pre-reserve capacity.
+- *"Average case = amortised."* Average case averages over an input distribution; amortised is a worst-case guarantee for a sequence.

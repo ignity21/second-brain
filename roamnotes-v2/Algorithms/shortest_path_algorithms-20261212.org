@@ -1,0 +1,151 @@
+:PROPERTIES:
+:ID:       8a94674f-bfbf-4ca1-b867-6f8b933c95db
+:ROAM_ALIASES: "最短路径算法"
+:VERIFIED_WITH: Python 3.14.10 (2026-12-12)
+:END:
+#+title: Shortest Path Algorithms
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#recognition][Recognition]]
+- [[#core-idea][Core Idea]]
+- [[#template][Template]]
+- [[#complexity][Complexity]]
+- [[#variants][Variants]]
+- [[#pitfalls][Pitfalls]]
+- [[#practice][Practice]]
+
+* Recognition
+| Situation | Algorithm | Time |
+|---|---|---|
+| All edges cost the same | BFS ([[id:c38db090-4ca4-4bf0-880a-eba9b7030756][Graph Traversal and Topological Sort]]) | O(V + E) |
+| Edge weights 0 or 1 | 0-1 BFS (deque) | O(V + E) |
+| Non-negative weights, one source | Dijkstra | O(E log V) with a binary heap |
+| Negative weights, or "at most k edges", or detect a negative cycle | Bellman–Ford | O(VE) |
+| All pairs, small V (≲ 500), negative edges allowed | Floyd–Warshall | O(V³) |
+| DAG, any weights | relax in topological order | O(V + E) |
+
+* Core Idea
+- *Relaxation*: keep a tentative ~dist[v]~ (start: 0 at the source, ∞ elsewhere). For an edge ~u → v~ with weight ~w~, if ~dist[u] + w < dist[v]~, improve ~dist[v]~. Every algorithm here is a strategy for the order of relaxations.
+- *Dijkstra* (greedy): always take the unfinished node with the smallest tentative distance. With non-negative weights no later path can come back cheaper, because every detour only adds weight; so that distance is final. A negative edge breaks exactly this argument.
+- *Bellman–Ford*: a shortest path without a negative cycle has at most V − 1 edges. After round i of relaxing every edge, every path of ≤ i edges is accounted for, so V − 1 rounds suffice. If round V still improves something, a reachable negative cycle exists.
+- *Floyd–Warshall* (DP): ~d[i][j]~ after step k is the shortest path using only intermediates from ~{0..k}~: $d_k[i][j] = \min(d_{k-1}[i][j],\ d_{k-1}[i][k] + d_{k-1}[k][j])$. That is why k must be the outer loop.
+
+* Template
+#+begin_src python :results output
+import heapq
+from collections import deque
+
+INF = float("inf")
+
+def dijkstra(n, adj, src):
+    """adj[u] = [(v, w)], w >= 0. heapq has no decrease-key: push duplicates, skip stale ones."""
+    dist = [INF] * n
+    dist[src] = 0
+    heap = [(0, src)]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > dist[u]:                 # stale: a shorter path to u was found later
+            continue
+        for v, w in adj[u]:
+            if d + w < dist[v]:
+                dist[v] = d + w
+                heapq.heappush(heap, (dist[v], v))
+    return dist
+
+def bellman_ford(n, edges, src):
+    """Returns None if a negative cycle is reachable from src."""
+    dist = [INF] * n
+    dist[src] = 0
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:                 # early exit: nothing left to improve
+            break
+    if any(dist[u] + w < dist[v] for u, v, w in edges):
+        return None
+    return dist
+
+def floyd_warshall(n, edges):
+    d = [[0 if i == j else INF for j in range(n)] for i in range(n)]
+    for u, v, w in edges:
+        d[u][v] = min(d[u][v], w)
+    for k in range(n):                  # intermediate node: OUTER loop
+        for i in range(n):
+            for j in range(n):
+                if d[i][k] + d[k][j] < d[i][j]:
+                    d[i][j] = d[i][k] + d[k][j]
+    return d
+
+def zero_one_bfs(n, adj, src):
+    """Weights 0 or 1: 0-edges to the front of the deque, 1-edges to the back."""
+    dist = [INF] * n
+    dist[src] = 0
+    dq = deque([src])
+    while dq:
+        u = dq.popleft()
+        for v, w in adj[u]:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                (dq.appendleft if w == 0 else dq.append)(v)
+    return dist
+
+edges = [(0, 1, 4), (0, 2, 1), (2, 1, 2), (1, 3, 1), (2, 3, 5)]
+adj = [[] for _ in range(5)]
+for u, v, w in edges:
+    adj[u].append((v, w))
+assert dijkstra(5, adj, 0) == [0, 3, 1, 4, INF]     # node 4 unreachable
+assert bellman_ford(5, edges, 0) == [0, 3, 1, 4, INF]
+assert floyd_warshall(4, edges)[0] == [0, 3, 1, 4]
+assert bellman_ford(3, [(0, 1, 2), (0, 2, 5), (2, 1, -4)], 0) == [0, 1, 5]
+assert bellman_ford(3, [(0, 1, 1), (1, 2, -2), (2, 1, 1)], 0) is None
+assert zero_one_bfs(4, [[(1, 0), (2, 1)], [(2, 0)], [(3, 1)], []], 0) == [0, 0, 0, 1]
+print("ok")
+#+end_src
+
+#+RESULTS:
+: ok
+
+* Complexity
+- Dijkstra with a binary heap and lazy deletion: each edge can push once, so O(E log E) = O(E log V). A Fibonacci heap gives O(E + V log V) through O(1) decrease-key, but its constants make it slower in practice; nobody implements it in an interview.
+- Dense graph (E ≈ V²): Dijkstra with a plain array scan for the minimum is O(V²), better than O(V² log V) with a heap.
+- Bellman–Ford O(VE); Floyd–Warshall O(V³) time, O(V²) space.
+
+* Variants
+- *At most k edges* (LT787 cheapest flights within k stops): Bellman–Ford with exactly k + 1 rounds, relaxing from a *copy* of the previous round's distances. Without the copy, one round can chain several edges and exceed the limit.
+
+  #+begin_src python :results output
+  def cheapest_within_k(n, flights, src, dst, k):
+      dist = [float("inf")] * n
+      dist[src] = 0
+      for _ in range(k + 1):              # k stops = k + 1 edges
+          prev = dist[:]
+          for u, v, w in flights:
+              if prev[u] + w < dist[v]:
+                  dist[v] = prev[u] + w
+      return -1 if dist[dst] == float("inf") else dist[dst]
+
+  flights = [(0, 1, 100), (1, 2, 100), (2, 3, 100), (0, 3, 500), (0, 2, 500)]
+  assert cheapest_within_k(4, flights, 0, 3, 1) == 500
+  assert cheapest_within_k(4, flights, 0, 3, 2) == 300
+  print("ok")
+  #+end_src
+
+  #+RESULTS:
+  : ok
+
+- *Path reconstruction*: store ~parent[v] = u~ when relaxing, walk back from the target.
+- *State-expanded graph*: when the cost depends on more than the node (fuel left, keys held, stops used), make the heap entry ~(dist, node, state)~ and the dist table keyed by ~(node, state)~.
+- A* search: Dijkstra plus a heuristic toward a single target, which expands fewer nodes.
+
+* Pitfalls
+- *Negative edges in Dijkstra*: the textbook version with a ~done~ set finalises a node on first pop and never revisits it. Edges ~0→1 (2)~, ~0→2 (5)~, ~2→1 (−4)~, ~1→3 (1)~: node 1 is finalised at 2 and node 3 at 3, but the true distances are 1 and 2. The lazy-deletion template above happens to re-relax and get it right here, but can take exponential time; with negative edges use Bellman–Ford.
+- *Forgetting the stale check*: without ~if d > dist[u]: continue~ the result is still correct, but every outdated heap entry re-scans its edges.
+- *Infinity arithmetic in C++ / Java*: ~INT_MAX + w~ overflows to negative and "improves" everything. Skip relaxation when ~dist[u]~ is infinite, or use a sentinel well below the type's max.
+- *Floyd–Warshall with k inside*: compiles and runs, silently wrong.
+
+* Practice
+- LT743 (network delay: Dijkstra), LT1631 (path with minimum effort), LT787 (k stops: Bellman–Ford), LT1514 (max probability: Dijkstra on max-product), LT1334 (Floyd–Warshall), LT1368 (0-1 BFS)
