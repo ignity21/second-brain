@@ -1601,3 +1601,133 @@ Omarchy（Hyprland 平铺）没有传统的最小化。想把一个窗口暂时�
 用 scratchpad： ~Super+Alt+S~ 把当前窗口移入 scratchpad， ~Super+S~ 在任意工作区上方呼出或收起它。其他办法：移到别的工作区（ ~Super+Shift+<N>~ ），或在 floating 布局的工作区里用 ~Super+M~ 收进 dock。
 
 Source: Omarchy Desktop Distribution（Omarchy 4.5.0 默认绑定）
+
+** Unrolling vs multiple accumulators
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~for (...) s += a[i];~ over doubles is latency-bound. Why does unrolling by 2 with one accumulator not help, and what does?
+
+*** Back
+Unrolling removes loop overhead but the chain of dependent additions stays as long. Splitting into several accumulators (~s0~…~s3~, combined at the end) creates independent chains the core can run in parallel: 0.45 → 0.13 ns per element measured. The compiler won't do it for FP itself because FP addition is not associative (unless ~-ffast-math~).
+
+Source: Instruction-Level Parallelism and Code Optimization
+
+** Accumulator array at -O2
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Eight accumulators kept in ~double s[8]~ ran slower at ~-O2~ than four scalar accumulators. Why?
+
+*** Back
+GCC kept the array on the stack, so each addition became load, add, store, and every load waited on the previous store to the same slot (store-to-load forwarding). Accumulators only help while they stay in registers; check the assembly.
+
+Source: Instruction-Level Parallelism and Code Optimization
+
+** Aliasing forces reloads
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+At ~-O2~, ~void fill(int *a, const int *b, int n) { for (...) a[i] = *b * i; }~ reloads ~*b~ and multiplies every iteration. Why, and what are two fixes?
+
+*** Back
+~a[i]~ might be ~*b~, so a store may change it. Fix: copy ~*b~ into a local before the loop, or declare the pointers ~restrict~ (~__restrict~ in C++). Then the loop becomes one store and one add per iteration.
+
+Source: Instruction-Level Parallelism and Code Optimization
+
+** Power-of-two stride slowdown
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Walking down columns of a matrix is 9× slower with a 16384-byte row stride than with 16448 bytes, although the data fits in L2. Why, and the fix?
+
+*** Back
+Conflict misses: addresses a multiple of (sets × 64 B) apart share a set index, so all rows map to a few sets and evict each other while other sets stay empty. Pad each row (e.g. by one 64-byte line) or traverse in memory order.
+
+Source: CPU Cache Hierarchy
+
+** Write-allocate cost
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does writing a large buffer you never read still cost memory reads on x86, and how can it be avoided?
+
+*** Back
+x86 caches are write-allocate: a write miss first reads the whole line into the cache (and write-back later writes it out). For large write-once buffers, non-temporal (streaming) stores skip the read and the cache.
+
+Source: CPU Cache Hierarchy
+
+** Signals do not queue
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Five ~SIGCHLD~ arrive while the handler is blocked; it runs once. What does this imply for reaping children?
+
+*** Back
+Standard signals are one pending bit, so a signal means "at least one event". The handler must reap in a loop: ~while (waitpid(-1, &st, WNOHANG) > 0)~. (Real-time signals do queue.)
+
+Source: Linux Signals
+
+** What a signal handler may do
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why must a signal handler not call ~printf~ or ~malloc~, and what is the usual design instead?
+
+*** Back
+The handler can interrupt the main program inside those functions while they hold internal locks; re-entering them deadlocks or corrupts state. Only async-signal-safe functions are allowed (~man 7 signal-safety~). Usual design: set a ~volatile sig_atomic_t~ flag or write a byte to a pipe and let the main loop act; or use ~signalfd~ and no handler.
+
+Source: Linux Signals
+
+** EINTR and SA_RESTART
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A blocking ~read~ returns -1 with ~EINTR~ after a signal handler runs. How do you avoid that, and which calls need ~EINTR~ handling regardless?
+
+*** Back
+Install the handler with ~SA_RESTART~ so the call resumes, or retry on ~EINTR~. Timeout-based calls such as ~epoll_wait~, ~select~ and ~nanosleep~ are never restarted, so event loops must handle ~EINTR~ anyway.
+
+Source: Linux Signals
+
+** pause() race
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Main loop: check a flag set by a handler; if unset, call ~pause()~. What is the race, and the fix?
+
+*** Back
+If the signal arrives after the check but before ~pause()~, the program sleeps forever. Block the signal, check the flag, then call ~sigsuspend~ with a mask that unblocks it: replacing the mask and sleeping happen atomically.
+
+Source: Linux Signals
+
+** Ctrl-C on a pipeline
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which processes receive ~SIGINT~ when you press Ctrl-C on ~a | b~, and how do you signal a process together with the children it spawned?
+
+*** Back
+The terminal sends it to the whole foreground process group, so both ~a~ and ~b~ (background jobs are not hit). ~kill -TERM -<pgid>~ with a negative ID signals every process in a group.
+
+Source: Linux Signals

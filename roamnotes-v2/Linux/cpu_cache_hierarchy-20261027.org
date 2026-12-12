@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       d734bb0e-c8fc-4cd7-a1d9-5432aed0c7d0
 :ROAM_ALIASES: "CPU 缓存层级"
-:VERIFIED_WITH: Intel i5-1155G7, Linux 6.5, GCC 16.2.1 (2026-10-27)
+:VERIFIED_WITH: Intel i5-1155G7, Linux 6.5, GCC 16.2.1 (2026-10-27); conflict misses on Intel Core Ultra 7 155H, Linux 7.3, GCC 16.2.1 (2026-12-12)
 :END:
 #+title: CPU Cache Hierarchy
 #+filetags: :Linux:Hardware:
@@ -51,6 +51,35 @@ mc -down-> dram
 - 硬件预取器（prefetcher）识别顺序或固定步长的访问，提前取下一行。本机在 256 MiB 的缓冲区上同样做指针追逐：按顺序排列时 7 ns 一次，随机排列时 150 ns 一次，差 20 倍，指令完全一样。
 - 判断：IPC 低、 =cache-misses= 高时，优化方向是数据布局（数组代替指针结构、把热字段放在一起、按访问顺序存放），而不是减少指令。
 - 地址翻译也有缓存：页表项缓存在 TLB 中，工作集大时 TLB 未命中叠加在缓存未命中之上，用大页缓解，见 [[id:4dc805d4-c007-4526-bd64-c9ca9af200a4][Linux Virtual Memory and Page Faults]]。
+
+* Cache Organization and Conflict Misses
+A cache is a fixed-size hash table of lines. The address picks the bucket directly:
+
+| Address bits | Role                                                                 |
+|--------------+----------------------------------------------------------------------|
+| low 6        | offset within the 64-byte line                                       |
+| next /s/     | *set index*: which set the line must go into                          |
+| the rest     | *tag*, stored with the line to tell which memory block it holds       |
+
+Each set has /E/ slots (*ways*). Direct-mapped is /E/ = 1, fully associative is one set with all lines (only for tiny structures such as the TLB); CPU caches are /E/-way set-associative in between. ~lscpu -C~ here (Intel Core Ultra 7 155H): L1d 48 KiB, 12-way, 64 sets; L2 2 MiB, 16-way, 2048 sets.
+
+Misses come in three kinds, and each has a different fix:
+
+| Miss       | Cause                                                                  | Fix                                      |
+|------------+------------------------------------------------------------------------+------------------------------------------|
+| cold       | first touch of the line                                                | prefetching, sequential access           |
+| capacity   | working set larger than the cache                                      | smaller data, blocking / tiling          |
+| conflict   | more hot lines map to one set than it has ways, while other sets sit empty | change the addresses: padding, non-power-of-two strides |
+
+Conflict misses come from *power-of-two strides*. Addresses that differ by a multiple of (sets × 64 B) share a set index, so walking down a column of a matrix whose row size is a large power of two uses only a handful of sets. Measured here, summing 64 columns down 2048 rows of a ~float~ matrix (2048 lines per column, 128 KiB, which fits easily in L2):
+
+| Row stride | 4096 B | 4160 B | 8192 B | 8256 B | 16384 B | 16448 B |
+|------------+--------+--------+--------+--------+---------+---------|
+| ns / access | 2.93  | 1.80   | 2.15   | 1.79   | 15.50   | 1.73    |
+
+With a 16 KiB stride all 2048 lines land in 8 of the 2048 L2 sets (8 × 16 ways = 128 lines), so they keep evicting each other and every access goes to L3. Padding each row by one line (64 B) brings it back to L2 speed, 9× faster. Judgment: suspect conflict misses when performance collapses at sizes like 1024, 2048 or 4096 and recovers at 1000 or 1040; pad rows, or traverse in the order the data is laid out (C arrays are row-major: the inner loop should walk the last index).
+
+Writes: x86 caches are *write-back* (a modified line goes to memory only when evicted, tracked by a dirty bit) and *write-allocate* (a write miss first reads the line in). So writing to memory you never read still costs a read of every line; non-temporal stores (~_mm_stream_si128~ and similar) skip the read and the cache for large write-once buffers.
 
 * 缓存一致性与伪共享
 - 每个核有私有的 L1 / L2，同一个缓存行可能在多个核里各有一份副本。缓存一致性协议（cache coherence，x86 上是 MESI 的变体）保证它们看到同一个值：多个核可以同时 *读* 一行（共享状态），某个核要 *写* 时必须先独占这一行，其他核的副本失效，下次读时再从写入方取回。

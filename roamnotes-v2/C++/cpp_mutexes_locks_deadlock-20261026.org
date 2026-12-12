@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       d0df6e46-ba6c-4edc-9105-01a8d7692d68
 :ROAM_ALIASES: "C++ 互斥锁与死锁"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26; shared_mutex fairness with glibc 2.44, 2026-12-12)
 :END:
 #+title: C++ Mutexes, Locks and Deadlock
 #+filetags: :C++:Concurrency:
@@ -57,6 +57,8 @@ Always lock through an RAII wrapper so that an exception or early return unlocks
 | ~std::timed_mutex~      | adds ~try_lock_for~ / ~try_lock_until~                                                     |
 | ~std::shared_mutex~     | C++17; many readers or one writer, for data that is read often and updated rarely. Writers lock with ~unique_lock~ / ~lock_guard~ |
 | ~std::recursive_mutex~  | same thread may lock repeatedly. Usually a sign that a public function calls another public function; extract a private unlocked helper instead |
+
+~std::shared_mutex~ does not promise fairness. In libstdc++ it wraps glibc's ~pthread_rwlock_t~ with default attributes, which prefer readers: while readers keep overlapping, a waiting writer never gets in. Measured (GCC 16.2.1, glibc 2.44): four threads each holding a ~shared_lock~ for 200 µs in a loop kept a ~unique_lock~ waiting for the whole 3 s test. Use it only when reads are short with gaps between them; under constant read load a plain ~std::mutex~, or copy-on-write data behind an ~atomic<shared_ptr>~, avoids the starvation.
 
 A ~std::unique_lock~ can be returned from a function, transferring the locked state to the caller. This is how a "gateway" object keeps data locked while the caller works with it, and how a helper waits for a condition and hands the still-held lock back (used in the fine-grained queue).
 

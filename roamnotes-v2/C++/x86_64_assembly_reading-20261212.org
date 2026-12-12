@@ -1,0 +1,59 @@
+:PROPERTIES:
+:ID:       a92c0761-7122-4466-9311-a31844b0ebad
+:ROAM_ALIASES: "阅读 x86-64 汇编"
+:VERIFIED_WITH: GCC 16.2.1, binutils objdump, x86-64 Linux (2026-12-12)
+:END:
+#+title: Reading x86-64 Assembly from C++
+#+filetags: :C++:
+
+The goal is reading, not writing: checking what the compiler did with a hot loop (vectorized? ~cmov~ or branch? call inlined? value kept in a register?), and making sense of a crash address or a ~perf annotate~ listing.
+
+* Getting the Assembly
+| Source                          | Command                                                                  |
+|---------------------------------+--------------------------------------------------------------------------|
+| one file, before linking        | ~g++ -O2 -S -fno-asynchronous-unwind-tables x.cpp -o -~ (drops the ~.cfi~ noise); ~-masm=intel~ for Intel syntax; ~-fverbose-asm~ annotates with variable names |
+| an object file or binary        | ~objdump -d -C --no-show-raw-insn prog~ (~-C~ demangles C++ names; ~-M intel~ for Intel syntax) |
+| interactively                   | Compiler Explorer (godbolt.org): source and assembly side by side, many compilers |
+| where time is spent             | ~perf annotate~ on a ~perf record~ profile (see [[id:894e26d6-8bae-49ab-ac0c-e9812dd08d9b][Linux perf Profiler]])                       |
+
+Always compile with the flags you ship (~-O2~ vs ~-O0~ produce unrelated code). Mark the function under study ~noinline~ or put it in its own translation unit, or it may vanish into its caller.
+
+* Syntax: AT&T vs Intel
+GCC, objdump and GDB default to AT&T; Intel manuals and most Windows tools use Intel.
+
+| AT&T                          | Intel                          | Meaning                              |
+|-------------------------------+--------------------------------+--------------------------------------|
+| ~movq %rsi, %rbx~              | ~mov rbx, rsi~                  | destination is *last* in AT&T, first in Intel |
+| ~addq $1, %rax~                | ~add rax, 1~                    | ~$~ immediates, ~%~ registers; suffix ~b/w/l/q~ = 1/2/4/8 bytes |
+| ~movq 16(%rdi,%rsi,8), %rax~   | ~mov rax, QWORD PTR [rdi+rsi*8+0x10]~ | memory operand: base + index × scale + displacement |
+
+The memory form ~disp(base, index, scale)~ is exactly array indexing: ~p[i + 2]~ on ~long*~ compiled to the single instruction ~movq 16(%rdi,%rsi,8), %rax~.
+
+* System V Calling Convention (Linux, macOS)
+| Role                                         | Registers                                         |
+|----------------------------------------------+---------------------------------------------------|
+| integer / pointer arguments 1–6               | ~rdi~, ~rsi~, ~rdx~, ~rcx~, ~r8~, ~r9~; the rest on the stack |
+| floating-point arguments 1–8                 | ~xmm0~–~xmm7~                                      |
+| return value                                 | ~rax~ (integer), ~xmm0~ (floating point)             |
+| callee-saved (must be restored before ~ret~) | ~rbx~, ~rbp~, ~r12~–~r15~ (and ~rsp~)                  |
+| caller-saved (a call may destroy them)       | everything else, including all argument registers and all ~xmm~ |
+
+- ~call~ pushes the return address and jumps; ~ret~ pops it. ~rsp~ is 16-byte aligned at every ~call~.
+- Example: ~long f(long a, long b, ..., long h7) { return g(a) + b + h7; }~ compiles to ~pushq %rbx~ (to keep ~b~ alive across the call it needs a callee-saved register, which it must save first), ~movq %rsi, %rbx~, ~call g@PLT~, then reads the 7th argument from ~16(%rsp)~ (above the saved ~rbx~ and the return address).
+- Leaf functions may use the 128-byte *red zone* below ~rsp~ without moving ~rsp~.
+- Windows x64 uses a different convention (~rcx~, ~rdx~, ~r8~, ~r9~, plus 32 bytes of shadow space).
+- In C++ ~this~ is the hidden first argument (~rdi~). A non-trivially-copyable object (one with a user-provided copy constructor or destructor) is passed and returned through a hidden pointer, not in registers; a trivially-copyable struct of up to 16 bytes travels in registers, which is part of why ~std::unique_ptr~ (non-trivial destructor) costs a memory round trip that a raw pointer does not.
+
+* Recognizing Compiler Idioms
+| You see                                        | It means                                                                   |
+|------------------------------------------------+----------------------------------------------------------------------------|
+| ~xorl %eax, %eax~                               | ~eax = 0~ (shorter than ~mov $0~); writing a 32-bit register also zeroes the upper 32 bits |
+| ~leaq (%rdi,%rdi,4), %rax~                      | arithmetic, not memory access: ~x * 5~                                      |
+| ~shrq $63~, ~addq~, ~sarq~ for ~x / 2~             | signed division by a power of two: add 1 for negatives so the shift rounds toward zero; unsigned is a single ~shrq~ ([[id:75eb5e64-a5ff-49c5-9552-835bd0fce100][C++ Integer and Floating-Point Arithmetic]]) |
+| ~imul~ by a large odd constant, then shifts     | division by a constant via a multiplicative inverse                         |
+| ~cmp~ / ~test~, then ~jcc~                        | a branch; ~j*~ suffixes ~l/g~ are signed comparisons, ~b/a~ unsigned          |
+| ~cmov*~ or ~set*~                                | branch-free selection (~a < b ? a : b~ became ~cmovle~)                      |
+| ~jmp *%rdi~ after a bounds check and a table of ~.long .Lx-.Ly~ | a ~switch~ on dense cases compiled to a *jump table*: constant time regardless of case count. Sparse case values become a compare tree; a switch that only returns constants may become a plain array lookup |
+| ~call foo@PLT~                                  | call into a shared library, or a symbol that may be interposed (see [[id:726f8c7e-5021-4247-b502-70a38c5b3173][C++ Compilation and Linking]]) |
+| ~movss~/~addss~ (scalar single) vs ~movaps~/~addps~ (packed single); ~sd~/~pd~ for double; ~ymm~ / ~zmm~ registers | scalar vs SIMD code: packed instructions and wide registers mean the loop was vectorized |
+| ~.L~ label with a backward ~jne~                   | a loop; count the instructions between them to see the per-iteration work |

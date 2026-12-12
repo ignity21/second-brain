@@ -1,6 +1,6 @@
 # 迁移最早的笔记仓库 ~/repos/notes 的总计划
 
-Status: In progress — 下一步：在新 session 中做批次 2（操作系统 / CS:APP）；每批一个 session。批次 1 的 14 张卡待 Anki 打开后推送
+Status: In progress — 下一步：在新 session 中做批次 3（Linux 使用与性能）；每批一个 session。批次 1 的 14 张卡、批次 2 的 25 张卡待 Anki 打开后推送
 
 `~/repos/notes` 是最早的笔记仓库（856 个提交，最后提交 2026-09-23，曾发布为 GitHub Pages）。本文件是这次迁移的汇总文件；各批次需要单独任务文件时，在其 Status 写明由本文件统筹。
 
@@ -32,7 +32,7 @@ Status: In progress — 下一步：在新 session 中做批次 2（操作系统
   - [x] 新领域档位不在此问：迁到该领域的批次开始时再问用户，答后写入 `.agents/learning-goals.md`
   - [x] 写盘点脚本：列每个源文件的一级 / 二级标题、图片引用、与 v2 现有笔记的标题重叠，作为每批归属方案的底稿。放在 `.agents/skills/note-migration/scripts/inventory.py`，不放 scratchpad（每批新 session，scratchpad 会被清）
 - [x] 1. C++（约 1,370 行）：`cpp/cpp.org`、`cpp/cppconcurrency.org` → `C++/`（`cpp/examples/atm.cc` 不迁）
-- [ ] 2. 操作系统 / CS:APP（约 2,000 行）：`os/os.org`（CS:APP）、`os/apue.org`、`os/linux_programming.org` → `Linux/`；表示、优化、链接等语言 / 体系结构内容按主题分到 `C++/` 或新归属
+- [x] 2. 操作系统 / CS:APP（约 2,000 行）：`os/os.org`（CS:APP）、`os/apue.org`、`os/linux_programming.org` → `Linux/`；表示、优化、链接等语言 / 体系结构内容按主题分到 `C++/` 或新归属
 - [ ] 3. Linux 使用与性能（约 1,360 行）：`os/linux.org`、`os/shell_scripting.org`、`geekbang/Linux性能优化.org` → `Linux/`（`deployment/docker.org`、`git/git.org` 跳过）
 - [ ] 4. 网络（约 1,330 行）：`os/network.org`、`geekbang/网络协议.org`、`web/webserver.org`、`web/oauth.org` → `Network/`（OAuth 可能归 `Tools/` 或 `SystemDesign/`）
 - [ ] 5. 算法（约 1,470 行）：`cs/algorithms.org`、`geekbang/数据结构算法拾遗.org`、`cs/crypto.org` → `Algorithms/`
@@ -72,3 +72,4 @@ Status: In progress — 下一步：在新 session 中做批次 2（操作系统
 - 2026-12-12：批次 0 完成。`note-migration` skill 增加「来源：~/repos/notes」一节（无 ID、file 链接改 ID 链接或纯文本、`org/resources` → `docs/resources` 图片解析、丢弃导出头部、`#+BEGIN_VERSE` 改普通段落、统一英语、新领域开批时问档位）；新增盘点脚本 `scripts/inventory.py`（用法：`python3 .agents/skills/note-migration/scripts/inventory.py cpp/cpp.org cpp/cppconcurrency.org`）。全库 81 个源文件试跑通过，未发现缺失图片。重叠匹配是启发式：中文标题按二字词比对中文别名，会有「函数」「类型」这类泛词误报，归属仍需读目标笔记判断。
 - 2026-12-12：补漏：`cc-note-writing` 的 description 原写「Not for legacy migration」，迁移批次可能不加载它。改为迁移写笔记时由 note-migration 调用；note-migration 本源一节写明每篇目标笔记加载 cc-note-writing（落点、模板、准入测试、核对 + `:VERIFIED_WITH:`），源内容按书籍 / 课程资料而非用户草稿处理，用户自己的判断归 `My Take :mine:`。
 - 2026-12-12：批次 1（C++）完成。两份源文件（C++ Primer / Effective Modern C++ / C++ Concurrency in Action 摘抄）的绝大部分已被 2026-10-26 迁入的 `C++/` 笔记覆盖，未建新笔记；只把通过准入测试的差量并入 12 篇现有笔记，均在 GCC 16.2.1 上核对：C++17 求值顺序、`c_str()` 失效、构造函数 function-try-block、`endl` / `sync_with_stdio`（Language Basics）；聚合类定义的版本变化（Classes）；多重 / 虚继承布局与指针调整、`typeid` 静态 / 动态类型、位域布局（Polymorphism）；哈希容器 rehash / `reserve`、容器适配器与最小堆（Containers）；`list::sort`（Algorithms）；`shared_ptr<T[]>` 版本漂移（Smart Pointers）；`nothrow new`（Dynamic Memory）；`copy_exception` → `make_exception_ptr`（Threads）；CAS 失败序的推导（Atomics）；超时与时钟（Condition Variables）；`extern "C"` 与名字改编（Compilation and Linking）；`assert` 与 `NDEBUG`（Debugging Tools）。源中的过时说法（`shared_ptr` 数组需自定义删除器、`copy_exception`、聚合类不能有默认成员初始值和基类、CAS 失败序「同成功序」、vbptr 布局）按新标准改写。其余内容（类型推导、移动语义、模板、lambda、锁、future、原子操作等）已有更完整的笔记，删去；`std::random`、流迭代器、`find_first_of` 等可查询 API 不记。源中无用户自己的判断或经历，没有 `My Take`。`ankinotes/cpp.org` 新增 14 张卡；Anki 未运行，尚未推送。
+- 2026-12-12：批次 2（CS:APP / APUE / Linux Programming）完成。源文件以 API 原型、指令表和硬件细节为主，按准入测试大量删减。新建 4 篇：`C++/cpp_integer_floating_point_arithmetic`（补码、溢出 UB、有无符号混用、除法与移位、IEEE 754、非规格化数变慢）接入 C++ Language Core；`C++/x86_64_assembly_reading`（取汇编、AT&T / Intel、System V 调用约定、编译器惯用法）接入 C++ Toolchain；`Linux/instruction_level_parallelism`（延迟 / 吞吐界、多累加器、优化障碍、条件传送）接入 Computer Hardware；`Linux/linux_signals`（不排队、handler 安全、EINTR、sigsuspend、进程组与 Ctrl-C，吸收 `linux_programming.org`）接入 Linux Processes。并入：`cpp_compilation_linking`（目标文件节、GCC 10 `-fno-common`、PIC / GOT / PLT、lazy binding、符号插入与 `LD_PRELOAD`；加 TOC）、`cpu_cache_hierarchy`（组相联、三类未命中、2 的幂步长冲突实测、写分配）、`cpp_condition_variables`（信号量对比与有界缓冲区）、`cpp_mutexes_locks_deadlock`（`shared_mutex` 写者饥饿实测）。均在 Intel Core Ultra 7 155H、GCC 16.2.1、glibc 2.44 上核对；发现 C++26 饱和运算在 libstdc++ 16 中名为 `std::saturating_add`（`add_sat` 不存在），已写入笔记。删去：整数 / 浮点公式推导、指令与寻址表、DRAM / 磁盘 / SSD / 总线、gprof、Unix I/O 与 socket API（文件描述符、I/O 多路复用已有笔记）、pthread API、`setjmp` / `longjmp`、生产者-消费者 / 读者-写者完整程序；`apue.org` 的预读已由 Page Cache 笔记覆盖。未迁图片（保留内容不需要）。源中无用户自己的判断，没有 `My Take`。新增 25 张卡（`ankinotes/cpp.org` 15、`ankinotes/linux.org` 10，英语）；Anki 未运行，尚未推送。

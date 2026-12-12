@@ -1,0 +1,73 @@
+:PROPERTIES:
+:ID:       75eb5e64-a5ff-49c5-9552-835bd0fce100
+:ROAM_ALIASES: "C++ 整数与浮点运算"
+:VERIFIED_WITH: GCC 16.2.1, -std=c++20, -fsanitize=undefined, x86-64 (2026-12-12)
+:END:
+#+title: C++ Integer and Floating-Point Arithmetic
+#+filetags: :C++:
+
+* TOC :TOC_1:
+- [[#integers-one-bit-pattern-two-readings][Integers: One Bit Pattern, Two Readings]]
+- [[#overflow-rules][Overflow Rules]]
+- [[#signedunsigned-mixing][Signed/Unsigned Mixing]]
+- [[#division-and-shifts][Division and Shifts]]
+- [[#floating-point-the-ieee-754-model][Floating Point: the IEEE 754 Model]]
+- [[#denormals-are-slow][Denormals Are Slow]]
+
+* Integers: One Bit Pattern, Two Readings
+- A /w/-bit pattern read as *unsigned* is 0 … 2^w − 1; read as *two's complement* signed, the top bit weighs −2^(w−1), giving −2^(w−1) … 2^(w−1) − 1. Since C++20 two's complement is required by the standard.
+- Conversion between signed and unsigned of the same width *keeps the bits* and reinterprets them: −1 becomes ~UINT_MAX~. Narrowing keeps the low bits; widening sign-extends signed values and zero-extends unsigned ones.
+- Hardware addition is the same instruction for both readings; that is why the bit-level results agree and only the interpretation (and the overflow rules below) differs.
+- Negation is "invert and add 1", so ~INT_MIN~ has no positive counterpart: ~-INT_MIN~ overflows, and ~abs(INT_MIN)~ is undefined.
+
+* Overflow Rules
+| Type     | On overflow                                         | Consequence                                                                                    |
+|----------+-----------------------------------------------------+------------------------------------------------------------------------------------------------|
+| unsigned | wraps modulo 2^w, well defined                       | ~v.size() - 1~ on an empty vector is 18446744073709551615, not −1                                 |
+| signed   | *undefined behaviour*                               | the optimizer assumes it never happens: GCC ~-O2~ compiles ~x + 1 > x~ to ~return 1~; with ~-fwrapv~ it emits a real comparison against ~INT_MAX~ |
+
+- Detect overflow before it happens with ~__builtin_add_overflow(a, b, &r)~ (GCC / Clang; also ~_sub~, ~_mul~), or clamp at the limits with C++26 ~std::saturating_add~ (~<numeric>~; ~saturating_add(INT_MAX, 1)~ is ~INT_MAX~). Drafts and older articles call it ~std::add_sat~; libstdc++ 16 has only the new name. Find it in tests with ~-fsanitize=undefined~, which reports =signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'=.
+- *Integer promotion* makes types narrower than ~int~ compute in ~int~: ~unsigned short~ 65535 × 65535 is a signed ~int~ multiplication that overflows, undefined behaviour despite both operands being unsigned.
+
+* Signed/Unsigned Mixing
+When a signed and an unsigned operand of the same rank meet, the signed one is converted to unsigned. So ~-1 < 0u~ is =false=. Typical bugs:
+
+| Code                                         | Bug                                                         | Fix                                             |
+|----------------------------------------------+-------------------------------------------------------------+-------------------------------------------------|
+| ~if (i < v.size())~ with negative ~int i~     | ~i~ becomes huge; the check passes the wrong way            | C++20 ~std::cmp_less(i, v.size())~ compares mathematically (=true= for −1 < 0u) |
+| ~for (size_t i = n - 1; i >= 0; --i)~        | ~i >= 0~ always true; ~i~ wraps to 2^64 − 1                  | ~for (size_t i = n; i-- > 0;)~ or a signed index (~std::ssize(v)~) |
+| ~if (a.size() - b.size() > 0)~                | unsigned difference is never negative                       | compare ~a.size() > b.size()~                    |
+
+~-Wall~ in C++ enables ~-Wsign-compare~, which flags the first row.
+
+* Division and Shifts
+- ~/~ truncates toward zero: ~-7 / 2~ is =-3=, ~-7 % 2~ is =-1= (the remainder takes the sign of the dividend). Code that needs floor division or a non-negative modulo (bucket indexes, ring buffers with negative offsets) must adjust.
+- Right shift of a negative number is arithmetic on GCC / Clang (and defined that way since C++20), which rounds toward −∞: ~-7 >> 1~ is =-4=, not −3. Compilers turn division by a power of two into a shift plus a fix-up for negatives, so ~x / 2~ on a signed ~int~ costs slightly more than on unsigned.
+- Multiplication by a constant becomes shifts, adds and ~lea~; division by a constant becomes a multiply by a "magic" reciprocal. Writing ~x << 3~ instead of ~x * 8~ gains nothing.
+
+* Floating Point: the IEEE 754 Model
+Value = (−1)^s × M × 2^E, stored as sign bit, exponent field and fraction field.
+
+| Format   | Exponent bits | Fraction bits | Exact integers up to | Decimal digits |
+|----------+---------------+---------------+----------------------+----------------|
+| ~float~  | 8             | 23            | 2^24 = 16,777,216    | about 7        |
+| ~double~ | 11            | 52            | 2^53 ≈ 9.0 × 10^15    | about 15–16    |
+
+| Exponent field | Meaning                                                                                                  |
+|----------------+----------------------------------------------------------------------------------------------------------|
+| neither all 0 nor all 1 | *normalized*: M = 1.fraction (the leading 1 is implicit, a free extra bit)                       |
+| all 0          | *denormal (subnormal)*: M = 0.fraction; represents 0 (and −0) and values that fade gradually to zero     |
+| all 1          | fraction 0: ±infinity; fraction non-zero: NaN                                                            |
+
+Consequences to keep in mind:
+- Spacing between representable numbers grows with magnitude. ~16777216.0f + 1.0f~ is still =16777216=; for ~double~ the same happens at 2^53.
+- Most decimal fractions are not representable: ~0.1 + 0.2~ is =0.30000000000000004=, and ~0.1 + 0.2 == 0.3~ is =false=. Compare with a tolerance suited to the magnitude.
+- Converting to integer truncates: ~(int)(19.99 * 100)~ is =1998=, because 19.99 × 100 is slightly below 1999. Use ~std::llround~ (=1999=). For prices and money, the robust choice is an integer count of the smallest unit (cents, ticks) and doubles only for derived analytics.
+- Each operation rounds its exact result; the default mode is *round-to-nearest, ties-to-even* (~rint(0.5)~ = 0, ~rint(1.5)~ = 2, ~rint(2.5)~ = 2), which avoids a systematic upward bias in sums.
+- Because each step rounds, FP arithmetic is *not associative*: ~(1e16 + 1) - 1e16~ is =0= while ~(1e16 - 1e16) + 1~ is =1=. This is why compilers do not reorder FP sums unless allowed (~-ffast-math~), see [[id:1efa6a11-51fa-4e84-a501-2568bf41eadf][Instruction-Level Parallelism and Code Optimization]].
+- NaN compares unequal to everything including itself: ~x != x~ is the NaN test (~std::isnan~ is clearer). A NaN in a sort comparator breaks strict weak ordering and is undefined behaviour for ~std::sort~.
+
+* Denormals Are Slow
+Arithmetic that produces or consumes denormals falls off the fast path on x86. Measured: multiplying values around 1e-300 took 0.27 ns per multiply; around 1e-310 (denormal), 15.3 ns, about 56× slower. With ~-ffast-math~ the program sets the flush-to-zero / denormals-are-zero bits at start-up, denormals become 0, and the speed returns (0.25 ns), at the cost of precision near zero.
+
+Judgment: suspect denormals when a numeric loop slows down as values decay towards zero (filters, exponential decay, IIR smoothing of a signal that goes quiet). Fixes: set FTZ/DAZ for the thread (~_MM_SET_FLUSH_ZERO_MODE~, ~_MM_SET_DENORMALS_ZERO_MODE~), or clamp tiny values to zero. Note that ~-ffast-math~ also licenses reordering and assumes no NaN/infinity, which can silently remove NaN checks.

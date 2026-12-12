@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       890f2b58-21c3-48b7-a975-c532eedc01ec
 :ROAM_ALIASES: "C++ 条件变量"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23, -fsanitize=thread (2026-10-26; clocks 2026-12-12)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23, -fsanitize=thread (2026-10-26; clocks and semaphores 2026-12-12)
 :END:
 #+title: C++ Condition Variables
 #+filetags: :C++:Concurrency:
@@ -41,6 +41,7 @@ Changing the state without the lock, even if the variable is atomic, can lose a 
 | ~notify_one~ or ~notify_all~?    | ~notify_one~ when any single waiter can handle the event (one item pushed); ~notify_all~ when the state change matters to all (shutdown flag) or waiters wait for different predicates |
 | condition variable or future?    | future for a one-shot event with a value; condition variable for a condition that becomes true repeatedly |
 | ~condition_variable~ or ~condition_variable_any~? | ~_any~ works with any lockable (e.g. ~shared_lock~) and, since C++20, has ~wait~ overloads taking a ~std::stop_token~; plain one is cheaper |
+| condition variable or semaphore? | a semaphore is a counter *with* memory: a ~release()~ with no waiter is kept, so it cannot lose a wake-up and needs no predicate loop. It fits "N units of a resource" (free slots, available items, connection permits). It has no owner: any thread may release, which makes it a signal, not a lock. A condition variable fits conditions that are not a count (state machine, shutdown) |
 | busy wait or condition variable? | spin only when the expected wait is shorter than a context switch (microseconds) and a core can be dedicated to it, as in low-latency loops; otherwise sleep |
 
 * Timeouts and Clocks
@@ -60,3 +61,16 @@ Every blocking call has timed forms: ~cv.wait_for(lk, 100ms, pred)~ / ~cv.wait_u
 - ~wait(lk)~ without a loop → spurious wake-ups pop from an empty queue.
 - ~notify_one~ when the woken consumer can throw before taking the item (for example allocating the ~shared_ptr~ it returns) → the item stays and other consumers sleep on. Use ~notify_all~, or make the post-wake path non-throwing (store ~shared_ptr~ in the queue).
 - Bounded queue: the producer also waits, on "not full"; use a second condition variable rather than ~notify_all~ on one.
+
+  The classic semaphore version (C++20) counts both sides; the mutex only guards the queue itself:
+  #+begin_src cpp
+  std::counting_semaphore<N> slots{N}, items{0};
+  void produce(int v) { slots.acquire(); { std::lock_guard lk(m); q.push(v); } items.release(); }
+  int consume() {
+    items.acquire();
+    int v; { std::lock_guard lk(m); v = q.front(); q.pop(); }
+    slots.release();
+    return v;
+  }
+  #+end_src
+  Acquire the counting semaphore *before* the mutex: a producer that took the mutex first and then blocked on a full buffer would keep consumers from ever freeing a slot.

@@ -1,0 +1,39 @@
+:PROPERTIES:
+:ID:       2880b4cf-968a-4be4-9bbd-47ab96354c54
+:ROAM_ALIASES: "Linux 信号"
+:VERIFIED_WITH: Linux 7.3, glibc 2.44, GCC 16.2.1 (2026-12-12)
+:END:
+#+title: Linux Signals
+#+filetags: :Linux:
+
+A signal is a small integer the kernel delivers to a process to report an event: a child exited (~SIGCHLD~), the terminal user pressed Ctrl-C (~SIGINT~), a bad memory access (~SIGSEGV~), or another process called ~kill~. It interrupts the program's normal control flow at an arbitrary instruction, which is where every difficulty comes from.
+
+* Core Model
+- Each thread has a *blocked* mask; the process and each thread have a *pending* set. Sending a signal sets a bit in a pending set; delivery happens when the target is next about to return to user mode from the kernel and the signal is not blocked.
+- *Standard signals do not queue.* Pending is one bit per signal, so five ~SIGUSR1~ sent while it is blocked run the handler once. Real-time signals (~SIGRTMIN~ … ~SIGRTMAX~) do queue: five sent, five handled (both measured). Consequence: a signal says "at least one event happened", never how many. A ~SIGCHLD~ handler must reap in a loop, ~while (waitpid(-1, &st, WNOHANG) > 0)~, or children become zombies ([[id:6f1e5033-7e68-4eb1-a7d7-d5fd9db8b863][Process Lifecycle]]).
+- Disposition per signal: default action (terminate, terminate with core dump, stop, continue, or ignore), ignore, or a handler. ~SIGKILL~ and ~SIGSTOP~ cannot be caught, blocked or ignored.
+- Dispositions survive ~fork~; ~exec~ resets handlers to default (the handler code is gone) but keeps ignored signals ignored and keeps the blocked mask.
+
+* Writing a Handler
+A handler can run between any two instructions of the main program, including in the middle of ~malloc~ or ~printf~ holding their internal locks.
+
+- Call only *async-signal-safe* functions (list in ~man 7 signal-safety~): ~write~, ~_exit~, ~waitpid~, ~kill~, ~sigprocmask~ and similar system-call wrappers. Not ~printf~, ~malloc~, ~std::cout~, or anything that locks a mutex: re-entering them deadlocks or corrupts state.
+- The usual design is to do nothing in the handler except record the event: set a ~volatile sig_atomic_t~ flag (or a lock-free ~std::atomic~) or write a byte to a pipe (the self-pipe trick), and let the main loop act on it.
+- Save and restore ~errno~ in the handler if it calls anything that may set it.
+- Install with ~sigaction~, not ~signal~: ~signal~'s semantics (whether the handler resets to default, whether system calls restart) historically differed between systems.
+
+* Interrupted System Calls
+A signal arriving while a thread is blocked in a slow system call (~read~ on a pipe or socket, ~accept~, ~wait~) runs the handler and then either fails the call with ~EINTR~ or restarts it. Measured: a ~read~ on an empty pipe returned =-1= with =Interrupted system call= after ~SIGALRM~ when the handler was installed with ~sa_flags = 0~; with ~SA_RESTART~ the same ~read~ resumed and later returned the data.
+
+Judgment: code that installs handlers either sets ~SA_RESTART~ or retries on ~EINTR~ around every blocking call. Some calls never restart regardless (~epoll_wait~, ~select~, ~nanosleep~ and other timeout-based calls), so event loops must handle ~EINTR~ anyway.
+
+* Blocking Signals and Waiting Without Races
+- ~sigprocmask~ (~pthread_sigmask~ in threaded programs) blocks signals around a critical section; they stay pending and are delivered when unblocked.
+- Classic race: the main loop checks a flag, finds it unset, then calls ~pause()~. If the signal arrives between the check and ~pause~, the program sleeps forever. ~sigsuspend(&mask)~ fixes it by replacing the mask and sleeping as one atomic step: block the signal, check the flag, then ~sigsuspend~ with the signal unblocked.
+- Multithreaded programs: a process-directed signal goes to any thread that does not block it, so the usual pattern is to block everything in all threads and receive signals synchronously in one place with ~sigwait~ or ~signalfd~ (see [[id:d63d5c4d-c88c-426b-8166-ff39e8bf15d9][Processes vs Threads]]). ~signalfd~ turns signals into readable file descriptor events, so an ~epoll~ loop handles them like any other input with no handler at all.
+
+* Process Groups, Sessions and Ctrl-C
+- A shell puts each pipeline (job) in its own *process group*; the group ID is the PID of its leader. A *session* is the set of groups started from one login terminal; its leader (usually the shell) has the session ID.
+- One group per terminal is the *foreground* group. Terminal keys signal the whole foreground group: Ctrl-C sends ~SIGINT~, Ctrl-\ ~SIGQUIT~, Ctrl-Z ~SIGTSTP~. So Ctrl-C on ~a | b~ reaches both; background jobs (started with ~&~) are not hit.
+- ~kill -TERM -<pgid>~ (negative PID) signals a whole group, which is how to stop a process together with the children it spawned.
+- Daemons call ~setsid~ to start a new session with no controlling terminal, so closing the terminal (~SIGHUP~) does not kill them.

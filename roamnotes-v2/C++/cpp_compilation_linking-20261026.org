@@ -1,10 +1,19 @@
 :PROPERTIES:
 :ID:       726f8c7e-5021-4247-b502-70a38c5b3173
 :ROAM_ALIASES: "C++ 编译与链接"
-:VERIFIED_WITH: GCC 16.2.1, GNU ar, nm (2026-12-12)
+:VERIFIED_WITH: GCC 16.2.1, glibc 2.44, GNU ar, nm, size, readelf (2026-12-12)
 :END:
 #+title: C++ Compilation and Linking
 #+filetags: :C++:
+
+* TOC :TOC_1:
+- [[#pipeline][Pipeline]]
+- [[#headers-and-the-one-definition-rule][Headers and the One Definition Rule]]
+- [[#mixing-c-and-c][Mixing C and C++]]
+- [[#libraries][Libraries]]
+- [[#object-files-and-symbols][Object Files and Symbols]]
+- [[#dynamic-linking-pic-got-and-plt][Dynamic Linking: PIC, GOT and PLT]]
+- [[#reading-linker-errors][Reading Linker Errors]]
 
 * Pipeline
 #+begin_src plantuml :file images/cpp_compilation_pipeline.png
@@ -68,9 +77,37 @@ The same works in the other direction: an ~extern "C"~ definition in C++ can be 
 - Link with ~g++ main.cpp -L<dir> -lfoo~. *Order matters for static libraries*: the linker scans left to right and pulls from an archive only symbols already needed, so ~g++ -L. -lfoo main.cpp~ fails with =undefined reference to `foo()'=. Put libraries after the objects that use them.
 - Shared libraries must be locatable at run time: an ~rpath~ baked in at link time (~-Wl,-rpath,...~; CMake does this for build trees), the system paths, or ~LD_LIBRARY_PATH~. ~ldd ./program~ shows what resolves where.
 
+* Object Files and Symbols
+An object file (ELF on Linux) is a set of *sections* plus a symbol table and *relocation entries*: "at offset X in ~.text~, patch in the address of symbol Y". The linker merges same-named sections from all inputs, decides final addresses, then applies the relocations.
+
+| Section    | Holds                                                    | Note                                                     |
+|------------+----------------------------------------------------------+----------------------------------------------------------|
+| ~.text~    | machine code                                             | read-only, executable                                     |
+| ~.rodata~  | string literals, ~const~ tables, ~switch~ jump tables      | read-only                                                 |
+| ~.data~    | globals and statics with a non-zero initializer          | stored in the file                                        |
+| ~.bss~     | zero-initialized globals and statics                     | only its size is stored; the loader maps zeroed pages     |
+
+A 4 MB zero-initialized global array leaves the executable at 19 KB: ~size~ reports it under =bss=, not =data=. Giving the same array a non-zero initializer puts all 4 MB in the file.
+
+C's old *tentative definitions* (~int x;~ at file scope, no initializer, in two ~.c~ files) used to be merged silently as "common" symbols, a source of bugs where two modules shared a variable by accident. GCC 10 made ~-fno-common~ the default, so this now fails with =multiple definition of `x'= like any other ODR violation; ~-fcommon~ restores the old behaviour for legacy code. In C++ it was always an error.
+
+* Dynamic Linking: PIC, GOT and PLT
+A shared library is loaded at an address unknown at link time, and its code pages are shared by every process that maps it, so the linker cannot patch absolute addresses into its code.
+
+- *Position-independent code* (~-fPIC~) addresses its own data relative to the instruction pointer: code and data keep a fixed distance however the library is placed.
+- For symbols in /other/ modules, the code goes through the *global offset table (GOT)*, a per-process table of addresses in the writable data segment. The dynamic loader (~ld-linux.so~) fills in the GOT; the code itself stays unmodified and shareable.
+- Function calls go through the *procedure linkage table (PLT)*: ~call g@PLT~ jumps via a GOT slot. With *lazy binding* the slot first points back into the loader, which resolves the symbol on the first call and patches the slot. Every later call costs one indirect jump.
+- Executables are PIE (position-independent executables) by default on current distributions, so ASLR applies to them too; ~readelf -h~ shows =DYN (Position-Independent Executable file)=.
+
+Judgment for latency-sensitive programs:
+- Lazy binding puts the symbol lookup in the *first* call of every library function, which may be on the hot path. Link with ~-Wl,-z,now~ (or run with ~LD_BIND_NOW=1~) to resolve everything at start-up. A default GCC 16 build here is lazy (only =PIE= in =FLAGS_1=); with ~-z now~, ~readelf -d~ shows =BIND_NOW=.
+- *Symbol interposition*: by ELF rules, a global symbol in a shared library can be replaced by a same-named definition earlier in the lookup order. So with ~-fPIC~, GCC must assume ~f~ calling another global ~g~ in the same library may reach a different ~g~: it emits ~call g@PLT~ and cannot inline it. ~-fvisibility=hidden~ (exporting the API explicitly) or ~-fno-semantic-interposition~ lets it inline: the call became a single ~lea~ in the test.
+- The same mechanism is a tool. ~LD_PRELOAD=./wrap.so ./prog~ loads a library first, so its ~malloc~ replaces libc's without relinking. This is how jemalloc / tcmalloc and leak tracers are dropped in; the wrapper finds the real function with ~dlsym(RTLD_NEXT, "malloc")~. At link time, ~-Wl,--wrap=malloc~ redirects calls to ~__wrap_malloc~ instead.
+
 * Reading Linker Errors
 | Error                              | Usual cause                                                                     |
 |------------------------------------+---------------------------------------------------------------------------------|
 | =undefined reference to X=         | definition not compiled or not linked; library order; template defined only in a ~.cpp~; C function called without ~extern "C"~ |
 | =multiple definition of X=         | non-inline definition in a header                                               |
+| =multiple definition of= a global declared without ~extern~ in a C header | tentative definitions are no longer merged since GCC 10 (~-fno-common~); declare ~extern int x;~ in the header and define it in one ~.c~ |
 | error while loading shared libraries | ~.so~ not on the runtime search path                                          |
