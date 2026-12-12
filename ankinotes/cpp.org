@@ -9,7 +9,7 @@
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1744601670300
-:ANKI_NOTE_HASH: 56a197829bea0bae67cfafd57e6f2f6b
+:ANKI_NOTE_HASH: 22b23cc9aeea8114404d96a33c2e1997
 :END:
 
 *** Front
@@ -32,7 +32,7 @@ p
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1744601946301
-:ANKI_NOTE_HASH: 6177de67f1d409da076d21bbce617310
+:ANKI_NOTE_HASH: 89ede1d2abba107a1028608af19aed94
 :END:
 
 *** Front
@@ -61,7 +61,7 @@ ptr[0]
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044542
-:ANKI_NOTE_HASH: 2ddcdcf0b7bef12f26b9de299d9331ac
+:ANKI_NOTE_HASH: 1502238a32468daadae675c031f2f6d0
 :END:
 
 *** Front
@@ -84,7 +84,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044562
-:ANKI_NOTE_HASH: acbb7b4d871218eac4ca2a205780e813
+:ANKI_NOTE_HASH: 005b23245d55fb72c2965c72718edbbf
 :END:
 
 *** Front
@@ -100,7 +100,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044571
-:ANKI_NOTE_HASH: fcac34829ca2f178c405dd56d1720ed0
+:ANKI_NOTE_HASH: 849fb3cdf342ca2d2c62f78dbd26d9f4
 :END:
 
 *** Front
@@ -121,7 +121,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044586
-:ANKI_NOTE_HASH: cda472ba940f253a7e3337de0881a845
+:ANKI_NOTE_HASH: f62b0504bca7cc850cdf4539d2b1d4cb
 :END:
 
 *** Front
@@ -138,7 +138,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044599
-:ANKI_NOTE_HASH: 65ae2e9c888fe335bfaeaacc3dac66b5
+:ANKI_NOTE_HASH: 6394e8c4a1a52096c8a0c7808a832844
 :END:
 
 *** Front
@@ -154,7 +154,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044613
-:ANKI_NOTE_HASH: 6bcaa660d86cc7b42a79c17674e7dda8
+:ANKI_NOTE_HASH: ed8014bd2100ec8cbd27d9e1a4435791
 :END:
 
 *** Front
@@ -170,7 +170,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044647
-:ANKI_NOTE_HASH: 623002097593070d60d5d1da5950221e
+:ANKI_NOTE_HASH: 74712f723e30ce4f333559c57ae1bca6
 :END:
 
 *** Front
@@ -189,7 +189,7 @@ C++ Value Categories and Move Semantics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044657
-:ANKI_NOTE_HASH: b520d2e254c8417481450cbaeee1a906
+:ANKI_NOTE_HASH: 2e85639a489bd95ed0c78b7e79a77f49
 :END:
 
 *** Front
@@ -215,7 +215,7 @@ C++ Type Deduction
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044669
-:ANKI_NOTE_HASH: f93d339c7b23aa0d7fc6692a9c66ef79
+:ANKI_NOTE_HASH: ee629ab7f945bbf35efe854e37668f77
 :END:
 
 *** Front
@@ -231,7 +231,7 @@ C++ Type Deduction
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044683
-:ANKI_NOTE_HASH: 5655a95daf31c4c5b5644e5799f5e3ed
+:ANKI_NOTE_HASH: d409ab918fd536370a75435e7befc750
 :END:
 
 *** Front
@@ -247,7 +247,7 @@ C++ Type Deduction
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044691
-:ANKI_NOTE_HASH: cb0fa785e8dbfad824bf41a93635eaa0
+:ANKI_NOTE_HASH: 5fae6f9d75c340d2c80beaa8bfe98da6
 :END:
 
 *** Front
@@ -269,7 +269,7 @@ C++ Classes and Special Member Functions
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044704
-:ANKI_NOTE_HASH: 530761b588dc800a5e1981433e45b1b0
+:ANKI_NOTE_HASH: e60f545118e041ccad3fb3d143e7e20e
 :END:
 
 *** Front
@@ -297,7 +297,7 @@ C++ Polymorphism and Object Layout
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044718
-:ANKI_NOTE_HASH: c814ac32f3b59fcce98e9f34f9b46509
+:ANKI_NOTE_HASH: 00bd1f1a9f41d6d2a1e82136297d047b
 :END:
 
 *** Front
@@ -313,7 +313,7 @@ C++ Polymorphism and Object Layout
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044732
-:ANKI_NOTE_HASH: dde0771e08dfecf4f3a33a2fff12a186
+:ANKI_NOTE_HASH: f39fb2c589acd6afdd09f3280c43a692
 :END:
 
 *** Front
@@ -329,7 +329,7 @@ C++ Polymorphism and Object Layout
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044745
-:ANKI_NOTE_HASH: f9ffa3368ef4b3d92422b98a29e99538
+:ANKI_NOTE_HASH: 50a4bec6bb1b9e24116a9115ac981548
 :END:
 
 *** Front
@@ -345,7 +345,7 @@ C++ Polymorphism and Object Layout
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044761
-:ANKI_NOTE_HASH: fdbc03f510b262a51847907c794c6731
+:ANKI_NOTE_HASH: 05d1d75ef51034b3c323ce3440ececd2
 :END:
 
 *** Front
@@ -364,7 +364,7 @@ C++ RAII and Smart Pointers
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044774
-:ANKI_NOTE_HASH: a404a7c2c4a8daca203a9b3cd020ba0a
+:ANKI_NOTE_HASH: 3a8a1a4440a741aa92dda44fee69a459
 :END:
 
 *** Front
@@ -380,7 +380,7 @@ C++ RAII and Smart Pointers
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044787
-:ANKI_NOTE_HASH: 8750f560c2091ff6336ad942dd5af60a
+:ANKI_NOTE_HASH: 5122fe554c67c756d593f40d8be49202
 :END:
 
 *** Front
@@ -398,7 +398,7 @@ C++ RAII and Smart Pointers
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044803
-:ANKI_NOTE_HASH: 074079266223cc5308044f101d5f0f2a
+:ANKI_NOTE_HASH: 27c629e67414f37b7e067efe9b6861e4
 :END:
 
 *** Front
@@ -414,7 +414,7 @@ C++ RAII and Smart Pointers
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044816
-:ANKI_NOTE_HASH: ca957866c326f9a4e4fad46dae0c1fdc
+:ANKI_NOTE_HASH: 349d5e6494b201c002cea8779ad8a31d
 :END:
 
 *** Front
@@ -430,7 +430,7 @@ C++ Mutexes, Locks and Deadlock
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044830
-:ANKI_NOTE_HASH: eb8779b2ab432bce2b0d8e21b24b86af
+:ANKI_NOTE_HASH: 52536861c292c5df854404196f6fd649
 :END:
 
 *** Front
@@ -450,7 +450,7 @@ C++ Mutexes, Locks and Deadlock
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044844
-:ANKI_NOTE_HASH: dfd5d78f3ed6771d2175fa6227a8c3c4
+:ANKI_NOTE_HASH: 513c07ccaa6964ba5a66895826c77c2c
 :END:
 
 *** Front
@@ -470,7 +470,7 @@ C++ Mutexes, Locks and Deadlock
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044859
-:ANKI_NOTE_HASH: 724114d79e91c46ab41ae4733df9ac10
+:ANKI_NOTE_HASH: 94cb1eeabd8056d04dbcc1a787f43a4d
 :END:
 
 *** Front
@@ -486,7 +486,7 @@ C++ Condition Variables
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044880
-:ANKI_NOTE_HASH: 7dbb4808189f63ccf0e0656f05338c70
+:ANKI_NOTE_HASH: 3722d5d1843ddd546f0b9ea96dfb9c62
 :END:
 
 *** Front
@@ -502,7 +502,7 @@ C++ Memory Model and Atomics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044891
-:ANKI_NOTE_HASH: 09d063748f353ea61c0775dc8479e1d4
+:ANKI_NOTE_HASH: a63786a3c498f0e71d939bd9660eb296
 :END:
 
 *** Front
@@ -523,7 +523,7 @@ C++ Memory Model and Atomics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044905
-:ANKI_NOTE_HASH: d571c992eb4c412b26eb2e36c8f7e648
+:ANKI_NOTE_HASH: 30bc7c648487878ef4222f27c412d6a4
 :END:
 
 *** Front
@@ -539,7 +539,7 @@ C++ Memory Model and Atomics
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Cloze
 :ANKI_NOTE_ID: 1793078044927
-:ANKI_NOTE_HASH: 08e84a2c004247372ca2e2ca4728723b
+:ANKI_NOTE_HASH: d38943e0d9f46a25847c58b983120e0c
 :END:
 
 *** Text
@@ -552,7 +552,7 @@ C++ Lock-free Data Structures
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044943
-:ANKI_NOTE_HASH: bac7f51ce3b4a17c51ed1569815dc099
+:ANKI_NOTE_HASH: f3d9b9b0951475999c3e1470b2496f28
 :END:
 
 *** Front
@@ -570,7 +570,7 @@ C++ Lock-free Data Structures
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044961
-:ANKI_NOTE_HASH: 4ab8a01a2d7d639eb00472467f16269e
+:ANKI_NOTE_HASH: 0e92ae25d8b6b79997bade5a95be72bb
 :END:
 
 *** Front
@@ -586,7 +586,7 @@ C++ Lock-free Data Structures
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :ANKI_NOTE_ID: 1793078044976
-:ANKI_NOTE_HASH: 120e77b1a6777616cd1c80ed4be536d4
+:ANKI_NOTE_HASH: f68e31c95f6ad3f66c107e49c9902157
 :END:
 
 *** Front
@@ -604,6 +604,8 @@ C++ Threads and Async Tasks
 ** Evaluation order of stream insertion since C++17
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047356969
+:ANKI_NOTE_HASH: aec06ee4b987342c1dc41b220327a44f
 :END:
 
 *** Front
@@ -622,6 +624,8 @@ C++ Language Basics: Pitfalls and Modern Replacements
 ** c_str() pointer lifetime
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047356986
+:ANKI_NOTE_HASH: c839f594ececdab3b53475b39f5b15e9
 :END:
 
 *** Front
@@ -636,6 +640,8 @@ C++ Language Basics: Pitfalls and Modern Replacements
 ** Aggregate with a defaulted constructor in C++20
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047356994
+:ANKI_NOTE_HASH: 4f99fbd520b53bda305be408aa6fcd6c
 :END:
 
 *** Front
@@ -650,6 +656,8 @@ C++ Classes and Special Member Functions
 ** Pointer adjustment with multiple inheritance
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357006
+:ANKI_NOTE_HASH: 4d9354ce8d7a75f326c085349bd2ac08
 :END:
 
 *** Front
@@ -664,6 +672,8 @@ C++ Polymorphism and Object Layout
 ** Cost of virtual inheritance
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357020
+:ANKI_NOTE_HASH: 63f3e38b8709c74aa66ec2b36e089ff9
 :END:
 
 *** Front
@@ -678,6 +688,8 @@ C++ Polymorphism and Object Layout
 ** typeid: static or dynamic type
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357034
+:ANKI_NOTE_HASH: ccf3a9e1f8609927ae845f51123f2dd2
 :END:
 
 *** Front
@@ -693,6 +705,8 @@ C++ Polymorphism and Object Layout
 ** unordered_map rehash latency
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357048
+:ANKI_NOTE_HASH: a99c3b778ac2aeaf0e2e3ef706a28380
 :END:
 
 *** Front
@@ -707,6 +721,8 @@ C++ STL Containers and Iterators
 ** Min-heap with priority_queue
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357062
+:ANKI_NOTE_HASH: 4bd244386bbc24f48826fea9f97527fa
 :END:
 
 *** Front
@@ -723,6 +739,8 @@ C++ STL Containers and Iterators
 ** Sorting a std::list
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357076
+:ANKI_NOTE_HASH: 288e6374efb7344c7c3b7d6bc95e4d64
 :END:
 
 *** Front
@@ -737,6 +755,8 @@ C++ STL Algorithms and Ranges
 ** shared_ptr to an array
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357089
+:ANKI_NOTE_HASH: 47c244c1886bf215876faac6d9bd1a58
 :END:
 
 *** Front
@@ -751,6 +771,8 @@ C++ RAII and Smart Pointers
 ** CAS failure memory order
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357103
+:ANKI_NOTE_HASH: d7d7643a40825995114d01f4c4ec9044
 :END:
 
 *** Front
@@ -765,6 +787,8 @@ C++ Memory Model and Atomics
 ** Clock for timeouts and latency
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357119
+:ANKI_NOTE_HASH: 7017207ee817b131256e94c65c71e503
 :END:
 
 *** Front
@@ -779,6 +803,8 @@ C++ Condition Variables
 ** extern "C" and name mangling
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357131
+:ANKI_NOTE_HASH: 125cee6f8be01331ab7ca61379ccda09
 :END:
 
 *** Front
@@ -793,6 +819,8 @@ C++ Compilation and Linking
 ** assert with side effects
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357146
+:ANKI_NOTE_HASH: 1565febaf0e805d08c653fa5263b44ce
 :END:
 
 *** Front
@@ -807,6 +835,8 @@ C++ Debugging Tools
 ** Signed overflow check optimized away
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357153
+:ANKI_NOTE_HASH: 1414d3d54a3d537e49c733b9e729f037
 :END:
 
 *** Front
@@ -821,6 +851,8 @@ C++ Integer and Floating-Point Arithmetic
 ** Signed vs unsigned comparison
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357166
+:ANKI_NOTE_HASH: 15569b8f480a25635fd4df7066512415
 :END:
 
 *** Front
@@ -835,6 +867,8 @@ C++ Integer and Floating-Point Arithmetic
 ** Reverse loop with size_t
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357180
+:ANKI_NOTE_HASH: 16fd25a6be10645c123489147e5ee940
 :END:
 
 *** Front
@@ -849,6 +883,8 @@ C++ Integer and Floating-Point Arithmetic
 ** Price to integer cents
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357194
+:ANKI_NOTE_HASH: f35e42045e68d7fa6df325e71db1b579
 :END:
 
 *** Front
@@ -863,6 +899,8 @@ C++ Integer and Floating-Point Arithmetic
 ** Denormal slowdown
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357208
+:ANKI_NOTE_HASH: 6c24fad0b1099837343c8283766335e4
 :END:
 
 *** Front
@@ -877,6 +915,8 @@ C++ Integer and Floating-Point Arithmetic
 ** Lazy binding on the hot path
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357223
+:ANKI_NOTE_HASH: 46fa6306242045b0c5da187745f660fd
 :END:
 
 *** Front
@@ -891,6 +931,8 @@ C++ Compilation and Linking
 ** -fPIC blocks inlining
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357237
+:ANKI_NOTE_HASH: cd8d0da2fd31c1396738b178fb8b80db
 :END:
 
 *** Front
@@ -905,6 +947,8 @@ C++ Compilation and Linking
 ** Replacing malloc without relinking
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357249
+:ANKI_NOTE_HASH: 7782a432aaa3dfa35d06139a5145f7b6
 :END:
 
 *** Front
@@ -919,6 +963,8 @@ C++ Compilation and Linking
 ** Tentative definitions since GCC 10
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357264
+:ANKI_NOTE_HASH: 7f6d112269a17aa3395c850b57fd7fab
 :END:
 
 *** Front
@@ -933,6 +979,8 @@ C++ Compilation and Linking
 ** Semaphore vs condition variable
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357277
+:ANKI_NOTE_HASH: d0a9e319dbaf6b373c5e816ffbbdb303
 :END:
 
 *** Front
@@ -947,6 +995,8 @@ C++ Condition Variables
 ** Bounded buffer with semaphores
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357291
+:ANKI_NOTE_HASH: 85c9d6820e1517c4c985e83cb75290c2
 :END:
 
 *** Front
@@ -961,6 +1011,8 @@ C++ Condition Variables
 ** shared_mutex writer starvation
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357306
+:ANKI_NOTE_HASH: 4ea0e635336326551c8bde91b4df477d
 :END:
 
 *** Front
@@ -975,6 +1027,8 @@ C++ Mutexes, Locks and Deadlock
 ** System V argument registers
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Cloze
+:ANKI_NOTE_ID: 1797047357319
+:ANKI_NOTE_HASH: 1b67a5138e9345e243ef443344b33e01
 :END:
 
 *** Text
@@ -986,6 +1040,8 @@ Reading x86-64 Assembly from C++
 ** unique_ptr parameter cost
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357333
+:ANKI_NOTE_HASH: b84f6a5887fecf9b9efe3ebb987079c6
 :END:
 
 *** Front
@@ -1000,6 +1056,8 @@ Reading x86-64 Assembly from C++
 ** Recognizing a jump table
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
+:ANKI_NOTE_ID: 1797047357347
+:ANKI_NOTE_HASH: bc08f241ec6a2200616578d2e895b9c4
 :END:
 
 *** Front
