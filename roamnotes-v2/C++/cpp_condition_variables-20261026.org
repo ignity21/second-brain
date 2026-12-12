@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       890f2b58-21c3-48b7-a975-c532eedc01ec
 :ROAM_ALIASES: "C++ 条件变量"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23, -fsanitize=thread (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23, -fsanitize=thread (2026-10-26; clocks 2026-12-12)
 :END:
 #+title: C++ Condition Variables
 #+filetags: :C++:Concurrency:
@@ -42,6 +42,18 @@ Changing the state without the lock, even if the variable is atomic, can lose a 
 | condition variable or future?    | future for a one-shot event with a value; condition variable for a condition that becomes true repeatedly |
 | ~condition_variable~ or ~condition_variable_any~? | ~_any~ works with any lockable (e.g. ~shared_lock~) and, since C++20, has ~wait~ overloads taking a ~std::stop_token~; plain one is cheaper |
 | busy wait or condition variable? | spin only when the expected wait is shorter than a context switch (microseconds) and a core can be dedicated to it, as in low-latency loops; otherwise sleep |
+
+* Timeouts and Clocks
+Every blocking call has timed forms: ~cv.wait_for(lk, 100ms, pred)~ / ~cv.wait_until(lk, deadline, pred)~ (return the predicate's value, so ~false~ means timed out), ~future::wait_for~, ~timed_mutex::try_lock_for~.
+
+| Clock                         | Steady | Use                                                                                 |
+|-------------------------------+--------+-------------------------------------------------------------------------------------|
+| ~std::chrono::steady_clock~   | yes    | deadlines, timeouts, measuring latency: never jumps                                   |
+| ~std::chrono::system_clock~   | no     | wall-clock time (timestamps, logs); NTP or an admin can move it backwards or forwards |
+| ~high_resolution_clock~       | —      | an alias: of ~system_clock~ in libstdc++ (checked with ~static_assert~), so not steady; don't use it for timing |
+
+- ~wait_for~ measures its duration on a steady clock even if the system clock is adjusted. ~wait_until~ follows the clock of the time point you pass, so a ~system_clock~ deadline moves when the wall clock jumps.
+- Without a predicate, compute the deadline once and loop on ~wait_until(lk, deadline)~. Looping on ~wait_for(lk, 100ms)~ restarts the 100 ms after every spurious wake-up.
 
 * Pitfalls
 - Predicate missing ~return~ or inverted, e.g. ~cv.wait(lk, [this]{ q.empty(); })~: without ~return~ it does not compile (the lambda returns ~void~); with it, the logic is backwards. The predicate means "may proceed": ~!q.empty()~.

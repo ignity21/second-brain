@@ -571,3 +571,192 @@ std::async(std::launch::async, [] { std::this_thread::sleep_for(200ms); });
 About 200 ms. The returned temporary ~std::future~ is destroyed at the end of the statement, and a future from ~std::async~ blocks in its destructor until the task finishes, so "fire and forget" with ~std::async~ is synchronous. GCC declares ~std::async~ nodiscard and warns.
 
 Source: C++ Threads and Async Tasks
+
+** Evaluation order of stream insertion since C++17
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+#+begin_src cpp
+int i = 0;
+std::cout << i << " " << ++i;
+#+end_src
+Is this well-defined? What about ~f(i++, i++)~?
+
+*** Back
+Since C++17 the operands of ~<<~ are evaluated left to right, so it prints ~0 1~ (before C++17 it was undefined behavior). Function arguments are still evaluated in *unspecified* order (no interleaving, so not UB), so ~f(i++, i++)~ depends on the compiler. Don't rely on it.
+
+Source: C++ Language Basics: Pitfalls and Modern Replacements
+
+** c_str() pointer lifetime
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~const char* c = s.c_str();~ then ~s += "more";~. Can ~c~ still be used?
+
+*** Back
+No. ~c_str()~ / ~data()~ point into the string's buffer, and any operation that may reallocate (assignment, ~+=~, ~reserve~) invalidates them. Call ~c_str()~ right where the C API needs it.
+
+Source: C++ Language Basics: Pitfalls and Modern Replacements
+
+** Aggregate with a defaulted constructor in C++20
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~struct W { W() = default; int a; };~ Is ~W~ an aggregate in C++20, i.e. does ~W w{1};~ compile?
+
+*** Back
+No. Since C++20 any user-declared constructor, even ~= default~ or ~= delete~, disqualifies a type from being an aggregate. (C++14 allowed default member initializers and C++17 public bases in aggregates.) Check with ~std::is_aggregate_v<T>~.
+
+Source: C++ Classes and Special Member Functions
+
+** Pointer adjustment with multiple inheritance
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~struct D : B1, B2 {};~ with both bases polymorphic. Is ~static_cast<B2*>(pd)~ the same address as ~pd~? What follows for casts?
+
+*** Back
+No. The ~B2~ subobject sits after ~B1~ (offset 16 on x86-64 GCC with 16-byte bases), so the compiler adds the offset (a null pointer stays null). Never ~reinterpret_cast~ or C-cast between a derived pointer and a non-first base. Each polymorphic base subobject has its own vptr.
+
+Source: C++ Polymorphism and Object Layout
+
+** Cost of virtual inheritance
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does accessing a member of a /virtual/ base class cost an extra load (Itanium ABI)?
+
+*** Back
+The offset of the shared virtual base differs depending on the most-derived type (a stand-alone ~VB~ vs a ~VB~ inside ~VD~), so it cannot be a compile-time constant. It is stored in the vtable (the vbase offset) and read at run time. MSVC uses a separate vbptr instead.
+
+Source: C++ Polymorphism and Object Layout
+
+** typeid: static or dynamic type
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~Base* p = new Derived;~ What do ~typeid(*p)~ and ~typeid(p)~ report?
+
+*** Back
+- ~typeid(*p)~: ~Derived~ if ~Base~ is polymorphic (has a virtual function); otherwise ~Base~ (static type).
+- ~typeid(p)~: always ~Base*~, the static type of the pointer.
+
+Source: C++ Polymorphism and Object Layout
+
+** unordered_map rehash latency
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When does ~std::unordered_map~ rehash, what does it cost, and how do you avoid it on a hot path?
+
+*** Back
+When ~size() > bucket_count() * max_load_factor()~ (default 1.0). Rehash reallocates the buckets and relinks every node: an O(n) spike, and all iterators are invalidated. Call ~m.reserve(n)~ at startup.
+
+Source: C++ STL Containers and Iterators
+
+** Min-heap with priority_queue
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Declare a ~std::priority_queue<int>~ whose ~top()~ is the *smallest* element. What does the default give?
+
+*** Back
+~std::priority_queue<int, std::vector<int>, std::greater<>> q;~
+
+The default (~std::less~) is a max-heap: ~top()~ is the largest. The comparator reads backwards.
+
+Source: C++ STL Containers and Iterators
+
+** Sorting a std::list
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why doesn't ~std::sort(lst.begin(), lst.end())~ compile for a ~std::list~, and what do you use instead?
+
+*** Back
+~std::sort~ needs random-access iterators; list iterators are bidirectional. Use the member ~lst.sort()~, which relinks nodes (likewise ~merge~, ~remove~, ~unique~).
+
+Source: C++ STL Algorithms and Ranges
+
+** shared_ptr to an array
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Does ~std::shared_ptr~ still need a custom ~delete[]~ deleter to own a ~new int[n]~ array?
+
+*** Back
+Not since C++17: ~std::shared_ptr<int[]>~ calls ~delete[]~ and provides ~operator[]~. ~std::make_shared<int[]>(n)~ exists since C++20. The custom-deleter advice is from C++11 books. A ~std::vector~ is still the better default.
+
+Source: C++ RAII and Smart Pointers
+
+** CAS failure memory order
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~x.compare_exchange_weak(exp, des, std::memory_order_acq_rel)~ is given only one order. Which order is used when the CAS fails, and why?
+
+*** Back
+~acquire~. The failure order is derived, not copied: ~acq_rel~ → ~acquire~, ~release~ → ~relaxed~, others unchanged. A failed CAS is only a load, and a load cannot have release semantics.
+
+Source: C++ Memory Model and Atomics
+
+** Clock for timeouts and latency
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which ~std::chrono~ clock should you use for deadlines and latency measurement, and why not ~high_resolution_clock~?
+
+*** Back
+~steady_clock~: it never jumps. ~system_clock~ can be moved by NTP or an admin, and in libstdc++ ~high_resolution_clock~ is an alias of ~system_clock~. ~wait_until~ follows the clock of the time point passed, so a ~system_clock~ deadline moves with wall-clock jumps.
+
+Source: C++ Condition Variables
+
+** extern "C" and name mangling
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A C++ program calls a function compiled by a C compiler and gets ~undefined reference to `add(int, int)'~. Why, and what is the fix in a header shared by C and C++?
+
+*** Back
+C++ mangles names to encode parameter types (~add(int, int)~ → ~_Z3addii~); the C object exports plain ~add~. Declare it ~extern "C"~, wrapped in ~#ifdef __cplusplus~ / ~extern "C" {~ ... ~}~ / ~#endif~ so the header also compiles as C.
+
+Source: C++ Compilation and Linking
+
+** assert with side effects
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~assert(queue.pop_into(item));~ works in debug builds, but the release build breaks. Why?
+
+*** Back
+~assert~ expands to nothing when ~NDEBUG~ is defined, and CMake's Release and RelWithDebInfo builds add ~-DNDEBUG~. The ~pop_into~ call disappears. Keep assert conditions side-effect free; for checks that must stay in production, use an ordinary ~if~.
+
+Source: C++ Debugging Tools

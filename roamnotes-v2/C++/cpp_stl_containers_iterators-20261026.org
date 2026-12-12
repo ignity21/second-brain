@@ -1,10 +1,20 @@
 :PROPERTIES:
 :ID:       a2807e14-ea95-4d42-aa97-eebdc0798c95
 :ROAM_ALIASES: "C++ STL 容器与迭代器"
-:VERIFIED_WITH: GCC 16.2.1 (libstdc++), -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1 (libstdc++), -std=c++23 (2026-12-12)
 :END:
 #+title: C++ STL Containers and Iterators
 #+filetags: :C++:STL:
+
+* TOC :TOC_2:
+- [[#choosing-a-container][Choosing a Container]]
+  - [[#stdvector-growth][~std::vector~ Growth]]
+  - [[#associative-containers][Associative Containers]]
+  - [[#hash-containers][Hash Containers]]
+  - [[#container-adaptors][Container Adaptors]]
+- [[#iterators][Iterators]]
+  - [[#invalidation][Invalidation]]
+  - [[#erasing-while-iterating][Erasing While Iterating]]
 
 * Choosing a Container
 | Container                 | Layout                                   | Strong at                                         | Weak at                                        |
@@ -30,6 +40,14 @@ Capacities seen with libstdc++ while pushing 100 elements: =1 2 4 8 16 32 64 128
 - The element of a ~map~ is ~std::pair<const Key, T>~. Iterating with ~for (const std::pair<Key, T>& p : m)~ (no ~const~ on the key) makes a temporary copy per element; use ~const auto&~ or structured bindings.
 - ~m[key]~ *inserts* a default value when the key is missing, and so does not compile on a ~const map~. To test, use ~contains(key)~ (C++20) or ~find~.
 - Ordered lookups: ~lower_bound(k)~ is the first key ~>= k~, ~upper_bound(k)~ the first key ~> k~, ~equal_range(k)~ both. In ~{1.0, 2.1, 4.7, 6.5, 11.0}~: ~lower_bound(6.5)~ → 6.5, ~upper_bound(6.5)~ → 11.0, ~lower_bound(5)~ → 6.5.
+
+** Hash Containers
+- A rehash happens when ~size() > bucket_count() * max_load_factor()~ (default ~max_load_factor~ is 1.0). It reallocates the bucket array and relinks every node: an O(n) latency spike on an otherwise O(1) insert, and all iterators are invalidated.
+- ~m.reserve(n)~ sizes the buckets for ~n~ elements up front (libstdc++ rounds to a prime: ~reserve(1000)~ gave 1031 buckets). Do it at startup in latency-sensitive code, like ~vector::reserve~.
+- ~std::unordered_map~ still allocates one node per element; for hot paths, an open-addressing flat hash map (Abseil, Boost.Unordered ~unordered_flat_map~) is usually faster.
+
+** Container Adaptors
+~std::stack~ and ~std::queue~ wrap a ~std::deque~ by default, ~std::priority_queue~ a ~std::vector~ used as a binary heap. ~priority_queue~ is a *max-heap*: ~top()~ is the largest element. For a min-heap pass the comparator: ~std::priority_queue<int, std::vector<int>, std::greater<>>~. The comparator reads backwards: ~std::less~ (the default) gives the largest on top.
 
 * Iterators
 An iterator is a generalized pointer; the iterator category (input, forward, bidirectional, random access, contiguous) decides which algorithms accept it. ~rbegin()~ / ~rend()~ iterate backwards; ~cbegin()~ gives a const iterator.

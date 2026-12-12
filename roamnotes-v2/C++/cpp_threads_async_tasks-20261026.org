@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       c400a8cc-46b7-4afb-a0e1-29bde365fe36
 :ROAM_ALIASES: "C++ 线程与异步任务"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-12-12)
 :END:
 #+title: C++ Threads and Async Tasks
 #+filetags: :C++:Concurrency:
@@ -96,5 +96,6 @@ Since C++17 prefer the parallel algorithms: ~std::reduce(std::execution::par, v.
 - Thread destroyed while joinable → =terminate called without an active exception=. Use ~std::jthread~ or join on every path.
 - Passing a reference without ~std::ref~ → compile error (non-const ref) or a silent copy (const ref).
 - Passing a pointer to a local buffer to a detached thread → the implicit conversion runs later, on dangling memory.
+- ~promise.set_exception(std::copy_exception(e))~ from older books does not compile: ~copy_exception~ was the draft name of ~std::make_exception_ptr(e)~. Inside a ~catch~ block, ~std::current_exception()~ captures the exception being handled.
 - Calling ~get()~ twice on a ~std::future~ → ~std::future_error~ (no state).
 - Expecting ~std::async~ with the default policy to be concurrent → it may be deferred until ~get()~.

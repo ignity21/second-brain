@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       726f8c7e-5021-4247-b502-70a38c5b3173
 :ROAM_ALIASES: "C++ 编译与链接"
-:VERIFIED_WITH: GCC 16.2.1, GNU ar (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, GNU ar, nm (2026-12-12)
 :END:
 #+title: C++ Compilation and Linking
 #+filetags: :C++:
@@ -43,6 +43,21 @@ lib --> exe
 - ~#include~ is textual pasting, so a header included twice in one unit is pasted twice. Guard every header with ~#pragma once~ (non-standard but supported everywhere) or ~#ifndef X_H / #define X_H / ... #endif~.
 - *One Definition Rule (ODR)*: a non-inline function or variable has exactly one definition in the whole program. A plain function defined in a header included by two ~.cpp~ files fails to link with =multiple definition of `bar()'=.
 - ~inline~ means "this definition may appear in several units; they are all the same". That is what allows defining functions (and, since C++17, variables) in headers. Member functions defined inside the class, templates, and ~constexpr~ functions are implicitly inline. Whether a call is actually inlined is the optimizer's decision, independent of the keyword.
+
+* Mixing C and C++
+C++ *mangles* names to encode parameter types (that is how overloads coexist): ~int add(int, int)~ becomes the symbol ~_Z3addii~, while a C compiler emits plain ~add~. ~extern "C"~ tells the C++ compiler to use the C name (and C calling convention) for a declaration, which also means such a function cannot be overloaded. A header shared by C and C++ guards it, since C does not know ~extern "C"~:
+
+#+begin_src cpp
+#ifdef __cplusplus
+extern "C" {
+#endif
+int cadd(int a, int b);   // symbol: cadd
+#ifdef __cplusplus
+}
+#endif
+#+end_src
+
+The same works in the other direction: an ~extern "C"~ definition in C++ can be called from C, or loaded by name with ~dlsym~. ~nm~ shows the symbols (~nm -C~ demangles).
 
 * Libraries
 | Kind                | File               | Linked                                   | Trade-off                                                     |

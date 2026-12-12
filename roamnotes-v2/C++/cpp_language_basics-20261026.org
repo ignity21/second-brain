@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       5e72dbf9-f281-4f99-9d26-c5a663e4c8a2
 :ROAM_ALIASES: "C++ 基础语法"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-12-12)
 :END:
 #+title: C++ Language Basics: Pitfalls and Modern Replacements
 #+filetags: :C++:
@@ -12,6 +12,7 @@ Syntax itself is easy to look up. This note keeps only what changes decisions: t
 - [[#pointers-and-arrays][Pointers and Arrays]]
 - [[#enum-class-vs-enum][~enum class~ vs ~enum~]]
 - [[#names-and-aliases][Names and Aliases]]
+- [[#evaluation-order][Evaluation Order]]
 - [[#macros][Macros]]
 - [[#exceptions][Exceptions]]
 - [[#small-modern-conveniences][Small Modern Conveniences]]
@@ -21,6 +22,7 @@ Syntax itself is easy to look up. This note keeps only what changes decisions: t
 - Read declarations right to left: ~const int* p~ is a pointer to const int (the pointer may move, the int may not be changed through it); ~int* const p~ is a const pointer to a mutable int.
 - An array decays to a pointer to its first element almost everywhere: passed to a function, ~int a[]~ is really ~int* a~, and ~sizeof(a)~ is 8, not the array size (GCC: =-Wsizeof-array-argument=). Pass ~std::span<int>~ (C++20) or ~std::array~ instead; ~std::size(arr)~ works only where the array has not decayed.
 - C strings: a ~char[]~ is a string only if it ends with ~'\0'~; ~strcpy~ into a short buffer overruns it. Use ~std::string~ and ~std::string_view~.
+- ~s.c_str()~ / ~s.data()~ point into the string's buffer and are invalidated by any operation that may reallocate (assignment, ~+=~, ~reserve~): after ~s.reserve(100)~ the old pointer differs from the new ~c_str()~. Copy the string, or call ~c_str()~ right where the C API needs it.
 - ~new T[n]~ must be paired with ~delete[]~, ~new T~ with ~delete~; mixing them is undefined behavior. In application code, use containers and smart pointers instead ([[id:474df27e-ed1f-42f0-997f-633339b91cb5][C++ RAII and Smart Pointers]]).
 
 * ~enum class~ vs ~enum~
@@ -36,6 +38,18 @@ Specify the underlying type when size matters (~enum class Side : std::uint8_t~)
 - ~using myns::foo;~ (using-declaration) brings one name in and hides an outer ~foo~. ~using namespace myns;~ (using-directive) makes names visible as if declared in the nearest common enclosing namespace, so with a global ~foo~ also present the call ~foo()~ is ambiguous. Never put a using-directive in a header.
 - Prefer ~using Alias = Type;~ to ~typedef~: it reads left to right (~using FP = void (*)(int);~) and can be templated (~template <typename T> using Vec = std::vector<T, MyAlloc<T>>;~), which ~typedef~ cannot. This is why the standard has ~std::remove_const_t<T>~ for ~typename std::remove_const<T>::type~.
 
+* Evaluation Order
+C++17 fixed the order of evaluation for some operators. Before it, ~std::cout << i << " " << ++i~ was undefined behavior; since C++17 it prints =0 1=.
+
+| Expression                     | C++17 and later                                                   |
+|--------------------------------+-------------------------------------------------------------------|
+| ~a << b~, ~a >> b~, ~a[b]~, ~a.b~, ~a->b~ | ~a~ fully before ~b~                                    |
+| ~a = b~, ~a += b~              | right operand ~b~ fully before ~a~                                 |
+| function arguments ~f(x, y)~   | order still *unspecified*, but each argument is finished before the next starts (no interleaving) |
+| ~a + b~, ~a * b~               | unspecified, unchanged                                             |
+
+So ~f(i++, i++)~ is no longer undefined, but the result still depends on the compiler: never rely on it. GCC 16 still prints =-Wsequence-point= ("operation on 'i' may be undefined") for the ~cout~ line even with ~-std=c++23~.
+
 * Macros
 Macros are text substitution before compilation: no types, no scopes.
 - Unparenthesized arguments break precedence: with ~#define MULT(x, y) x*y~, ~MULT(5, 6+1)~ is ~5*6+1 = 31~. Parenthesize every argument and the whole body, or better, use a ~constexpr~ or ~inline~ function.
@@ -45,6 +59,7 @@ Macros are text substitution before compilation: no types, no scopes.
 * Exceptions
 - Throw by value, catch by ~const&~: ~catch (const std::exception& e)~. Catching by value slices derived exceptions.
 - Throw types derived from ~std::exception~ (usually ~std::runtime_error~ / ~std::logic_error~ and their families), overriding ~what()~ if needed. Throwing ints or string literals works but cannot be caught generically.
+- A constructor's function-try-block, ~Holder() try : member() {} catch (...) { log(); }~, is the only way to catch exceptions thrown while initializing members, but it cannot swallow them: the exception is rethrown automatically at the end of the handler, since the object was never constructed. Use it to log or translate, not to recover.
 - Mark functions that cannot throw ~noexcept~, especially move operations and destructors (destructors are ~noexcept~ by default). An exception escaping a ~noexcept~ function calls ~std::terminate~.
 - Many low-latency code bases compile with ~-fno-exceptions~ and use error codes or ~std::expected<T, E>~ (C++23).
 
@@ -60,3 +75,4 @@ Macros are text substitution before compilation: no types, no scopes.
 - ~sizeof~ on an array parameter → size of a pointer, not of the array.
 - Macros with side-effecting arguments (~SQUARE(i++)~) evaluate them twice.
 - ~using namespace std;~ in a header → name clashes in every including file.
+- ~std::endl~ in a loop → a flush per line. Write ~'\n'~ and flush once. For bulk console input (competitive programming), ~std::ios::sync_with_stdio(false); std::cin.tie(nullptr);~ removes the C stdio sync and the flush of ~cout~ before every ~cin~ read.

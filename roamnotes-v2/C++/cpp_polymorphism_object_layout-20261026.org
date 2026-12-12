@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       9bb46372-40a5-416c-9a00-b00009a3e663
 :ROAM_ALIASES: "C++ 多态与对象布局"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23, x86-64 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23, x86-64 (2026-12-12)
 :END:
 #+title: C++ Polymorphism and Object Layout
 #+filetags: :C++:
@@ -66,6 +66,12 @@ note bottom of vc : C overrides bar only;\nthe qux slot reuses B::qux
 
 During construction and destruction the vptr points to the vtable of the class *currently being constructed*, so a virtual call from a base constructor or destructor never reaches the derived override.
 
+** Multiple and Virtual Inheritance
+Measured with GCC 16 on x86-64 (Itanium C++ ABI, used by GCC and Clang on Linux):
+- ~struct D : B1, B2 { long d; }~ with both bases polymorphic (16 bytes each: vptr + ~long~) is 40 bytes: the ~B1~ subobject (sharing its vptr with ~D~), then the ~B2~ subobject with *its own vptr*, then ~d~.
+- Converting ~D*~ to ~B2*~ *changes the address* (by +16 here). The compiler adjusts the pointer, and a null pointer stays null. So never ~reinterpret_cast~ or C-cast between a derived pointer and a non-first base, and don't compare such pointers as integers. Calling ~D~'s override through a ~B2*~ goes through a /thunk/ that shifts ~this~ back.
+- Virtual inheritance (~VB, VC : virtual VA~, ~VD : VB, VC~): one shared ~VA~ subobject, placed at the end of ~VD~ (offset 40 of 56). Because that offset differs between a stand-alone ~VB~ and a ~VB~ inside ~VD~, it is stored in the vtable (the /vbase offset/), and every access to a virtual base costs an extra load. MSVC keeps a separate vbptr per subobject instead; that is what some older diagrams show.
+
 * Virtual Destructor
 If a class is meant to be deleted through a base pointer, the base destructor must be ~virtual~. Otherwise ~delete base_ptr~ is undefined behavior; in practice only the base part is destroyed. With a virtual destructor, the derived destructor runs first, then the base one. Rule of thumb: a class with any virtual function gets a ~virtual~ (or ~protected~ non-virtual) destructor.
 
@@ -78,7 +84,7 @@ If a class is meant to be deleted through a base pointer, the base destructor mu
 | ~reinterpret_cast~ | —                        | reinterpret bits: pointer ↔ integer, unrelated pointer types. Reading an object through an unrelated type breaks strict aliasing; use ~std::memcpy~ or ~std::bit_cast~ (C++20) to view bytes as another type |
 | C-style ~(T)x~     | —                        | tries the above in turn, including ones you did not intend; avoid                          |
 
-Upcasts need no cast at all. RTTI (also behind ~typeid~) can be disabled with ~-fno-rtti~, which also disables ~dynamic_cast~; some code bases do this for size and speed.
+Upcasts need no cast at all. ~typeid~ reports the dynamic type only for a glvalue of polymorphic type: ~typeid(*p)~ or ~typeid(ref)~ with a virtual base gives ~Derived~; for a non-polymorphic base it gives the static type; ~typeid(p)~ on the pointer itself is always the static pointer type. RTTI (also behind ~typeid~) can be disabled with ~-fno-rtti~, which also disables ~dynamic_cast~; some code bases do this for size and speed.
 
 * Layout Categories
 Both properties are checked with type traits and matter when bytes are copied, shared with C, or sent over the wire.
@@ -89,6 +95,8 @@ Both properties are checked with type traits and matter when bytes are copied, s
 | standard layout (~std::is_standard_layout~)  | no virtual functions or bases; all non-static members with the same access; base/member layout rules | layout compatible with a C struct; pointer to the object = pointer to its first member |
 
 Measured: ~struct { int x; double y; }~ has both; adding a ~virtual~ function removes both; ~std::string~ is not trivially copyable; mixing ~public~ and ~private~ data members loses standard layout.
+
+Bit-field layout (allocation order, straddling, padding) is implementation-defined, so don't map wire formats or hardware registers onto bit-fields in portable code; shift and mask explicitly. Concurrent writes to neighbouring bit-fields race ([[id:9fb084bb-ba72-4136-8e91-60f0b7ba216f][C++ Memory Model and Atomics]]).
 
 A ~union~ is as large as its largest member (~union { long l; char c[8]; ... }~ is 8 bytes) and only one member is active at a time; reading another member is undefined behavior in C++ (unlike C). ~std::variant~ is the type-safe replacement.
 

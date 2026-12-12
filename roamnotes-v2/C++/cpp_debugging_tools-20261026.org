@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       55c7e05b-9c7a-447e-8245-33f568b777d7
 :ROAM_ALIASES: "C++ 调试工具"
-:VERIFIED_WITH: GDB 18.1, GCC 16.2.1 (2026-10-26)
+:VERIFIED_WITH: GDB 18.1, GCC 16.2.1 (2026-10-26; assert 2026-12-12)
 :END:
 #+title: C++ Debugging Tools
 #+filetags: :C++:
@@ -19,6 +19,8 @@ Sanitizers instrument the binary at compile time: ASan costs about 2× time and 
 - ASan: =heap-buffer-overflow= for ~strcpy~ of 9 bytes into ~malloc(4)~.
 - UBSan: =signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'=.
 - Debug mode: =attempt to decrement a dereferenceable (start-of-sequence) iterator=.
+
+~assert(cond)~ vanishes when ~NDEBUG~ is defined, and CMake's =Release= and =RelWithDebInfo= configurations add =-DNDEBUG=. A side effect inside the condition disappears with it: ~assert(++n)~ left ~n~ at 1 in a debug build and 0 with =-DNDEBUG=. Keep conditions side-effect free; for checks that must run in production, use an ordinary ~if~ that logs or aborts.
 
 * GDB Core Vocabulary
 | Task                                | Command                                       |

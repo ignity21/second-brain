@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       a370c3b2-547e-4ab7-8f39-86c57d8cbfee
 :ROAM_ALIASES: "C++ STL 算法与 Ranges"
-:VERIFIED_WITH: GCC 16.2.1 (libstdc++), -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1 (libstdc++), -std=c++23 (2026-12-12)
 :END:
 #+title: C++ STL Algorithms and Ranges
 #+filetags: :C++:STL:
@@ -39,4 +39,5 @@ for (int x : src | std::views::filter(even)
 * Pitfalls
 - Assigning the result of ~std::ranges::copy_if~ to a vector: it returns an ~{in, out}~ iterator pair, not a container.
 - A view over a temporary container dangles once the temporary dies; ranges reject the most obvious cases with ~std::ranges::dangling~.
+- ~std::sort~ needs random-access iterators, so ~std::sort(lst.begin(), lst.end())~ on a ~std::list~ does not compile; use the member ~lst.sort()~ (also ~merge~, ~remove~, ~unique~, ~reverse~, which relink nodes instead of moving values). Likewise prefer the member ~m.find(k)~ (O(log n) or O(1)) over ~std::find~ (O(n)) on associative containers.
 - ~std::accumulate(v.begin(), v.end(), 0)~ over doubles sums in ~int~: the type of the initial value decides. Write ~0.0~.

@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       5efa3691-4464-4a11-9d52-1e83016d8bc1
 :ROAM_ALIASES: "C++ 动态内存分配"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-12-12)
 :END:
 #+title: C++ Dynamic Memory Allocation
 #+filetags: :C++:
@@ -23,7 +23,7 @@ Stack allocation is a pointer bump and is freed for free on return; its size mus
 |------------------------------------------+---------------------------------------------------------|
 | constructs and destroys objects          | raw bytes only                                          |
 | typed: returns ~T*~                      | returns ~void*~, needs a cast                           |
-| failure throws ~std::bad_alloc~          | failure returns ~NULL~                                  |
+| failure throws ~std::bad_alloc~ (~new (std::nothrow) T~ returns ~nullptr~ instead) | failure returns ~NULL~                                  |
 | array form ~new T[n]~ / ~delete[]~ must match | ~calloc~ zero-fills, ~realloc~ resizes (may move; only for trivially copyable data) |
 | replaceable / overloadable per class     | not                                                     |
 

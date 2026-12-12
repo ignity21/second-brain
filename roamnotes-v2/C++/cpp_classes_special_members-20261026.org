@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       0c48ecd1-63cc-43f3-bb43-652253a86f1b
 :ROAM_ALIASES: "C++ 类与特殊成员函数"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-12-12)
 :END:
 #+title: C++ Classes and Special Member Functions
 #+filetags: :C++:
@@ -33,6 +33,17 @@ GCC warns with =-Wreorder= and =-Wuninitialized= (both in =-Wall=).
 
 - Default member initializers (~int count_{0};~) cover the common case and keep constructors short.
 - Delegating constructors: ~Widget() : Widget(0, "") {}~.
+
+** Aggregates
+An *aggregate* (no user-declared constructors, no private or protected direct data members, no virtual functions, no virtual or non-public bases) is initialized member by member from braces: ~Data d{1, "steve"};~. The definition changed across standards, so older books list rules that no longer hold:
+
+| Standard | Change                                                                                  |
+|----------+-----------------------------------------------------------------------------------------|
+| C++14    | default member initializers allowed (~struct { int a = 1; int b; }~ is an aggregate)    |
+| C++17    | public base classes allowed; initialize the base with a nested brace: ~WithBase wb{{1}, 2};~ |
+| C++20    | any user-declared constructor, even ~= default~ or ~= delete~, disqualifies; designated initializers ~P p{.x = 1, .y = 2};~ (in declaration order); parenthesized ~P p(1, 2);~ also works |
+
+Check with ~std::is_aggregate_v<T>~ (C++17).
 
 ** ~explicit~
 A single-argument constructor is also an implicit conversion. ~explicit~ turns that off: with ~explicit E(int)~, both ~take(42)~ and ~E e = 1;~ fail to compile, while ~E e{1};~ works. Make single-argument constructors and conversion operators ~explicit~ by default; ~explicit operator bool()~ still works in ~if~ and ~while~ conditions.

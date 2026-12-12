@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       474df27e-ed1f-42f0-997f-633339b91cb5
 :ROAM_ALIASES: "C++ RAII 与智能指针"
-:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-10-26)
+:VERIFIED_WITH: GCC 16.2.1, -std=c++23 (2026-12-12)
 :END:
 #+title: C++ RAII and Smart Pointers
 #+filetags: :C++:
@@ -69,4 +69,5 @@ C++ Core Guidelines R.20–R.37 cover these rules.
 - Two ~shared_ptr~ created from the same raw pointer (~shared_ptr<T>(p)~ twice, or ~shared_ptr<T>(this)~) → two control blocks, double delete. Inside a class, derive from ~std::enable_shared_from_this<T>~ and call ~shared_from_this()~.
 - Deleting or wrapping the pointer obtained from ~get()~ → same problem.
 - "~shared_ptr~ is thread-safe": only the *control block* is. Concurrent reads and writes of the pointed-to object still need a lock, and assigning to one ~shared_ptr~ variable from two threads is a data race; use ~std::atomic<std::shared_ptr<T>>~ (C++20).
+- Old advice "~shared_ptr~ cannot hold arrays, pass a ~delete[]~ deleter" is outdated: ~std::shared_ptr<int[]>~ (C++17) calls ~delete[]~ and has ~operator[]~; ~std::make_shared<int[]>(n)~ arrived in C++20. ~std::unique_ptr<T[]>~ always worked. A ~std::vector~ is still the better default.
 - Casting: ~std::dynamic_pointer_cast<Derived>(base_sp)~ / ~std::static_pointer_cast~ keep sharing the control block; ~dynamic_cast~ on ~get()~ followed by wrapping in a new ~shared_ptr~ does not.
