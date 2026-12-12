@@ -69,3 +69,4 @@ Status: In progress — 下一步：在新 session 中做批次 1（C++）；每
 - 2026-12-12：用户回答待决定各项，计划按决定调整（跳过项从各批移除，批次 13 拆到 `Calculus/`、`Math/`）。
 - 2026-12-12：用户要求每批开新 session；本 session 只做计划，批次 0 起在新 session 进行。
 - 2026-12-12：批次 0 完成。`note-migration` skill 增加「来源：~/repos/notes」一节（无 ID、file 链接改 ID 链接或纯文本、`org/resources` → `docs/resources` 图片解析、丢弃导出头部、`#+BEGIN_VERSE` 改普通段落、统一英语、新领域开批时问档位）；新增盘点脚本 `scripts/inventory.py`（用法：`python3 .agents/skills/note-migration/scripts/inventory.py cpp/cpp.org cpp/cppconcurrency.org`）。全库 81 个源文件试跑通过，未发现缺失图片。重叠匹配是启发式：中文标题按二字词比对中文别名，会有「函数」「类型」这类泛词误报，归属仍需读目标笔记判断。
+- 2026-12-12：补漏：`cc-note-writing` 的 description 原写「Not for legacy migration」，迁移批次可能不加载它。改为迁移写笔记时由 note-migration 调用；note-migration 本源一节写明每篇目标笔记加载 cc-note-writing（落点、模板、准入测试、核对 + `:VERIFIED_WITH:`），源内容按书籍 / 课程资料而非用户草稿处理，用户自己的判断归 `My Take :mine:`。

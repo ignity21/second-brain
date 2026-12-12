@@ -48,7 +48,9 @@ description: Migrate old notes into roamnotes-v2/ from the legacy org-roam libra
 
 - 只迁 `org/` 下的笔记。`docs/` 的 HTML 导出、`notebooks/`、`codes/`、`sitemap.org`、`index.org` 不迁；`ankidecks/` 随统计批次处理。
 - 源笔记没有 `:ID:`：每篇新笔记用新 UUID，无旧 ID 可保留。源中的 `[[file:xxx.org]]` 互链改为指向承接其内容的 v2 节点的 ID 链接；对方尚未迁移时写成纯文本，在任务文件中列出，等对方所在批次迁完后补链接。
-- 源笔记多为整本书 / 整门课的大文件，与 v2 已有大类大量重叠。先读目标大类的现有笔记，优先并入或补充，只补新的模型、判断依据和卡点；一个源文件通常拆成若干篇主题笔记，不按源文件一对一建笔记。
+- 源笔记多为整本书 / 整门课的大文件，与 v2 已有大类大量重叠，迁移主要是改写，写每篇目标笔记前加载 `cc-note-writing` skill，按它的流程做：先找落点（能并入就不新建）、按类型读模板、逐条做准入测试、核对。一个源文件通常拆成若干篇主题笔记，不按源文件一对一建笔记。
+- 源内容按 cc-note-writing「资料适配」中的书籍 / 课程资料处理，不当作必须保全信息的用户草稿：书中摘抄过准入测试才留。源里明显是用户自己的判断、经历或环境的段落才算用户内容，归纳后放 `My Take :mine:`，不确定时列入任务文件问用户。并入现有笔记时不动其 `:mine:` 内容。
+- 源笔记写于多年前，API、默认值和版本行为按 cc-note-writing「核对」重新验证，不照搬；库 / 工具 / 语言笔记写 `:VERIFIED_WITH:`。
 - 统一用英语写（并入现有中文笔记时，新增部分也用英语）。
 - 图片：`org/resources` 是指向 `docs/resources` 的符号链接；源中的 `../resources/...`、`../../resources/...`（有的不带 `file:`）相对源文件解析到 `docs/resources/` 下。只迁保留内容引用的图片，放目标大类 `images/`，改成 `[[file:images/...]]`。
 - 导出用的头部（`#+AUTHOR`、`#+EMAIL`、`#+OPTIONS`、`#+KEYWORDS`、`#+SELECT_TAGS`、`#+ATTR_HTML` 等）丢弃。`#+BEGIN_VERSE` 在源中当作强调框用，改成普通段落或列表；LaTeX 公式保留。

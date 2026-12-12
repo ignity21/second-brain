@@ -1,6 +1,6 @@
 ---
 name: cc-note-writing
-description: Decide what an org-roam note in roamnotes-v2/ should contain, by note type (library/tool, language feature, algorithm, theory, practice, experience, misconception/decision). Use when writing a new note, organizing the user's key points or drafts into a note, or rewriting/slimming an existing note's content. Not for legacy migration (note-migration) or Anki cards (anki-cards).
+description: Decide what an org-roam note in roamnotes-v2/ should contain, by note type (library/tool, language feature, algorithm, theory, practice, experience, misconception/decision). Use when writing a new note, organizing the user's key points or drafts into a note, or rewriting/slimming an existing note's content. Also used by note-migration when writing migrated notes; legacy migration itself starts from note-migration. Not for Anki cards (anki-cards).
 ---
 
 # 笔记写作
