@@ -1744,30 +1744,30 @@ At ~-O2~, ~void fill(int *a, const int *b, int n) { for (...) a[i] = *b * i; }~ 
 *** Source
 Instruction-Level Parallelism and Code Optimization
 
-** Power-of-two stride slowdown
+** 2 的幂步长导致变慢
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :END:
 
 *** Front
-Walking down columns of a matrix is 9× slower with a 16384-byte row stride than with 16448 bytes, although the data fits in L2. Why, and the fix?
+按列遍历一个矩阵：数据装得进 L2，但行步长为 16384 字节时比 16448 字节慢 9 倍。为什么？怎么改？
 
 *** Back
-Conflict misses: addresses a multiple of (sets × 64 B) apart share a set index, so all rows map to a few sets and evict each other while other sets stay empty. Pad each row (e.g. by one 64-byte line) or traverse in memory order.
+冲突未命中：地址相差（组数 × 64 B）整数倍的行共用同一个组索引，所有行只映射到少数几组、互相驱逐，其他组却空着。给每行加填充（例如多一个 64 字节缓存行），或按内存布局的顺序遍历。
 
 *** Source
 CPU Cache Hierarchy
 
-** Write-allocate cost
+** 写分配的代价
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :END:
 
 *** Front
-Why does writing a large buffer you never read still cost memory reads on x86, and how can it be avoided?
+在 x86 上写一块从未读过的大缓冲区，为什么仍有内存读开销？怎么避免？
 
 *** Back
-x86 caches are write-allocate: a write miss first reads the whole line into the cache (and write-back later writes it out). For large write-once buffers, non-temporal (streaming) stores skip the read and the cache.
+x86 缓存是写分配的：写未命中时先把整行读进缓存（写回策略之后再写出）。只写一次的大缓冲区用非临时（streaming）存储，跳过这次读和缓存。
 
 *** Source
 CPU Cache Hierarchy
@@ -1942,44 +1942,45 @@ Name two reasons the systemd journal may not contain log lines you expect, and h
 *** Source
 Linux System Logging with journald and syslog
 
-** Variables lost after cmd | while read
+** ~cmd | while read~ 后变量丢失
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :END:
 
 *** Front
-In Bash, ~n=0; cmd | while read -r l; do n=$((n+1)); done; echo $n~ prints 0. Why, and how do you fix it?
+Bash 中 ~n=0; cmd | while read -r l; do n=$((n+1)); done; echo $n~ 输出 0。为什么？怎么改？
 
 *** Back
-Each pipeline element runs in a subshell, so the loop increments a copy of ~n~. Feed the loop without a pipe: ~while IFS= read -r l; do ...; done < <(cmd)~, or ~shopt -s lastpipe~ in a script. (Zsh runs the last element in the current shell, so it prints the count.)
+管道的每一段都在子 shell 中运行，循环累加的是 ~n~ 的副本。不要用管道喂循环： ~while IFS= read -r l; do ...; done < <(cmd)~ ，或在脚本中 ~shopt -s lastpipe~ 。（zsh 在当前 shell 运行管道最后一段，会输出正确计数。）
 
 *** Source
 Shell Scripting Pitfalls in Bash and Zsh
 
-** String comparison inside [ ]
+** ~[ ]~ 中的字符串比较
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :END:
 
 *** Front
-What does ~[ "$a" > "$b" ]~ do in Bash, and how should strings and numbers be compared instead?
+Bash 中 ~[ "$a" > "$b" ]~ 做了什么？字符串和数字应该怎么比较？
 
 *** Back
-~>~ is a redirection: it creates a file named by ~$b~ and the test is true for any non-empty ~$a~. Compare strings with ~[[ $a > $b ]]~, numbers with ~-gt~ or ~(( a > b ))~.
+~>~ 是重定向：它创建一个以 ~$b~ 为名的文件，只要 ~$a~ 非空测试就为真。字符串比较用 ~[[ $a > $b ]]~ ，数字比较用 ~-gt~ 或 ~(( a > b ))~ 。
 
 *** Source
 Shell Scripting Pitfalls in Bash and Zsh
 
-** sudo with output redirection
+** sudo 与输出重定向
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
 :END:
 
 *** Front
-Why does ~sudo echo x > /etc/foo.conf~ fail with "Permission denied", and how do you write the file?
+~sudo echo x > /etc/foo.conf~ 为什么报 Permission denied？应该怎么写这个文件？
 
 *** Back
-Your unprivileged shell performs the redirection before ~sudo~ runs. Use ~echo x | sudo tee /etc/foo.conf >/dev/null~ (~tee -a~ to append) or ~sudo sh -c 'echo x > /etc/foo.conf'~.
+重定向由你自己的非特权 shell 在 ~sudo~ 运行之前完成。改用 ~echo x | sudo tee /etc/foo.conf >/dev/null~ （追加用 ~tee -a~ ），或 ~sudo sh -c 'echo x > /etc/foo.conf'~ 。
 
 *** Source
 Linux Users, Groups and Credentials
+

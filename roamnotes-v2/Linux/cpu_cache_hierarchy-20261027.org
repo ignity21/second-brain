@@ -52,34 +52,34 @@ mc -down-> dram
 - 判断：IPC 低、 =cache-misses= 高时，优化方向是数据布局（数组代替指针结构、把热字段放在一起、按访问顺序存放），而不是减少指令。
 - 地址翻译也有缓存：页表项缓存在 TLB 中，工作集大时 TLB 未命中叠加在缓存未命中之上，用大页缓解，见 [[id:4dc805d4-c007-4526-bd64-c9ca9af200a4][Linux Virtual Memory and Page Faults]]。
 
-* Cache Organization and Conflict Misses
-A cache is a fixed-size hash table of lines. The address picks the bucket directly:
+* 缓存的组织与冲突未命中
+缓存是一张固定大小、以缓存行为单位的哈希表，地址直接决定放进哪个桶：
 
-| Address bits | Role                                                                 |
-|--------------+----------------------------------------------------------------------|
-| low 6        | offset within the 64-byte line                                       |
-| next /s/     | *set index*: which set the line must go into                          |
-| the rest     | *tag*, stored with the line to tell which memory block it holds       |
+| 地址位   | 作用                                               |
+|----------+----------------------------------------------------|
+| 低 6 位  | 在 64 字节缓存行内的偏移                           |
+| 接下来 /s/ 位 | *组索引* （set index）：这一行只能放进哪一组    |
+| 其余高位 | *标记* （tag），和缓存行存在一起，用来区分是哪块内存 |
 
-Each set has /E/ slots (*ways*). Direct-mapped is /E/ = 1, fully associative is one set with all lines (only for tiny structures such as the TLB); CPU caches are /E/-way set-associative in between. ~lscpu -C~ here (Intel Core Ultra 7 155H): L1d 48 KiB, 12-way, 64 sets; L2 2 MiB, 16-way, 2048 sets.
+每组有 /E/ 个槽位（ *路* ，way）。 /E/ = 1 是直接映射（direct-mapped）；只有一组、所有行都在里面是全相联（fully associative），只用于 TLB 这类很小的结构；CPU 缓存介于两者之间，是 /E/ 路组相联（set-associative）。本机（Intel Core Ultra 7 155H） ~lscpu -C~ ：L1d 48 KiB、12 路、64 组；L2 2 MiB、16 路、2048 组。
 
-Misses come in three kinds, and each has a different fix:
+未命中分三类，对策各不相同：
 
-| Miss       | Cause                                                                  | Fix                                      |
-|------------+------------------------------------------------------------------------+------------------------------------------|
-| cold       | first touch of the line                                                | prefetching, sequential access           |
-| capacity   | working set larger than the cache                                      | smaller data, blocking / tiling          |
-| conflict   | more hot lines map to one set than it has ways, while other sets sit empty | change the addresses: padding, non-power-of-two strides |
+| 未命中 | 原因 | 对策 |
+|--------+------+------|
+| 冷未命中（cold） | 第一次访问这一行 | 预取、顺序访问 |
+| 容量未命中（capacity） | 工作集比缓存大 | 缩小数据、分块（blocking / tiling） |
+| 冲突未命中（conflict） | 映射到同一组的热点行多于该组的路数，其他组却空着 | 改变地址分布：填充（padding）、避免 2 的幂步长 |
 
-Conflict misses come from *power-of-two strides*. Addresses that differ by a multiple of (sets × 64 B) share a set index, so walking down a column of a matrix whose row size is a large power of two uses only a handful of sets. Measured here, summing 64 columns down 2048 rows of a ~float~ matrix (2048 lines per column, 128 KiB, which fits easily in L2):
+冲突未命中来自 *2 的幂步长* 。地址相差（组数 × 64 B）整数倍的行落在同一组，所以按列遍历一个行长度为较大 2 的幂的矩阵，只会用到少数几组。本机实测：对一个 ~float~ 矩阵按列求和，64 列 × 2048 行（每列 2048 行，共 128 KiB，完全装得进 L2）：
 
-| Row stride | 4096 B | 4160 B | 8192 B | 8256 B | 16384 B | 16448 B |
-|------------+--------+--------+--------+--------+---------+---------|
-| ns / access | 2.93  | 1.80   | 2.15   | 1.79   | 15.50   | 1.73    |
+| 行步长 | 4096 B | 4160 B | 8192 B | 8256 B | 16384 B | 16448 B |
+|--------+--------+--------+--------+--------+---------+---------|
+| 每次访问 ns | 2.93 | 1.80 | 2.15 | 1.79 | 15.50 | 1.73 |
 
-With a 16 KiB stride all 2048 lines land in 8 of the 2048 L2 sets (8 × 16 ways = 128 lines), so they keep evicting each other and every access goes to L3. Padding each row by one line (64 B) brings it back to L2 speed, 9× faster. Judgment: suspect conflict misses when performance collapses at sizes like 1024, 2048 or 4096 and recovers at 1000 or 1040; pad rows, or traverse in the order the data is laid out (C arrays are row-major: the inner loop should walk the last index).
+步长 16 KiB 时，2048 行全部落进 L2 2048 组中的 8 组（8 × 16 路 = 128 行），彼此不断驱逐，每次访问都要去 L3。每行多填充一个缓存行（64 B）就回到 L2 的速度，快 9 倍。判断：规模为 1024、2048、4096 时性能骤降，改成 1000 或 1040 又恢复，就怀疑冲突未命中；给行加填充，或按数据布局的顺序遍历（C 数组按行存放，内层循环应走最后一个下标）。
 
-Writes: x86 caches are *write-back* (a modified line goes to memory only when evicted, tracked by a dirty bit) and *write-allocate* (a write miss first reads the line in). So writing to memory you never read still costs a read of every line; non-temporal stores (~_mm_stream_si128~ and similar) skip the read and the cache for large write-once buffers.
+写操作：x86 缓存是 *写回* （write-back，修改过的行只在被驱逐时写回内存，用脏位标记）和 *写分配* （write-allocate，写未命中时先把整行读进来）。所以写一块从未读过的内存，仍要为每一行付一次读的代价；对只写一次的大缓冲区，非临时存储（non-temporal store，如 ~_mm_stream_si128~ ）跳过这次读和缓存。
 
 * 缓存一致性与伪共享
 - 每个核有私有的 L1 / L2，同一个缓存行可能在多个核里各有一份副本。缓存一致性协议（cache coherence，x86 上是 MESI 的变体）保证它们看到同一个值：多个核可以同时 *读* 一行（共享状态），某个核要 *写* 时必须先独占这一行，其他核的副本失效，下次读时再从写入方取回。
