@@ -1,0 +1,87 @@
+:PROPERTIES:
+:ID:       6a7a9908-6892-4a8e-bbb8-d8023421ddbc
+:ROAM_ALIASES: "Python 加速路线"
+:VERIFIED_WITH: CPython 3.14.10, NumPy 2.5.5, numexpr 2.14.2, Numba 0.68.1, Cython 3.3.2, PyPy 3.11.17 (2026-12-12)
+:END:
+#+title: Speeding Up Python: Vectorization, JIT and Compiled Extensions
+#+filetags: :Python:Performance:
+
+* TOC :TOC_1:
+- [[#why-pure-python-is-slow][Why Pure Python Is Slow]]
+- [[#measurements][Measurements]]
+- [[#choosing-a-route][Choosing a Route]]
+- [[#pitfalls][Pitfalls]]
+- [[#version-drift][Version Drift]]
+- [[#capability-map][Capability Map]]
+
+* Why Pure Python Is Slow
+- *Boxed values*: every number is a heap object with a reference count and a type pointer, and a ~list~ holds pointers to objects scattered over the heap. The CPU cannot stream contiguous data through its caches or apply SIMD instructions to it (see [[id:d734bb0e-c8fc-4cd7-a1d9-5432aed0c7d0][CPU Cache Hierarchy]] and [[id:1efa6a11-51fa-4e84-a501-2568bf41eadf][Instruction-Level Parallelism and Code Optimization]]).
+- *Dynamic dispatch*: each bytecode instruction checks the types of its operands at run time. The specializing interpreter of 3.11+ caches some of this, but the per-element cost stays tens of nanoseconds.
+- *The GIL*: threads do not run Python bytecode in parallel on the default build (see [[id:c16cf496-7d28-4fb6-9d54-4ad835bc3dfb][Python Threads, Processes and the GIL]]).
+
+So the routes all do one or both of two things: *do less work per element* by moving the loop out of the interpreter into compiled code, and *move less data* by keeping it in contiguous typed arrays without temporary copies.
+
+* Measurements
+Intel Core Ultra 7 155H, CPython 3.14.10 unless marked; best of 5 runs.
+
+| Task (1,000,000 elements) | Time |
+|---|---|
+| Sum of squares, Python loop over a ~list~ | 46 ms |
+| Same loop over ~array.array~ | 49 ms |
+| Same loop over a NumPy array | 70 ms |
+| ~np.sum(v * v)~ | 0.70 ms |
+| ~np.dot(v, v)~ (no temporary array) | 0.59 ms |
+| Same loop compiled by Cython, no type declarations | 36 ms |
+| Same loop compiled by Cython with ~cdef long~ variables | 0.34 ms |
+| Same loop on PyPy 3.11.17 | 0.88 ms |
+
+| Task: ~out[i] = a[i] * 2~ over 1,000,000 floats | Time |
+|---|---|
+| Python loop | 101 ms |
+| Numba ~@jit~ (after compiling; the first call took 636 ms) | 0.43 ms |
+| Numba ~@njit(parallel=True)~ with ~prange~, 22 logical CPUs | 0.22 ms |
+| NumPy ~np.multiply(a, 2, out=out)~ | 0.28 ms |
+
+| ~a + b * 5 + 4~ | 10,000 floats | 10,000,000 floats |
+|---|---|---|
+| NumPy, creates two temporaries | 0.009 ms | 45 ms |
+| NumPy in place with ~out=~ | 0.006 ms | 19 ms |
+| ~numexpr.evaluate("a + b * 5 + 4")~ (one pass, multithreaded) | 0.19 ms | 10 ms |
+
+A ctypes call to libc ~labs~ took 266 ns; the builtin ~abs~ took 23 ns.
+
+* Choosing a Route
+Profile first ([[id:021750fa-d093-477f-a572-a5a24538e103][Python Profiling]]), then try a better algorithm or data structure; only then pick a route for the hot part.
+
+| Route | Fits when | Costs and limits |
+|---|---|---|
+| NumPy / pandas / [[id:190bfd1c-68ae-4f32-baab-cc98490c71e9][Polars]] vectorization | The work is whole-array arithmetic, reductions or masks over numeric data | Each NumPy operation makes a temporary array (Polars lazy queries fuse them); per-element branching and loops with dependencies between iterations are awkward or impossible |
+| numexpr | Long elementwise expressions over large arrays: evaluates them in one cache-friendly pass on several threads | Only expressions written as strings; slower than NumPy on small arrays (20× at 10,000 elements) |
+| Numba ~@njit~ | Numeric loops over NumPy arrays and scalars that do not vectorize: early exits, recurrences, nested loops; ~prange~ for parallel loops | Supports only a subset of Python and NumPy, no arbitrary objects; compiles on the first call (0.6 s here; ~cache=True~ stores it on disk); type errors are hard to read |
+| Cython | Typed loops, wrapping a C or C++ library, releasing the GIL (~with nogil~, ~prange~ with OpenMP) | A build step and a C compiler; speed comes only from type declarations |
+| C / C++ extension via pybind11 or nanobind | Existing C++ code, or full control over memory and threads | Most work; the build and ABI become part of the project |
+| ctypes / cffi | Calling an existing shared library without compiling anything | Hundreds of ns per call, so each call must do a lot of work; no type checking against the C header |
+| PyPy | A pure-Python program (objects, loops, dicts) with few C extensions | Lags CPython (3.11 language level in 2026-12); C extensions run through a slow compatibility layer; warm-up time and more memory |
+| GPU (CuPy, cuDF) | Large, data-parallel linear algebra that fits in GPU memory | Copies over PCIe are slow, so data must stay on the GPU between operations; branching code runs poorly |
+
+Parallelism across cores (processes, free-threaded build, ~prange~) is a separate axis: it multiplies whichever route is used, and does not replace it.
+
+* Pitfalls
+- *Iterating NumPy arrays in Python*: each element access creates a NumPy scalar object, so a Python loop over an array (70 ms) is slower than over a list (46 ms). Either vectorize the whole operation or stay with lists. ~array.array~ saves memory, not time (49 ms).
+- *Cython without types*: compiling unchanged Python code gained little (46 → 36 ms); declaring the loop variables gave 130×. ~cython -a file.pyx~ writes an HTML report where yellow lines still call into the Python C API.
+- *Fixed-width integers overflow silently*: Python ints never overflow, but typed code does. The typed Cython sum of squares up to 4,000,000 returned 2886581259624448384 instead of 21333325333334000000, with no error. Numba ~int64~ and NumPy integer arrays wrap the same way; ~ctypes.c_int(2**31).value~ is -2147483648. See [[id:75eb5e64-a5ff-49c5-9552-835bd0fce100][C++ Integer and Floating-Point Arithmetic]].
+- *Benchmarking the first Numba call*: it includes compilation; time later calls.
+- *Temporaries in NumPy expressions*: ~a + b * 5 + 4~ allocates two full-size arrays. ~out=~ arguments or numexpr remove them (45 → 19 → 10 ms at 10 million). The claim that out-of-place is faster for small arrays was not reproduced: in place was also faster at 10,000 elements.
+- *Micro-optimizations*: binding a global to a local name (~sin = math.sin~ before a loop) saved 10–35% in a tight loop on 3.11–3.15, varying by version. Worth it only inside a hot loop that profiling found and that cannot move to one of the routes above.
+
+* Version Drift
+| Old (AI or old books may write) | Current |
+|---|---|
+| ~from distutils.core import setup~ with ~cythonize~ in =setup.py= | ~distutils~ was removed in 3.12 (=ModuleNotFoundError=). Quick build: ~cythonize -i file.pyx~ (needs setuptools); in a package, declare Cython in the =pyproject.toml= build backend (setuptools or meson-python) |
+| Numba ~@jit~ silently falls back to slow object mode; write ~@jit(nopython=True)~ | Since Numba 0.59 ~@jit~ is nopython by default: unsupported code raises ~TypingError~ (verified on 0.68.1); ~@jit~ and ~@njit~ are now the same |
+
+* Capability Map
+- *mypyc*: compiles type-annotated Python modules to C extensions; no new syntax.
+- *pybind11* / *nanobind*: C++ bindings for Python.
+- *Scalene* / *py-spy --native*: show whether time is in Python or native code before choosing a route.
+- *CuPy*: NumPy-compatible arrays on CUDA GPUs; *cuDF*: pandas-like dataframes on GPUs.

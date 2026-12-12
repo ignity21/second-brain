@@ -78,6 +78,8 @@
 | 子领域 | 档位 | 说明 |
 |---|---|---|
 | 性能剖析（cProfile、line_profiler、py-spy、VizTracer 等） | 能判断 | 能判断哪类剖析器回答哪个问题、测量的坑；各工具的命令行只到「知道」 |
+| 加速路线（NumPy 向量化、numexpr、Numba、Cython、PyPy、ctypes / cffi） | 能判断 | 2026-12-12（~/repos/notes 迁移批次 8）：能选路线、说清原因、认出坑；各工具语法只到「知道」 |
+| pytest | 能写（核心） | 2026-12-12（同上）：fixture（yield 清理、scope、conftest）、parametrize、monkeypatch、异步测试能脱手写；插件和命令行选项只到「知道」 |
 
 ## Algorithms
 

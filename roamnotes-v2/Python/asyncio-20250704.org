@@ -1,17 +1,21 @@
 :PROPERTIES:
 :ID:       48cbf16f-048a-4bd3-9561-4c4566f6b204
+:VERIFIED_WITH: CPython 3.14.10, 3.12.16 (2026-12-12)
 :END:
 #+title: asyncio
 
 * TOC :TOC_1:
 - [[#overview][Overview]]
-- [[#asynciorun][~asyncio.run()~]]
+- [[#asynciorun-and-shutdown][~asyncio.run()~ and Shutdown]]
 - [[#run-coroutines-concurrently][Run Coroutines Concurrently]]
 - [[#awaitables][Awaitables]]
 - [[#functions][Functions]]
 - [[#calling-blocking-code][Calling Blocking Code]]
+- [[#threads-and-the-event-loop][Threads and the Event Loop]]
+- [[#streams-and-protocol-design][Streams and Protocol Design]]
 - [[#version-drift][Version Drift]]
 - [[#pitfalls][Pitfalls]]
+- [[#capability-map][Capability Map]]
 
 * Overview
 [[file:images/2025-10-04_10-12-08_screenshot.webp]]
@@ -36,8 +40,37 @@ asyncio.run(main())
 : started at 15:43:49
 : finished at 15:43:50
 
-* ~asyncio.run()~
-When ~signal.SIGINT~ is raised by =Ctrl-C=, the custom signal handler cancels the main task by calling ~asyncio.Task.cancel()~ which raises ~asyncio.CancelledError~ inside the main task. This causes the Python stack to unwind, ~try/except~ and ~try/finally~ blocks can be used for resource cleanup. After the main task is cancelled, ~asyncio.Runner.run()~ raises KeyboardInterrupt.
+* ~asyncio.run()~ and Shutdown
+~asyncio.run(main())~ creates a new event loop, runs ~main()~ to completion, then shuts down in this order:
+1. cancel every task still pending, and run the loop until they have handled the cancellation;
+2. finalize async generators that were not exhausted (~loop.shutdown_asyncgens()~);
+3. wait for the default executor's threads (~loop.shutdown_default_executor()~, 3.9+);
+4. close the loop. A stopped loop can run again; a closed one cannot.
+
+Consequences, verified on 3.14.10 and 3.12.16:
+- A job started with ~run_in_executor~ returns a Future, not a Task: it is not in ~asyncio.all_tasks()~ and cannot be cancelled once running. ~asyncio.run~ still waits for it in step 3; a 1-second ~time.sleep~ in the executor delayed the return of ~asyncio.run~ by 1 second after ~main~ had finished.
+- Cancellation happens once. A task created during step 1 (for example inside an ~except CancelledError~ handler) is never awaited: the loop closes under it with =Task was destroyed but it is pending!=, and its ~finally~ runs later at garbage collection, outside any loop. Do cleanup inline in the handler, or await the new task there.
+
+** Signals
+- *SIGINT* (=Ctrl-C=): ~asyncio.run~ installs a handler that cancels the main task, which raises ~asyncio.CancelledError~ inside it; the stack unwinds, so ~try/finally~ blocks can clean up, and then ~asyncio.run~ raises ~KeyboardInterrupt~.
+- *SIGTERM* (the default of ~kill~, and what Docker and systemd send to stop a service): *not handled*. The process dies at once with exit status 143 and no ~finally~ runs. Route it into the same cancellation path:
+
+#+begin_src python
+import asyncio
+import signal
+
+async def main():
+    loop = asyncio.get_running_loop()
+    loop.add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
+    try:
+        await asyncio.Event().wait()   # the service runs until cancelled
+    finally:
+        print("cleanup")               # now runs on SIGTERM too
+
+asyncio.run(main())
+#+end_src
+
+After the cleanup, ~asyncio.run~ raises ~CancelledError~ (exit status 1); catch it around ~asyncio.run~ if the exit status matters. ~add_signal_handler~ is Unix-only; the handler runs as a normal callback in the loop, so it may touch tasks (unlike a ~signal.signal~ handler, see [[id:2880b4cf-968a-4be4-9bbd-47ab96354c54][Linux Signals]]). A service that cancels on the first signal usually ignores further ones until it has exited, so a second =Ctrl-C= does not interrupt the cleanup.
 
 * Run Coroutines Concurrently
 #+begin_src python :results output :session
@@ -78,6 +111,7 @@ asyncio.run(main())
 - Represents an *eventual* result of an asynchronous operation.
 - When a Future object is awaited it means that the coroutine will wait until the Future is resolved in some other place.
 - Future objects needed to allow *callback-based* code to be used with ~async/await~.
+- A Task is a Future that drives a coroutine. Application code creates Tasks; Futures appear when wrapping callbacks or other threads (~run_in_executor~ returns one).
 
 * Functions
 - ~asyncio.sleep~: Setting the delay to 0 provides an optimized path to allow other tasks to run.
@@ -88,6 +122,23 @@ A blocking call (~time.sleep~, ~requests.get~, a slow file read, CPU-heavy work)
 - ~await loop.run_in_executor(executor, fn, *args)~, with ~loop = asyncio.get_running_loop()~, when a specific executor is needed, e.g. a ~ProcessPoolExecutor~ for CPU-bound work.
 Threads and processes themselves: [[id:c16cf496-7d28-4fb6-9d54-4ad835bc3dfb][Python Threads, Processes and the GIL]].
 
+* Threads and the Event Loop
+The loop and almost all asyncio objects (~Queue~, ~Event~, Futures) are *not thread-safe*: only the loop's own thread may touch them.
+
+| Direction | Use | Returns |
+|---|---|---|
+| Coroutine → blocking code in a thread | ~asyncio.to_thread~, ~loop.run_in_executor~ | an awaitable |
+| Thread → run a plain callback on the loop | ~loop.call_soon_threadsafe(cb, *args)~, e.g. ~(queue.put_nowait, item)~ | a Handle |
+| Thread → run a coroutine on the loop and wait for it | ~asyncio.run_coroutine_threadsafe(coro, loop)~ | a ~concurrent.futures.Future~; block on ~.result(timeout)~ in the thread |
+
+Calling ~loop.call_soon~ or ~queue.put_nowait~ directly from another thread may silently fail to wake the loop; only debug mode (~asyncio.run(main(), debug=True)~) detects it, raising =RuntimeError: Non-thread-safe operation invoked on an event loop other than the current one=. Pass the loop to the thread (get it with ~asyncio.get_running_loop()~ inside a coroutine), since the thread has no running loop of its own.
+
+* Streams and Protocol Design
+The streams API (~asyncio.open_connection~, ~asyncio.start_server~, ~StreamReader~ / ~StreamWriter~) is the high-level way to use sockets; protocols and transports are the callback layer underneath.
+- TCP is a byte stream, so a message protocol needs framing, the simplest being a length prefix (~readexactly(4)~, then ~readexactly(n)~).
+- ~writer.write()~ never blocks: it appends to the transport's buffer. ~await writer.drain()~ is the back-pressure point; it waits while the buffer is above its high-water mark (64 KiB by default). Writing 200 MB to a peer that never read, without ~drain~, left 197 MB buffered in the process's memory; ~drain()~ then blocked as it should.
+- A connection usually runs separate reader and writer coroutines, with an ~asyncio.Queue~ between producers and the writer. The queue decouples them and buffers; giving it a ~maxsize~ propagates back-pressure to the producers. Long-running coroutines that need input are fed through queues in general.
+
 * Version Drift
 Verified on CPython 3.14.10 (2026-12-12) unless marked.
 
@@ -97,6 +148,19 @@ Verified on CPython 3.14.10 (2026-12-12) unless marked.
 | ~asyncio.ensure_future(coro)~, ~loop.create_task(coro)~ to start a coroutine | ~asyncio.create_task(coro)~, or ~TaskGroup.create_task~ inside a task group |
 | ~asyncio.wait([coro1, coro2])~ | Pass tasks; bare coroutines raise =TypeError: Passing coroutines is forbidden= (since 3.11) |
 | ~asyncio.gather~ for a group of tasks that should fail together | ~asyncio.TaskGroup~ (3.11+): cancels the rest when one fails |
+| Own loop and executor, or add the executor future to the gathered tasks, so shutdown waits for executor jobs | ~asyncio.run~ waits for the default executor itself (3.9+) |
+| ~asyncio.get_event_loop()~ inside a coroutine | ~asyncio.get_running_loop()~ |
 
 * Pitfalls
+- Creating a task inside an ~except CancelledError~ handler without awaiting it: during shutdown it is destroyed while pending (see [[*~asyncio.run()~ and Shutdown][Shutdown]]).
+- Treating ~writer.write()~ as sending: without ~await writer.drain()~ a slow peer makes the buffer grow without limit.
+- Handling only =Ctrl-C=: a container or systemd stop sends SIGTERM, which kills the process without cleanup unless a handler is added.
 - Keep a reference to tasks from ~create_task~ (or use a ~TaskGroup~): the event loop holds only weak references, so a task nobody references can be garbage collected before it finishes (documented in the ~asyncio.create_task~ docs).
+
+* Capability Map
+- ~python -m asyncio ps PID~ / ~pstree PID~ (3.14+): list the pending tasks of a running process and who awaits whom; for a stuck service.
+- *aiohttp*: HTTP client and server; *asyncpg*: PostgreSQL driver with a connection pool (~create_pool~), and ~LISTEN~ / ~NOTIFY~ for pushing cache-invalidation events from the database to every app instance.
+- *pyzmq* ~zmq.asyncio~: awaitable ZeroMQ sockets, one coroutine per socket in a single thread; patterns in [[id:5521b2f9-f8ea-44d3-887a-1e9190e366f7][ZeroMQ Messaging Patterns]].
+- *janus*: a queue with both a blocking side (~sync_q~) for threads and an awaitable side (~async_q~) for coroutines.
+- *Twisted*: older event-driven framework with many protocol implementations; ~asyncioreactor~ runs it on an asyncio loop.
+- *pytest-asyncio* for tests: [[id:033e4cf9-68b6-4d8c-98c4-eac2c3a7c507][Python Testing]].

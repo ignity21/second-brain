@@ -1069,3 +1069,318 @@ Python Abstract Class
 
 *** Source
 Python Method Resolution Order (MRO)
+
+** asyncio.run shutdown sequence
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+After ~main()~ returns, what does ~asyncio.run(main())~ do before returning, in order?
+
+*** Back
+1. Cancel every task still pending and run the loop until they finish handling the cancellation.
+2. Finalize unexhausted async generators (~shutdown_asyncgens~).
+3. Wait for the default executor's threads (3.9+), so a running ~run_in_executor~ job delays the return.
+4. Close the loop.
+
+*** Source
+asyncio
+
+** asyncio: creating a task in a CancelledError handler
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+During ~asyncio.run~ shutdown, a cancelled task's ~except asyncio.CancelledError:~ handler calls ~asyncio.create_task(cleanup())~ and re-raises. What happens to ~cleanup()~, and what should the handler do instead?
+
+*** Back
+It is never awaited: cancellation happens once, the loop closes under it, and asyncio logs =Task was destroyed but it is pending!=; its ~finally~ runs only later at garbage collection. Do the cleanup inline in the handler (~await cleanup()~), or await the new task there.
+
+*** Source
+asyncio
+
+** asyncio and SIGTERM
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A service runs under ~asyncio.run(main())~ with cleanup in ~finally~. =Ctrl-C= cleans up properly, but ~docker stop~ / systemd stop does not. Why, and what is the fix?
+
+*** Back
+~asyncio.run~ handles only SIGINT (cancels the main task). SIGTERM keeps its default action: the process dies at once (exit 143) and no ~finally~ runs. Fix inside ~main~:
+~asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)~
+
+*** Source
+asyncio
+
+** asyncio: talking to the loop from another thread
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A worker thread must (a) put an item into an ~asyncio.Queue~ and (b) run a coroutine on the event loop and wait for its result. What calls does it use?
+
+*** Back
+(a) ~loop.call_soon_threadsafe(queue.put_nowait, item)~
+(b) ~fut = asyncio.run_coroutine_threadsafe(coro, loop)~, then block on ~fut.result(timeout)~ (a ~concurrent.futures.Future~).
+asyncio objects are not thread-safe; calling ~queue.put_nowait~ or ~loop.call_soon~ directly from the thread may never wake the loop (only debug mode detects it). The thread needs the ~loop~ object passed in.
+
+*** Source
+asyncio
+
+** asyncio streams: write and drain
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An asyncio server calls ~writer.write(data)~ in a loop without ~await writer.drain()~. What goes wrong when the peer reads slowly?
+
+*** Back
+~write()~ never blocks; it appends to the transport buffer, so memory grows without limit (200 MB written to a non-reading peer stayed buffered). ~await writer.drain()~ is the back-pressure point: it waits while the buffer is above the high-water mark (64 KiB by default).
+
+*** Source
+asyncio
+
+** asyncio: executor jobs are Futures, not Tasks
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A job started with ~loop.run_in_executor(None, fn)~: does it appear in ~asyncio.all_tasks()~, and can cancelling it stop ~fn~ once it is running?
+
+*** Back
+No and no. It returns a Future, not a Task, so ~all_tasks()~ does not list it, and a function already running in a thread cannot be interrupted. ~asyncio.run~ still waits for the default executor at shutdown (3.9+).
+
+*** Source
+asyncio
+
+** pytest: fixture with setup and teardown
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write a pytest fixture ~db~ that is created once per test module, gives tests a connection object, and closes it afterwards. Where do you put it so every test in a directory can use it?
+
+*** Back
+#+begin_src python
+@pytest.fixture(scope="module")
+def db():
+    conn = connect()
+    yield conn
+    conn.close()
+#+end_src
+Put it in =conftest.py= in that directory; tests just name ~db~ as a parameter (no import).
+
+*** Source
+Python Testing
+
+** pytest: fixture errors versus test failures
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a yield fixture, (a) the test using it fails an assertion; (b) the fixture raises before ~yield~. Does the teardown run, and how is each reported?
+
+*** Back
+(a) Teardown runs; the test is =FAILED=.
+(b) No teardown (nothing was set up); the test is reported as =ERROR=, meaning a problem in setup, not in the code under test.
+
+*** Source
+Python Testing
+
+** pytest: fixture scope rule
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A ~scope="module"~ fixture takes a function-scoped fixture as a parameter. What happens, and what is the rule?
+
+*** Back
+=ScopeMismatch= error at setup. A fixture may only depend on fixtures with the same or a wider scope (session ⊃ package ⊃ module ⊃ class ⊃ function).
+
+*** Source
+Python Testing
+
+** pytest: parametrize versus fixture params
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When do you use ~@pytest.mark.parametrize~ and when ~@pytest.fixture(params=...)~? A test uses a fixture with 2 params and has a parametrize list of 3 values: how many times does it run?
+
+*** Back
+~parametrize~: a table of inputs and expected outputs for one test. Fixture ~params~: run every test that uses the fixture against each variant of a resource (backends, configurations), read via ~request.param~. They multiply: 2 × 3 = 6 runs.
+
+*** Source
+Python Testing
+
+** pytest: monkeypatch versus mocker
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In pytest, when do you reach for ~monkeypatch~ and when for ~mocker~ (pytest-mock)?
+
+*** Back
+~monkeypatch~ to replace a value: an attribute, dict item, environment variable (~setenv~), ~sys.path~ or the working directory. ~mocker.patch~ when the test must check how the replacement was called (~assert_called_once_with~), since it installs a ~MagicMock~. Both are undone after the test.
+
+*** Source
+Python Testing
+
+** pytest-asyncio strict mode
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With pytest-asyncio in its default (strict) mode, what does an async test need, and what does an async fixture need? What does auto mode change?
+
+*** Back
+Test: ~@pytest.mark.asyncio~ (without it: =async def functions are not natively supported=). Fixture: ~@pytest_asyncio.fixture~ (a plain ~@pytest.fixture~ on ~async def~ errors). Auto mode (~asyncio_mode = "auto"~) collects async tests and fixtures without them; strict mode exists for projects that also use trio.
+
+*** Source
+Python Testing
+
+** pytest-asyncio: module-scoped async fixture and loops
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A ~@pytest_asyncio.fixture(scope="module")~ creates a connection pool, but the pool's event loop is not the loop the tests run on, so loop-bound objects break. Why, and how do you fix it?
+
+*** Back
+Each test gets its own function-scoped event loop by default, while the fixture ran on a module-scoped loop. Give both the same loop scope:
+~@pytest_asyncio.fixture(scope="module", loop_scope="module")~ and ~@pytest.mark.asyncio(loop_scope="module")~ on the tests.
+
+*** Source
+Python Testing
+
+** pytest-asyncio: event_loop fixture removed
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Old code overrides the ~event_loop~ fixture to share one loop across a module. What happens on pytest-asyncio 1.x, and what replaces it?
+
+*** Back
+=fixture 'event_loop' not found=: it was removed in 1.0. Use ~loop_scope=~ on ~@pytest.mark.asyncio~ and ~@pytest_asyncio.fixture~ (default via ~asyncio_default_fixture_loop_scope~), or the ~event_loop_policy~ fixture for a custom loop type.
+
+*** Source
+Python Testing
+
+** Why pure Python loops are slow
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Give the reasons a pure-Python numeric loop is slow, and the two things every acceleration route does about them.
+
+*** Back
+Boxed values (every number is a heap object, a list holds scattered pointers, so no contiguous data for caches or SIMD), per-instruction type dispatch in the interpreter, and the GIL for threads. Routes do less work per element (move the loop into compiled code) and move less data (contiguous typed arrays, no temporaries).
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** Python loop over a NumPy array
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Summing squares with a ~for~ loop: which is faster, looping over a ~list~ or over a NumPy array of the same 1,000,000 ints? Why?
+
+*** Back
+The list (46 ms vs 70 ms measured). Each element access on a NumPy array creates a boxed NumPy scalar. NumPy is fast only when the whole operation is vectorized (~np.dot(v, v)~: 0.6 ms).
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** Cython speed comes from types
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You compile an unchanged Python function with Cython and it gets only ~20% faster. What is missing, and how do you find the slow lines?
+
+*** Back
+Type declarations: ~cdef long s, i~ on the loop variables made the same loop 130× faster than untyped. ~cython -a file.pyx~ writes an HTML report; yellow lines still call into the Python C API.
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** Typed code overflows silently
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A sum-of-squares loop is moved from Python to typed Cython (or Numba, or NumPy ~int64~ arrays). For large inputs the result is suddenly wrong, with no error. Why?
+
+*** Back
+Python ints never overflow; typed code uses fixed-width C integers that wrap around silently (up to 4,000,000 gave 2886581259624448384 instead of 21333325333334000000). Check value ranges, use wider types or floats, or keep Python ints.
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** Choosing an acceleration route
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+After profiling, which route fits each hot spot?
+(a) a loop over NumPy arrays with a recurrence (each step depends on the previous one)
+(b) a pure-Python program heavy on objects and dicts, with few C extensions
+(c) calling an existing C shared library without a build step
+
+*** Back
+(a) Numba ~@njit~: it cannot be vectorized, and Numba compiles NumPy loops.
+(b) PyPy: its JIT speeds up pure Python, but C extensions are slow on it and it lags CPython versions.
+(c) ctypes or cffi. Each call costs hundreds of ns (266 ns vs 23 ns for builtin ~abs~), so each call must do a lot of work.
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** numexpr and NumPy temporaries
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why can ~numexpr.evaluate("a + b * 5 + 4")~ beat plain NumPy, and when is it a bad choice?
+
+*** Back
+NumPy evaluates one operation at a time and allocates a full temporary array for each (two here); numexpr does one cache-friendly pass on several threads (10 ms vs 45 ms at 10 million elements). On small arrays its overhead dominates (0.19 ms vs 0.009 ms at 10,000). ~out=~ arguments in NumPy also remove temporaries.
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** Numba: first call and nopython default
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+(a) Why does the first call of a Numba-jitted function look slow in a benchmark? (b) Old code writes ~@jit(nopython=True)~ to avoid object-mode fallback. Is that still needed?
+
+*** Back
+(a) The first call compiles the function for its argument types (636 ms here); time later calls, or use ~cache=True~ to store the compiled code on disk.
+(b) No. Since Numba 0.59, ~@jit~ is nopython by default and unsupported code raises ~TypingError~; ~@jit~ and ~@njit~ behave the same.
+
+*** Source
+Speeding Up Python: Vectorization, JIT and Compiled Extensions

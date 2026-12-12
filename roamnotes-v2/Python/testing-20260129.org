@@ -1,7 +1,70 @@
 :PROPERTIES:
 :ID:       033e4cf9-68b6-4d8c-98c4-eac2c3a7c507
+:VERIFIED_WITH: pytest 9.2.0, pytest-asyncio 1.5.0, pytest-mock 3.17.0, CPython 3.14.10 (2026-12-12)
 :END:
 #+title: Python Testing
+
+* TOC :TOC_1:
+- [[#fixture-model][Fixture Model]]
+- [[#parametrization][Parametrization]]
+- [[#isolation-monkeypatch-mocker-tmp_path][Isolation: monkeypatch, mocker, tmp_path]]
+- [[#mocking][Mocking]]
+- [[#async-tests][Async Tests]]
+- [[#version-drift][Version Drift]]
+- [[#pitfalls][Pitfalls]]
+- [[#capability-map][Capability Map]]
+
+* Fixture Model
+A test asks for a fixture by naming it as a parameter; pytest builds the fixture (and the fixtures it asks for) before the test, caches it for its *scope*, and tears it down when the scope ends.
+
+#+begin_src python
+import pytest
+
+@pytest.fixture(scope="module")      # function (default), class, module, package, session
+def db():
+    conn = {"rows": []}              # setup
+    yield conn                       # the value the test receives
+    conn.clear()                     # teardown, runs even if the test failed
+
+def test_insert(db):
+    db["rows"].append(1)
+    assert db["rows"] == [1]
+#+end_src
+
+- *Where fixtures live*: in the test module, or in a =conftest.py=, which pytest loads automatically and whose fixtures are visible to every test in that directory and below. No import is needed (and importing =conftest.py= is wrong).
+- *Teardown rules*: code after ~yield~ runs when the test passes or fails. If the setup part raises before ~yield~, there is nothing to tear down and the test is reported as =ERROR= (fixture problem), not =FAILED= (assertion problem).
+- *Scope rule*: a fixture may only depend on fixtures with the same or a wider scope. A module-scoped fixture that asks for a function-scoped one fails with =ScopeMismatch=.
+- *Sharing state*: a module- or session-scoped fixture is one object shared by many tests, so a test that mutates it leaks into the next ones; keep wide-scoped fixtures read-only or reset them.
+- ~autouse=True~ applies a fixture to every test in its visibility range without naming it; ~@pytest.mark.usefixtures("name")~ applies it to a test or class when the value is not needed (e.g. a class-scoped setup).
+- ~pytest --setup-show~ prints when each fixture is set up and torn down; ~pytest --fixtures~ lists the available ones.
+
+* Parametrization
+#+begin_src python
+@pytest.mark.parametrize("a, b, expected", [(1, 2, 3), (2, 2, 4)])
+def test_add(a, b, expected):
+    assert a + b == expected
+
+@pytest.fixture(params=["sqlite", "postgres"], ids=["lite", "pg"])
+def backend(request):
+    return request.param             # each param gives a separate test run
+#+end_src
+
+| | ~@pytest.mark.parametrize~ | ~@pytest.fixture(params=...)~ |
+|---|---|---|
+| Varies | Inputs of one test | A resource for every test that uses the fixture |
+| Typical use | Table of input → expected output | Run the same suite against several backends or configurations |
+
+The two multiply: a test with two fixture params and two parametrize values runs four times. ~ids~ names the cases in the report and for ~-k~ selection.
+
+* Isolation: monkeypatch, mocker, tmp_path
+| Fixture | Use for | Undone automatically |
+|---|---|---|
+| ~monkeypatch~ | Replace an attribute (~setattr~), a dict item (~setitem~), an environment variable (~setenv~ / ~delenv~), ~sys.path~, the working directory (~chdir~) | Yes, after the test |
+| ~mocker~ (pytest-mock) | Same patching as ~unittest.mock.patch~ but returns a ~MagicMock~ you can assert on (~assert_called_once_with~) | Yes, after the test |
+| ~tmp_path~ / ~tmp_path_factory~ | A fresh ~pathlib.Path~ directory per test / per session | Kept for the last three runs, then removed |
+| ~capsys~ | Read what the code printed: ~out, err = capsys.readouterr()~ | — |
+
+Choose ~monkeypatch~ to replace a value or environment, ~mocker~ when the test must check how something was called.
 
 * Mocking
 ** Mock ~async with~
@@ -40,10 +103,53 @@ async def test_async_iterator(mocker):
   - In ~app.py~
   - ~import utils; utils.get~: mock ~mocker.patch('utils.get')~
   - ~from utils import get~: mock ~mocker.patch('app.get')~
+- An object that is hard to mock often shows coupling that is too tight in the design; passing the dependency in as a parameter removes the need to patch.
 
-* Asyncio
-** ~@pytest.mark.asyncio~
-1. *Bootstraps the loop*: It creates an asyncio event loop.
-2. *Schedules it on that loop*
-3. *Awaits completion*
-4. *Handles Setup/Teardown*
+* Async Tests
+pytest itself does not run coroutines: an ~async def~ test without a plugin fails with =async def functions are not natively supported=. With pytest-asyncio:
+
+| | Strict mode (default) | Auto mode (~asyncio_mode = "auto"~ in config) |
+|---|---|---|
+| Async test | Needs ~@pytest.mark.asyncio~ | Collected automatically |
+| Async fixture | Needs ~@pytest_asyncio.fixture~; a plain ~@pytest.fixture~ on ~async def~ errors | ~@pytest.fixture~ works |
+| When | Several async frameworks (asyncio and trio) in one project | Only asyncio |
+
+~@pytest.mark.asyncio~ creates an event loop, runs the test coroutine on it to completion, and handles async fixture setup and teardown on that loop.
+
+*Loop scope*: by default every test gets its own loop. An async fixture with a wider scope runs on a loop of its own scope, so a module-scoped connection pool is bound to a different loop than the tests that use it. Verified: the fixture's loop was not the test's running loop; with ~asyncio_default_fixture_loop_scope = "function"~ set, the same fixture fails with =ScopeMismatch= instead. Give the fixture and its tests the same loop scope:
+
+#+begin_src python
+import asyncio
+import pytest
+import pytest_asyncio
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def pool():
+    return asyncio.get_running_loop()      # stands in for a loop-bound resource
+
+@pytest.mark.asyncio(loop_scope="module")
+async def test_uses_pool(pool):
+    assert pool is asyncio.get_running_loop()
+#+end_src
+
+Set ~asyncio_default_fixture_loop_scope~ in the config; pytest-asyncio warns while it is unset.
+
+* Version Drift
+| Old (AI or old books may write) | Current |
+|---|---|
+| ~tmpdir~, ~tmpdir_factory~ (~py.path.local~ objects) | ~tmp_path~, ~tmp_path_factory~ (~pathlib.Path~); the old ones remain only for compatibility |
+| ~asynctest.TestCase~, ~asynctest.Mock~, ~asynctest.patch~ | ~unittest.IsolatedAsyncioTestCase~, ~unittest.mock.AsyncMock~ (3.8+) and ~mocker.AsyncMock~; asynctest is unmaintained |
+| Override the ~event_loop~ fixture to change the loop or its scope | Removed in pytest-asyncio 1.0 (=fixture 'event_loop' not found=); use ~loop_scope~, or the ~event_loop_policy~ fixture for a custom loop type |
+| ~@pytest.yield_fixture~ | ~@pytest.fixture~ with ~yield~; ~yield_fixture~ warns =PytestRemovedIn10Warning= |
+
+* Pitfalls
+- Patching where the object is defined instead of where it is looked up (see [[*Tricks][Tricks]]).
+- Mutating a module- or session-scoped fixture: tests pass alone and fail in a full run, or depend on order.
+- An async test silently not awaited in strict mode: without the marker it is reported as a failure, but a sync helper that calls a coroutine function without ~await~ just creates a coroutine object and the assertion never runs (Python warns =coroutine ... was never awaited=).
+
+* Capability Map
+- Selecting: ~-k "expr"~ by name, ~-m mark~ by marker (register custom markers in config), ~--lf~ / ~--ff~ rerun last failures (first), ~-x~ stop at first failure.
+- Debugging: ~--pdb~ drop into the debugger on failure, ~-l~ show locals in tracebacks, ~-s~ disable output capture, ~--tb=short~, ~--durations=N~ slowest tests.
+- ~@pytest.mark.skipif(cond, reason=...)~, ~@pytest.mark.xfail~; ~pytest.raises~, ~pytest.approx~.
+- Custom command-line options: ~pytest_addoption(parser)~ in the top-level =conftest.py=, read with the ~pytestconfig~ fixture.
+- Plugins: pytest-mock (~mocker~), pytest-asyncio, pytest-cov (~--cov~), pytest-xdist (~-n auto~ parallel workers).
