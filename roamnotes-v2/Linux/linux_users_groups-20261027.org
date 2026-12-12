@@ -29,3 +29,9 @@
 - 盐（salt）让相同密码得到不同哈希，预先算好的彩虹表失效。
 - 哈希字段以 =!= 开头表示账户被锁（ ~passwd -l~ ），为 =*= 表示不能用密码登录（系统账户）。
 - 程序要验证用户密码时调用 PAM，而不是自己读 shadow 再调用 ~crypt()~ ：后者需要 root 权限，还绕过了 PAM 的锁定、二次验证等策略。
+
+* Account and sudo Pitfalls
+- *~useradd~ without ~-m~ creates no home directory* on distributions whose =/etc/login.defs= does not set ~CREATE_HOME yes~ (this Arch machine sets only ~USERGROUPS_ENAB yes~; Fedora and RHEL set ~CREATE_HOME~). Write ~useradd -m -s /bin/zsh <name>~. Debian's ~adduser~ is an interactive wrapper that creates the home, copies =/etc/skel= and asks for a password; it is not available everywhere.
+- *~usermod -G~ without ~-a~ replaces* the supplementary group list instead of appending to it; the user silently leaves every other group (including =wheel=). Always ~usermod -aG <group> <user>~.
+- *~sudo cmd > /root/file~ fails with "Permission denied"* → the redirection is done by your own unprivileged shell before ~sudo~ runs → ~cmd | sudo tee /root/file >/dev/null~ (~tee -a~ to append), or ~sudo sh -c 'cmd > /root/file'~.
+- *Commands or variables missing under sudo* → sudo resets the environment by default (~env_reset~) and many distributions also set ~secure_path~, so a ~PATH~ entry or proxy variable from your shell is not passed on. Use the full path, ~sudo VAR=value cmd~, or whitelist the variable with ~Defaults env_keep += "..."~ in a file under =/etc/sudoers.d/= edited via ~visudo~ (a syntax error in sudoers can lock out sudo entirely).

@@ -1731,3 +1731,135 @@ Which processes receive ~SIGINT~ when you press Ctrl-C on ~a | b~, and how do yo
 The terminal sends it to the whole foreground process group, so both ~a~ and ~b~ (background jobs are not hit). ~kill -TERM -<pgid>~ with a negative ID signals every process in a group.
 
 Source: Linux Signals
+
+** systemd Requires without After
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A systemd service has ~Requires=db.service~ but no ~After=~. When both are started, in what order do they run, and what happens if ~db.service~ fails to start?
+
+*** Back
+They start in parallel: requirement and ordering are separate axes. Without ~After=db.service~ the service even runs when ~db.service~ fails; only with ~After=~ is it refused. Pair dependencies with ordering, usually ~Wants=~ plus ~After=~.
+
+Source: systemd Units and Services
+
+** systemd service that needs the network at startup
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A systemd service must connect to a remote host as soon as it starts. Why is ~After=network.target~ not enough, and what should the unit say?
+
+*** Back
+~network.target~ only means the network management stack has started, not that an address or route exists. Use ~Wants=network-online.target~ and ~After=network-online.target~ (and let the program retry connections anyway).
+
+Source: systemd Units and Services
+
+** systemd Type=simple vs Type=exec
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A service with ~ExecStart=/wrong/path~ is started with ~systemctl start~. What does the command report under ~Type=simple~, and under ~Type=exec~? Why?
+
+*** Back
+~simple~: success, because the service counts as started right after ~fork()~, before ~exec~. ~exec~: failure, because it counts as started only after a successful ~execve()~. The type decides when units ordered after it are released.
+
+Source: systemd Units and Services
+
+** Overriding a packaged systemd unit
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you change one setting of a service whose unit file came from a package, so the change survives package upgrades?
+
+*** Back
+~systemctl edit foo.service~: it writes a drop-in under ~/etc/systemd/system/foo.service.d/~ and reloads. Do not edit ~/usr/lib/systemd/system/~ (overwritten on upgrade). ~systemctl cat~ shows the effective result.
+
+Source: systemd Units and Services
+
+** systemd disable vs mask
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+After ~systemctl disable foo~, can ~foo~ still start? What does ~mask~ do differently?
+
+*** Back
+Yes: ~disable~ only removes the boot-time ~[Install]~ symlinks, so it can still be started by hand or pulled in as a dependency. ~mask~ links the unit to ~/dev/null~, so it cannot be started at all until ~unmask~.
+
+Source: systemd Units and Services
+
+** Log rotation and open file descriptors
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+After logrotate renames ~app.log~, the program keeps writing to the rotated file and the disk is not freed. Why, and what are the two fixes?
+
+*** Back
+The program still holds the old file descriptor, which follows the renamed (or deleted) inode. Either make it reopen its log in ~postrotate~ (e.g. send ~SIGHUP~, depending on the program), or use ~copytruncate~, which copies and truncates in place but can lose lines written in between.
+
+Source: Linux System Logging with journald and syslog
+
+** Missing journal lines
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Name two reasons the systemd journal may not contain log lines you expect, and how to check each.
+
+*** Back
+1. Storage is volatile (in ~/run~), so logs vanish at reboot: ~journalctl --list-boots~ shows only one boot; create ~/var/log/journal~ or set ~Storage=persistent~.
+2. Rate limiting dropped a burst (default 10,000 messages per 30 s per service): look for a "Suppressed N messages" line; raise ~RateLimitBurst=~ or the unit's ~LogRateLimitBurst=~.
+(Size-based deletion of old files via ~SystemMaxUse=~ is a third.)
+
+Source: Linux System Logging with journald and syslog
+
+** Variables lost after cmd | while read
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Bash, ~n=0; cmd | while read -r l; do n=$((n+1)); done; echo $n~ prints 0. Why, and how do you fix it?
+
+*** Back
+Each pipeline element runs in a subshell, so the loop increments a copy of ~n~. Feed the loop without a pipe: ~while IFS= read -r l; do ...; done < <(cmd)~, or ~shopt -s lastpipe~ in a script. (Zsh runs the last element in the current shell, so it prints the count.)
+
+Source: Shell Scripting Pitfalls in Bash and Zsh
+
+** String comparison inside [ ]
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~[ "$a" > "$b" ]~ do in Bash, and how should strings and numbers be compared instead?
+
+*** Back
+~>~ is a redirection: it creates a file named by ~$b~ and the test is true for any non-empty ~$a~. Compare strings with ~[[ $a > $b ]]~, numbers with ~-gt~ or ~(( a > b ))~.
+
+Source: Shell Scripting Pitfalls in Bash and Zsh
+
+** sudo with output redirection
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does ~sudo echo x > /etc/foo.conf~ fail with "Permission denied", and how do you write the file?
+
+*** Back
+Your unprivileged shell performs the redirection before ~sudo~ runs. Use ~echo x | sudo tee /etc/foo.conf >/dev/null~ (~tee -a~ to append) or ~sudo sh -c 'echo x > /etc/foo.conf'~.
+
+Source: Linux Users, Groups and Credentials

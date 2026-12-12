@@ -40,3 +40,14 @@ shell 先展开、再执行：变量和命令替换 → 分词（按 ~IFS~ 拆�
 - *管道的退出码* 默认是最后一条命令的， ~false | true~ 返回 0；加 ~set -o pipefail~ 后，任一命令失败即返回非零。
 - ~set -e~ 并不可靠：失败的命令出现在 ~if~ 条件、 ~&&~ / ~||~ 的左侧，或在被这样调用的函数内部时，不会退出。本机核对： ~set -e~ 下 ~if f; then ...~ 中函数 =f= 里的 ~false~ 之后的语句照样执行。关键步骤显式检查返回值。
 - ~--~ 表示选项结束，其后的参数即使以 ~-~ 开头也当作普通参数： ~rm -- -file~ ； ~uv run -- python --version~ 把 ~--version~ 交给 python。单独的 ~-~ 作为文件名时，多数工具表示 stdin 或 stdout。
+
+* Reading Lines and Comparing Values
+Verified on bash 5.3.20 (2026-12-12).
+
+- *Plain ~read~ mangles lines* → it strips leading and trailing whitespace (via ~IFS~) and treats backslashes as escapes: the input line =x\ty= with two leading spaces came back as =xty= → use ~while IFS= read -r line~. A last line without a trailing newline is skipped unless the loop is ~while IFS= read -r line || [ -n "$line" ]~.
+- *Variables set inside ~cmd | while read~ are lost* → each part of a pipeline runs in a subshell, so a counter incremented in the loop is 0 afterwards (measured) → feed the loop with redirection or process substitution, ~while ...; done < <(cmd)~, or set ~shopt -s lastpipe~ in a script (non-interactive only). Zsh runs the last pipeline element in the current shell, so the same loop works there.
+- *File names from ~find~* can contain spaces and even newlines; ~find ... | while read~ splits them wrongly → ~find ... -print0 | xargs -0 cmd~, or ~find ... -exec cmd {} +~.
+- *~<~ and ~>~ inside ~[ ]~ are redirections* → ~[ "a" > "b" ]~ creates a file named =b= and returns true; ~[ "b" < "a" ]~ fails trying to read file =a= → compare strings with ~[[ $a < $b ]]~, numbers with ~-lt~ / ~-gt~ or ~(( a < b ))~. Inside ~[[ ]]~, ~<~ is a string comparison: ~[[ 10 < 9 ]]~ is true.
+- *Brace expansion is not a glob* → ~{1..3}~ generates words whether or not files exist (=nofile_{1..3}.txt= gives three names); ~*~ only matches existing files and, in Bash, stays literal when nothing matches.
+- *~which~ answers a different question* → it is an external program that only searches ~PATH~: ~which echo~ printed =/usr/bin/echo= although Bash runs its builtin. Use ~type -a name~ to see what the shell will run (builtin, function, alias, file), and ~command -v name~ in scripts to test whether a command exists. In zsh, ~which~ is a builtin and does report builtins.
+- ~$[ expr ]~ is obsolete arithmetic syntax (still accepted, undocumented); ~let~ and ~expr~ are old forms too. Write ~$(( expr ))~.

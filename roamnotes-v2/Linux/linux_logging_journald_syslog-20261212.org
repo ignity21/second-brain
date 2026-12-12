@@ -1,0 +1,67 @@
+:PROPERTIES:
+:ID:       dbe1450d-2d16-4087-a988-34dbceb94892
+:ROAM_ALIASES: "Linux 系统日志"
+:VERIFIED_WITH: systemd 262, logrotate 3.22.0 (2026-12-12)
+:END:
+#+title: Linux System Logging with journald and syslog
+#+filetags: :Linux:
+
+* Positioning
+Where system and service logs go, how long they survive, and why a log line can be missing. Reading them is mostly ~journalctl~ with a filter; the flags are a lookup. Shipping logs off the machine (ELK, Loki, a hosted service) starts to pay off once there are more machines than you can ssh into one by one.
+
+* Mental Model
+#+begin_src plantuml :file images/linux_logging_pipeline.png
+@startuml
+left to right direction
+rectangle "Programs using syslog()\nor logger" as SL
+rectangle "Service stdout / stderr\n(started by systemd)" as OUT
+rectangle "Kernel (printk)" as K
+rectangle "Native journal API\n(sd_journal_send)" as API
+rectangle "systemd-journald" as J
+database "/var/log/journal\n(persistent)\nor /run/log/journal\n(volatile)" as JF
+rectangle "rsyslog / syslog-ng\n(optional)" as R
+database "Text files in /var/log\nor a remote host" as F
+SL --> J : /dev/log
+OUT --> J : stream socket
+K --> J : /dev/kmsg
+API --> J
+J --> JF
+J ..> R : forwarding or\nreading the journal
+R --> F
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/linux_logging_pipeline.png]]
+
+- On systemd distributions *journald is the collector*: =/dev/log= is a symlink to journald's socket (=/run/systemd/journal/dev-log= on this machine), anything a service prints to stdout or stderr is captured, and kernel messages are read from =/dev/kmsg=. A program does not need to know about logging at all: print to stderr and let systemd collect it.
+- The journal is binary and indexed, so every entry carries structured fields (~_SYSTEMD_UNIT~, ~_PID~, ~PRIORITY~, ~_TRANSPORT~, boot ID). Filtering by unit, boot, priority or time is an index lookup, not a ~grep~ over text.
+- A classic syslog daemon (rsyslog, syslog-ng) is now optional. It is kept when you need plain text files for old tooling or forwarding with its routing rules. This machine (Arch) has none, and Debian stopped installing rsyslog by default in Debian 12; RHEL still installs it and writes =/var/log/messages= from the journal.
+- Syslog classifies each message by *facility* (who: ~kern~, ~auth~, ~daemon~, ~cron~, ~local0~ – ~local7~ …) and *severity* 0–7 (~emerg~, ~alert~, ~crit~, ~err~, ~warning~, ~notice~, ~info~, ~debug~). The journal keeps them as ~SYSLOG_FACILITY~ and ~PRIORITY~; ~journalctl -p err~ means severity 3 *or more severe*. Verified: ~logger -p user.err~ and ~logger -p user.info~ both arrived with ~_TRANSPORT=syslog~, and ~-p err~ showed only the first.
+
+* Distinctions
+| | journald | rsyslog + text files |
+|---|---|---|
+| Format | Binary, indexed, structured fields | Plain text lines |
+| Query | ~journalctl -u <unit> -b -p err --since ...~ | ~grep~, ~less~, ~awk~ |
+| Retention | Size-based, built in (see Pitfalls) | logrotate, usually daily from a timer or cron |
+| Remote | ~systemd-journal-remote~ / ~upload~ | Mature forwarding (TCP, TLS, queues), the usual choice |
+| Who can read | root and the groups =systemd-journal=, =adm=, =wheel= | File permissions, typically group =adm= |
+
+* Pitfalls
+- *Logs gone after reboot* → the journal was volatile (in =/run=). Older systemd defaulted to ~Storage=auto~, which is persistent only if =/var/log/journal= exists; the systemd 262 man page on this machine lists ~persistent~ as the compiled-in default. Check with ~journalctl --list-boots~: a single boot means nothing older is kept. Create =/var/log/journal= or set ~Storage=persistent~ in a drop-in under =/etc/systemd/journald.conf.d/=.
+- *Old logs missing* → journald deletes the oldest files to stay within ~SystemMaxUse=~ (default 10 % of the file system, capped at 4 GiB) and ~SystemKeepFree=~ (15 %, also capped at 4 GiB). ~journalctl --disk-usage~ shows the current size (42.4 MB here); ~--vacuum-size=~ / ~--vacuum-time=~ trim it by hand.
+- *Burst of log lines missing* → rate limiting: by default a service may log 10,000 messages per 30 s (scaled up with free disk space); the rest are dropped and replaced by one "Suppressed N messages" line. A chatty service in a crash loop hits this first. Raise ~RateLimitBurst=~ / ~RateLimitIntervalSec=~ in journald.conf, or per service with ~LogRateLimitBurst=~ / ~LogRateLimitIntervalSec=~ in its unit.
+- *Rotated file keeps growing, or disk not freed* → logrotate renamed the file, but the program still holds the old file descriptor and writes into the renamed (or deleted) file; see the deleted-but-open-file case in [[id:72e5eb39-6c7e-41ea-9a28-86e0fb144c6f][Linux File System Structure]]. Either make the program reopen its log in ~postrotate~ (a signal such as ~SIGHUP~ or ~SIGUSR1~, depending on the program) or use ~copytruncate~, which copies then truncates in place and loses lines written in between. Programs that log to stdout under systemd avoid the problem entirely.
+- *Editing =/etc/systemd/journald.conf= directly* → works, but package upgrades may replace it; put overrides in =journald.conf.d/*.conf= and ~systemctl restart systemd-journald~.
+
+* Capability Map
+| Name | What it does | When to think of it |
+|---|---|---|
+| ~journalctl -u <unit> -b -f~ | One unit, this boot, follow | Debugging a service; ~-b -1~ for the previous boot after a crash |
+| ~journalctl -k~ | Kernel messages, like ~dmesg~ but kept across boots | OOM kills, I/O errors, driver messages |
+| ~journalctl -o json~ / ~-o verbose~ | All fields of each entry | Finding which field to filter on |
+| ~logger~ | Writes a syslog message from the shell | Logging from scripts and cron jobs; testing a logging setup |
+| ~systemd-cat~ | Runs a command with its output sent to the journal | Wrapping a script so its output gets a tag and priority |
+| ~last~ / ~lastlog2~ | Login history from binary databases (=/var/log/wtmp=; ~lastlog2~ replaces ~lastlog~, which is gone on this machine) | Who logged in and when |
+| =/var/log= on its own partition | Runaway logs cannot fill the root file system | Servers that log heavily |

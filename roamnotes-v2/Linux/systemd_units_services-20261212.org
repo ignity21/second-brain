@@ -1,0 +1,92 @@
+:PROPERTIES:
+:ID:       50a6e820-67ac-46ec-8913-45248605c4cc
+:ROAM_ALIASES: "systemd unit 与服务"
+:VERIFIED_WITH: systemd 262 (2026-12-12)
+:END:
+#+title: systemd Units and Services
+#+filetags: :Linux:
+
+* Positioning
+systemd is PID 1 on almost every current distribution (how it gets there: [[id:2fd5f48e-1354-47be-be34-c7f700b5028a][Linux Boot Process]]). Anything that should run in the background, start at boot, restart on failure or run on a schedule ([[id:61298d1f-75b7-445d-aab3-cd796dc1bee7][Scheduled Jobs]]) is written as a unit, not as an =rc.local= line or a ~nohup~ in a shell profile. Unit option details are a ~man systemd.service~ / ~man systemd.unit~ lookup; what needs to be in your head is the model below.
+
+* Mental Model
+- A *unit* is one managed object described by an INI-style file: =.service= (a process), =.timer=, =.socket=, =.mount=, =.target= (a named group of units used as a synchronization point; replaces SysV run levels: =multi-user.target= is runlevel 3, =graphical.target= is 5, =rescue.target= is single-user).
+- *Requirement and ordering are separate axes.* ~Wants=~ / ~Requires=~ say "when I start, start that too"; ~After=~ / ~Before=~ say "if both are starting, in which order". Neither implies the other; without an ordering clause the two start in parallel.
+- *Enabled and started are separate.* ~start~ runs the unit now. ~enable~ only reads the =[Install]= section and creates a symlink such as =multi-user.target.wants/foo.service=, so the unit gets pulled in at the next boot. ~enable --now~ does both.
+- *Files layer by directory.* =/usr/lib/systemd/system/= belongs to packages and is overwritten on upgrade; =/etc/systemd/system/= is the administrator's and wins over it; =/run/systemd/system/= holds runtime units that vanish on reboot. A drop-in =foo.service.d/*.conf= overrides individual settings of =foo.service= without copying the whole file. User units (~systemctl --user~) use =~/.config/systemd/user/= and run in the user's own systemd instance.
+- Editing a unit file on disk changes nothing until ~systemctl daemon-reload~; a running service also keeps its old settings until restarted.
+
+A minimal service:
+
+#+begin_src systemd
+[Unit]
+Description=Market data recorder
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/opt/md/bin/recorder --config /etc/md/recorder.toml
+Restart=on-failure
+User=md
+
+[Install]
+WantedBy=multi-user.target
+#+end_src
+
+* Distinctions
+** Which dependency
+| Option | Pulls the other unit in | If the other unit fails to start | If the other unit stops later |
+|---|---|---|---|
+| ~Wants=~ | Yes | This unit starts anyway | Unaffected |
+| ~Requires=~ | Yes | This unit is not started, *only if* combined with ~After=~ | Stopped or restarted too when the other is explicitly stopped or restarted; not when its process merely exits |
+| ~BindsTo=~ | Yes | As ~Requires=~ | Stopped whenever the other becomes inactive for any reason: its process exits, a device is unplugged |
+| ~Requisite=~ | No; the other unit must already be active | This unit fails immediately | |
+| ~PartOf=~ | No | | Stop and restart of the other unit propagate to this one |
+| ~Conflicts=~ | No | | Starting one stops the other |
+
+Default to ~Wants=~ plus ~After=~: a failing optional dependency should not take the service down.
+
+Measured on systemd 262 with two user units, A having ~Requires=B~ and B sleeping 2 s: without ~After=B~, A ran 2 s *before* B finished; with ~After=B~, A started right after B. When B exited non-zero, A still ran without ~After=~ and was refused ("A dependency job ... failed") with it.
+
+** Which =Type=
+The type decides when systemd considers the service "started", which is the moment units ordered ~After=~ it are released.
+
+| =Type= | Counted as started when | Use for |
+|---|---|---|
+| ~simple~ (default when ~ExecStart=~ is set) | Right after ~fork()~, before ~exec~ | Legacy default; a missing binary or bad path still reports success |
+| ~exec~ | After a successful ~execve()~ | Long-running programs that stay in the foreground |
+| ~notify~ | The program calls ~sd_notify("READY=1")~ | Programs that need setup time (loading data, binding sockets) before dependents may use them |
+| ~forking~ | The parent process exits, leaving a daemonized child | Old daemons that fork into the background; set ~PIDFile=~ |
+| ~oneshot~ | The process exits | Setup scripts; combine with ~RemainAfterExit=yes~ to stay "active" afterwards |
+
+Measured: with ~ExecStart=/nonexistent/bin~, ~systemctl start~ returned 0 under ~Type=simple~ and failed with an error under ~Type=exec~.
+
+** Turning a unit off
+| Command | Effect |
+|---|---|
+| ~stop~ | Stops it now; it may start again at boot or when another unit pulls it in |
+| ~disable~ | Removes the =[Install]= symlinks; it no longer starts at boot but can still be started by hand or as a dependency |
+| ~mask~ | Links the unit to =/dev/null=; it cannot be started at all, even as a dependency, until ~unmask~ |
+
+* Pitfalls
+- *Ordering assumed from a dependency* → ~Requires=~ / ~Wants=~ without ~After=~ start both in parallel, so a service can come up before the database it requires → always pair them.
+- *Waiting for the network with =network.target=* → it only means the network management stack has started, not that an address or route exists → a service that must connect at startup uses ~Wants=~ and ~After=network-online.target~, or better, retries its connections.
+- *Editing the packaged unit* → changes in =/usr/lib/systemd/system/= are lost on the next package upgrade → ~systemctl edit foo.service~ writes a drop-in under =/etc/systemd/system/foo.service.d/= and reloads; ~systemctl cat foo.service~ shows the effective file plus drop-ins. To clear a list option such as ~ExecStart=~ in a drop-in, first assign it empty (~ExecStart=~), then the new value.
+- *Daemonizing inside a =simple= service* → a program that forks into the background makes systemd think it exited and clean up its cgroup → run it in the foreground (most daemons have a flag such as ~--no-detach~ or ~-D~), or declare ~Type=forking~.
+- *Expecting the login environment* → services do not read shell rc files; see [[id:956bf88a-baa4-459c-aebc-a1a29260efb5][Shell Startup Files and Environment Variables]] for ~Environment=~ and ~EnvironmentFile=~.
+- *User services stop at logout* → the per-user instance exits with the last session unless ~loginctl enable-linger <user>~.
+
+* Capability Map
+| Name | What it does | When to think of it |
+|---|---|---|
+| ~systemctl status~ / ~list-units --failed~ | State, recent log lines, main PID, cgroup tree | First look at any service problem |
+| ~journalctl -u <unit>~ | That unit's logs; see [[id:dbe1450d-2d16-4087-a988-34dbceb94892][Linux System Logging]] | Why it failed |
+| ~systemctl list-dependencies~ | Tree of what a unit or target pulls in | "Why does this start at boot?" |
+| ~systemd-analyze verify <file>~ | Lints a unit file | After writing one |
+| ~systemd-analyze security <unit>~ | Scores the sandboxing options in use | Hardening a network-facing service |
+| Sandboxing options | ~ProtectSystem=~, ~PrivateTmp=~, ~NoNewPrivileges=~, ~DynamicUser=~ | Running untrusted or exposed code without root |
+| Resource control | ~MemoryMax=~, ~CPUQuota=~, ~CPUAffinity=~, ~Nice=~ applied through the unit's cgroup | Capping a batch job or pinning a latency-sensitive one |
+| ~systemd-run~ | Runs a command as a transient unit, optionally with resource limits or a timer | One-off jobs that should be logged and limited like a service |
+| Socket activation (=.socket=) | systemd holds the listening socket and starts the service on the first connection | Rarely needed; explains why some services show as inactive yet answer |
+| ~hostnamectl~, ~timedatectl~, ~localectl~, ~loginctl~ | Front ends for hostname, clock and NTP, locale and keyboard, sessions | Instead of editing the corresponding files by hand |

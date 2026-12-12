@@ -40,6 +40,7 @@ stop
 * 各阶段的要点
 - *固件* ：固件本身存放在主板的 SPI flash 中；UEFI 的 NVRAM 保存启动项等设置（ ~efibootmgr~ 查看和修改）。UEFI 可以不经 GRUB，直接启动带 EFI stub 的内核或统一内核镜像（UKI）。
 - *内核启动参数* ：引导程序传给内核，运行时在 =/proc/cmdline= 查看。 ~root=~ 指定根设备；低延迟用的 ~isolcpus=~ 、 ~nohz_full=~ 也在这里设置，见 [[id:d525dfda-0943-4e82-b4a8-cad648ad48b5][Linux CPU Scheduling and Affinity]]。
+- *Changing GRUB settings*: edit =/etc/default/grub= (e.g. ~GRUB_CMDLINE_LINUX_DEFAULT~ for kernel parameters) or add entries in =/etc/grub.d/40_custom=, then regenerate with ~grub-mkconfig -o /boot/grub/grub.cfg~ (Debian / Ubuntu wrap this as ~update-grub~; Fedora uses =/boot/grub2/=). Never edit =grub.cfg= itself: it is generated and overwritten on the next kernel update.
 - *为什么需要 initramfs* ：内核要先挂载根文件系统，但根所在设备的驱动（NVMe、RAID、LVM、LUKS 加密）可能编译成了模块，而模块就放在根文件系统里。initramfs 是装进内存的一个小根文件系统，带着这些模块和工具。换了磁盘控制器或改了加密、LVM 配置后要重建 initramfs（ ~mkinitcpio -P~ 、 ~dracut~ 、 ~update-initramfs -u~ ，依发行版）。
 - *systemd* ：PID 1 负责启动所有服务和收养孤儿进程，不能退出。它管理的对象叫 unit：service（服务）、mount、socket、timer 等；target 是一组 unit 的同步点，取代 SysV init 的运行级别，例如 =multi-user.target= （无图形）、 =graphical.target= 。旧的 =/etc/init.d/= 脚本和 =rc.local= 只为兼容保留，自定义开机任务写成 service unit。
 
