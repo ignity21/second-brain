@@ -38,7 +38,7 @@
 | 检查笔记 | 「检查笔记」，或自己跑 `python3 scripts/check_notes.py` | 检查笔记 |
 | 改笔记站 | 「改笔记站的 X」 | — |
 | 找回没做完的事 | 「还有什么没做」「接着之前的 X」 | 找回没做完的事 |
-| 迁移旧笔记 | 「迁移 X 笔记」 | — |
+| 迁移旧笔记 | 「迁移 X 笔记」；`~/repos/notes` 按批次：「继续 notes 仓库迁移」（每批一个新 session） | — |
 | 直接问问题 | 直接问 | 在库里直接提问 |
 
 ## 常用工作流
@@ -111,7 +111,7 @@ agent 按需加载的工作流，在 `.agents/skills/`（`.claude/skills/` 中�
 | `cc-note-writing` | 写新笔记、整理或改写笔记内容 |
 | `anki-cards` | 做卡、改卡、推送到 Anki |
 | `notes-site` | 改笔记站前端或发布流程，推送后确认部署 |
-| `note-migration` | 从旧库 `roamnotes/` 迁移；清理旧库后删除 |
+| `note-migration` | 从旧库 `roamnotes/` 或 `~/repos/notes` 迁移；两处都迁完后删除 |
 
 ## 相关仓库
 

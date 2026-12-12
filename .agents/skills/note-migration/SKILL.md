@@ -1,11 +1,11 @@
 ---
 name: note-migration
-description: Migrate old org-roam notes from the legacy library (roamnotes/) into roamnotes-v2/. Use when the user asks to migrate, port, or move old notes or a whole category (e.g. "迁移 C++ 笔记", "迁移下一个笔记", "迁移 DataScience"), or to clean up already-migrated source notes, images, or shared assets.
+description: Migrate old notes into roamnotes-v2/ from the legacy org-roam library (roamnotes/) or the earliest notes repo (~/repos/notes). Use when the user asks to migrate, port, or move old notes or a whole category (e.g. "迁移 C++ 笔记", "迁移下一个笔记", "迁移 DataScience"), or to clean up already-migrated source notes, images, or shared assets.
 ---
 
 # 旧笔记迁移
 
-仅在将 `roamnotes/` 的内容迁往 `roamnotes-v2/` 时使用。笔记的一般组织规则遵循根目录 [AGENTS.md](../../../AGENTS.md)（索引树、ID、资源、验证约定），内容取舍遵循 [cc-note-writing](../cc-note-writing/SKILL.md)；本 skill 只覆盖迁移特有的步骤。`roamnotes/` 不在 org-roam 数据库中，迁移期间新旧库同时存在同一 ID 不会冲突。
+将旧笔记迁往 `roamnotes-v2/` 时使用。来源有两个：`roamnotes/`（旧 org-roam 库，下文默认指它）和 `~/repos/notes`（最早的非 org-roam 笔记仓库，差异见文末「来源：~/repos/notes」）。笔记的一般组织规则遵循根目录 [AGENTS.md](../../../AGENTS.md)（索引树、ID、资源、验证约定），内容取舍遵循 [cc-note-writing](../cc-note-writing/SKILL.md)；本 skill 只覆盖迁移特有的步骤。`roamnotes/` 不在 org-roam 数据库中，迁移期间新旧库同时存在同一 ID 不会冲突。
 
 ## 目标归属
 
@@ -41,3 +41,16 @@ description: Migrate old org-roam notes from the legacy library (roamnotes/) int
 - 此处不能写成 `file:assets/...`，否则会指向 `C++/assets/`。笔记迁往其他大类时，重新计算所有受影响的相对路径。
 
 缓存和忽略配置以目标库实际配置为准，不迁移生成的 org-roam 数据库作为笔记内容。不迁移 `pages/`、`logseq/`（Logseq 已弃用）。
+
+## 来源：~/repos/notes
+
+最早的笔记仓库，按批次迁移；批次划分、跳过清单和用户决定见 `.agents/tasks/2026-12-12-legacy-notes-repo-migration.md`，每次从其中下一个未勾选的批次开始。上文流程照用，以下是与 `roamnotes/` 不同之处：
+
+- 只迁 `org/` 下的笔记。`docs/` 的 HTML 导出、`notebooks/`、`codes/`、`sitemap.org`、`index.org` 不迁；`ankidecks/` 随统计批次处理。
+- 源笔记没有 `:ID:`：每篇新笔记用新 UUID，无旧 ID 可保留。源中的 `[[file:xxx.org]]` 互链改为指向承接其内容的 v2 节点的 ID 链接；对方尚未迁移时写成纯文本，在任务文件中列出，等对方所在批次迁完后补链接。
+- 源笔记多为整本书 / 整门课的大文件，与 v2 已有大类大量重叠。先读目标大类的现有笔记，优先并入或补充，只补新的模型、判断依据和卡点；一个源文件通常拆成若干篇主题笔记，不按源文件一对一建笔记。
+- 统一用英语写（并入现有中文笔记时，新增部分也用英语）。
+- 图片：`org/resources` 是指向 `docs/resources` 的符号链接；源中的 `../resources/...`、`../../resources/...`（有的不带 `file:`）相对源文件解析到 `docs/resources/` 下。只迁保留内容引用的图片，放目标大类 `images/`，改成 `[[file:images/...]]`。
+- 导出用的头部（`#+AUTHOR`、`#+EMAIL`、`#+OPTIONS`、`#+KEYWORDS`、`#+SELECT_TAGS`、`#+ATTR_HTML` 等）丢弃。`#+BEGIN_VERSE` 在源中当作强调框用，改成普通段落或列表；LaTeX 公式保留。
+- 档位：进入 `.agents/learning-goals.md` 中还没有的领域时，在该批开始时问用户，答后写入该文件。
+- 盘点：每批开始时运行 `python3 .agents/skills/note-migration/scripts/inventory.py <源文件...>`，得到各文件的标题大纲、图片引用、互链和与 v2 笔记的标题重叠，作为归属方案的底稿。

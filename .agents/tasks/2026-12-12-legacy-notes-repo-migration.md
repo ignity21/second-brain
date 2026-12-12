@@ -1,0 +1,71 @@
+# 迁移最早的笔记仓库 ~/repos/notes 的总计划
+
+Status: In progress — 下一步：在新 session 中做批次 1（C++）；每批一个 session
+
+`~/repos/notes` 是最早的笔记仓库（856 个提交，最后提交 2026-09-23，曾发布为 GitHub Pages）。本文件是这次迁移的汇总文件；各批次需要单独任务文件时，在其 Status 写明由本文件统筹。
+
+## 源仓库盘点（2026-12-12）
+
+| 目录 | 内容 | 处理 |
+|---|---|---|
+| `org/` | 80 个 `.org` + 2 个 `.el` + 1 个 `.cc`，约 30,300 行；按主题分子目录 | 迁移主体 |
+| `docs/` | `org/` 导出的 HTML/CSS/字体（86 个文件），以及 `docs/resources/` 228 张图片 | HTML 不迁；图片只迁被保留内容引用的 |
+| `notebooks/` | `dataviz`、`machine_learning`、`quant_learning` 三个 notebook，`Trading/` 下 Udacity AI for Trading 的 zipline / 因子练习 | 不迁（用户决定） |
+| `codes/` | `msgqueue`、`zeromq`、`perf_monitor`、`newsscraper` 小示例 | 不迁（用户决定） |
+| `ankidecks/` | `statistics.org`、`examples.org` 两个小卡组 | 随统计批次对照 `ankinotes/statistics.org` 合并或丢弃 |
+| `org/sitemap.org`、`org/index.org` | 旧站点导航 | 不迁 |
+
+与上一轮 `roamnotes/` 迁移的不同：
+
+- 源不是 org-roam：没有 `:ID:`，笔记间用 `[[file:...]]` 互链（179 处），图片链接指向 `../docs/resources/...` 或 `../resources/...`（约 20 个文件引用）。迁入后全部用新 UUID 和 ID 链接，没有需要保留的旧 ID。
+- 以整本书 / 整门课的大文件为主（`python/basic.org` 2,621 行、`os/os.org` 1,965 行即 CS:APP、`cs/designPattern.org` 1,793 行、`python/cookbook.org` 1,951 行、`data/data_analysis.org` 1,471 行），API 和语法摘抄比例高。按「入库原则」大幅删减，预计保留量远小于源行数；一个大文件通常拆成若干篇主题笔记，或并入现有笔记。
+- 与 `roamnotes-v2/` 已有大类重叠很多（Python、C++、Linux、Network、Trading、Algorithms、SystemDesign、Statistics、DataScience、Elisp、Personal）。多数工作是 *并入或补充现有笔记*，先读目标笔记，再只补新的模型、判断依据和卡点，不建平行重复笔记。
+- 语言混杂：中文与英文笔记各半；迁入后统一用英语（用户决定）。
+
+## 批次划分
+
+每批约 1,000–3,500 源行，一批一次提交；每批流程同 `note-migration` skill：写归属与合并方案 → 写入 / 并入笔记、迁图片、接索引 → 用 `anki-cards` 为本批制卡 → `check_notes.py`、TOC、PlantUML 验证 → `org-roam-db-sync`。源仓库原样保留，不删除。
+
+- [x] 0. 准备
+  - [x] 用户回答「待决定」（2026-12-12，见「决定」）
+  - [x] 扩展 `note-migration` skill 覆盖本源（无 ID、file 链接、`docs/resources` 图片、HTML 不迁）；改 skill 用 `cc-agent-instructions`
+  - [x] 新领域档位不在此问：迁到该领域的批次开始时再问用户，答后写入 `.agents/learning-goals.md`
+  - [x] 写盘点脚本：列每个源文件的一级 / 二级标题、图片引用、与 v2 现有笔记的标题重叠，作为每批归属方案的底稿。放在 `.agents/skills/note-migration/scripts/inventory.py`，不放 scratchpad（每批新 session，scratchpad 会被清）
+- [ ] 1. C++（约 1,370 行）：`cpp/cpp.org`、`cpp/cppconcurrency.org` → `C++/`（`cpp/examples/atm.cc` 不迁）
+- [ ] 2. 操作系统 / CS:APP（约 2,000 行）：`os/os.org`（CS:APP）、`os/apue.org`、`os/linux_programming.org` → `Linux/`；表示、优化、链接等语言 / 体系结构内容按主题分到 `C++/` 或新归属
+- [ ] 3. Linux 使用与性能（约 1,360 行）：`os/linux.org`、`os/shell_scripting.org`、`geekbang/Linux性能优化.org` → `Linux/`（`deployment/docker.org`、`git/git.org` 跳过）
+- [ ] 4. 网络（约 1,330 行）：`os/network.org`、`geekbang/网络协议.org`、`web/webserver.org`、`web/oauth.org` → `Network/`（OAuth 可能归 `Tools/` 或 `SystemDesign/`）
+- [ ] 5. 算法（约 1,470 行）：`cs/algorithms.org`、`geekbang/数据结构算法拾遗.org`、`cs/crypto.org` → `Algorithms/`
+- [ ] 6. Python 语言 a（约 3,170 行）：`python/basic.org`、`python/fluent.org` → `Python/`
+- [ ] 7. Python 语言 b（约 1,950 行）：`python/cookbook.org` → `Python/`（预计大部分是可查询的配方，删减最多）
+- [ ] 8. Python 生态（约 1,510 行）：`python/asyncio.org`、`python/high_performance_python.org`、`python/pytest.org` → `Python/`（`gui/pyqt.org`、`web/flask.org`、`data/web_scraping.org` 跳过）
+- [ ] 9. 设计模式（约 1,790 行）：`cs/designPattern.org` → `Programming/`
+- [ ] 10. 数据库（约 2,110 行）：`db/database.org`、`db/hpmysql.org`、`db/mongo.org`、`db/elasticsearch.org` → `SystemDesign/`
+- [ ] 11. 架构与 DDIA（约 450 行）：`architecture/*`（Kafka、Redis in Action）、`Books/ddia.org` → `SystemDesign/`
+- [ ] 12. 数学 a：概率统计（约 1,450 行）：`math/probability.org`、`math/statistics.org`、`math/distributions.org`、`MOOC/intro_to_statistics.org`、`MOOC/math_recaps/statistics.org`、`ankidecks/` → `Statistics/`（`ankidecks/` 两个小卡组对照 `ankinotes/statistics.org` 合并或丢弃）
+- [ ] 13. 数学 b（约 1,700 行）：`math/calculus.org` → 新大类 `Calculus/`；`math/discreteMath.org` → 新大类 `Math/`；`math/linear_algebra.org` → `LinearAlgebra/`；`math/basic.org`、`math/程序员的数学.org` 按内容分到 `Math/` 或上述大类。新大类各建同名一级索引（目录名未在 Doom 配置或脚本中硬编码，无需同步配置）
+- [ ] 14. 量化课程（约 2,000 行）：`MOOC/ai_for_trading*`（16 个文件）→ `Trading/`
+- [ ] 15. 金融与交易（约 1,220 行）：`finance/*`（`finance.org`、`algotrading.org`、`商品期货.org`、`策略.org`、`turtle.org`、`microeconomics.org` 等）→ `Trading/`
+- [ ] 16. 机器学习（约 130 行）：`data/machine_learning.org` → `MachineLearning/`（`data/data_analysis.org` numpy / pandas 跳过）
+- [ ] 17. Emacs（约 1,240 行）：`emacs/emacs.org`、`emacs/org-mode.org`、`emacs/elisp.org` → `Elisp/` / `Tools/`
+- [ ] 18. 读书笔记（约 140 行）：`Books/happier.org`、`how_to_read_a_book.org`、`parenting.org`、`rework.org` → `Personal/` 读书索引
+- [ ] 19. 收尾：汇总各批不迁的内容与原因、旧路径到新节点的对应表；全库 `check_notes.py`；README 是否需要更新；由用户决定源仓库的归档
+
+批次顺序按 `.agents/learning-goals.md` 里「能判断」目标多的领域优先（C++、Linux、网络、算法），用户可调整。
+
+## 决定（2026-12-12，用户）
+
+1. 迁入的笔记统一用英语（并入现有中文笔记时，新增部分也用英语）。
+2. 新领域（数据库、设计模式、微积分、离散数学、Emacs / Org、经济学与期货等）的档位不提前定，迁到该领域时再问。
+3. 数据库 → `SystemDesign/`；设计模式 → `Programming/`；微积分 → 新大类 `Calculus/`；离散数学 → 新大类 `Math/`。
+4. 直接跳过：`data/data_analysis.org`（numpy / pandas）、`data/web_scraping.org`、`gui/pyqt.org`、`web/flask.org`、`deployment/docker.org`、`git/git.org`。收尾时在不迁清单里登记。
+5. `notebooks/`、`codes/` 全部不迁（含 `cpp/examples/atm.cc`、两个 `.el` 小游戏）。
+
+节奏（2026-12-12 用户决定，覆盖上一轮「连续做完各批」的约定）：*每一批（含批次 0）在一个新 session 中完成*。新 session 从本文件开始，做下一个未勾选的批次：做完笔记、索引、卡片、验证、`org-roam-db-sync` 和本地提交后，勾选该批、更新 Status 和进度记录，然后停下，不接着做下一批。途中的小取舍记入本文件；进入新领域时先问档位。
+
+## 进度记录
+
+- 2026-12-12：盘点源仓库，写出本计划。尚未改动任何笔记。
+- 2026-12-12：用户回答待决定各项，计划按决定调整（跳过项从各批移除，批次 13 拆到 `Calculus/`、`Math/`）。
+- 2026-12-12：用户要求每批开新 session；本 session 只做计划，批次 0 起在新 session 进行。
+- 2026-12-12：批次 0 完成。`note-migration` skill 增加「来源：~/repos/notes」一节（无 ID、file 链接改 ID 链接或纯文本、`org/resources` → `docs/resources` 图片解析、丢弃导出头部、`#+BEGIN_VERSE` 改普通段落、统一英语、新领域开批时问档位）；新增盘点脚本 `scripts/inventory.py`（用法：`python3 .agents/skills/note-migration/scripts/inventory.py cpp/cpp.org cpp/cppconcurrency.org`）。全库 81 个源文件试跑通过，未发现缺失图片。重叠匹配是启发式：中文标题按二字词比对中文别名，会有「函数」「类型」这类泛词误报，归属仍需读目标笔记判断。
