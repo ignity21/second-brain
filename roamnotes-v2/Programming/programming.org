@@ -6,3 +6,4 @@
 #+filetags: :Programming:
 
 * [[id:51c2e040-f83a-4679-a5da-f9f25bd692e1][Programming Language Concepts]]
+* [[id:638ea90d-436b-4342-9d24-86e8c5c8dcb6][Design Patterns]]

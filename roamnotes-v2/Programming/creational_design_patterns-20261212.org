@@ -1,0 +1,113 @@
+:PROPERTIES:
+:ID:       2f80122f-03c6-49f0-af0f-333cd2f80cca
+:ROAM_ALIASES: "创建型设计模式"
+:VERIFIED_WITH: GCC 16.2.1 -std=c++23, CPython 3.12.16 / 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
+:END:
+#+title: Creational Design Patterns: Factories, Builder and Singleton
+#+filetags: :Programming:
+
+* Pattern Map
+Creational patterns answer one question: /who decides the concrete class, and when/.
+
+| Pattern | Problem signal | Modern C++ | Python |
+|---|---|---|---|
+| Simple factory | ~new~ / constructor calls for a family of types scattered across callers | free function returning ~std::unique_ptr<Base>~ | function or ~dict~ of classes |
+| Factory Method | a base class's algorithm needs to create a product, subclasses choose which | virtual ~create()~; often unnecessary if a callable is passed in | classes are already factories; pass the class |
+| Abstract Factory | several products must come from the /same family/ (all Qt widgets or all GTK widgets) | interface with one ~create_X~ per product | object or module with one function per product |
+| Builder | construction has many optional parts, ordering rules, or validation before the object exists | designated initializers (C++20), or a builder when invariants span fields | keyword arguments, ~dataclass~ |
+| Prototype | create by copying a configured instance instead of naming its class | virtual ~clone()~ returning ~unique_ptr~ | ~copy.copy~ / ~copy.replace~ (3.13+) |
+| Singleton | exactly one instance with a global access point | function-local ~static~ | a module, or a cached function |
+
+* Choosing a Factory
+| | Who picks the class | Adding a product type | Typical use |
+|---|---|---|---|
+| Simple factory (~switch~ on a key) | the factory, by parameter | edit the factory | small closed set |
+| Registry (map from key to maker) | the factory, by lookup | register a new maker; no edit | plugins, deserialisation by type tag |
+| Factory Method | the subclass of the creator | new creator subclass | framework hook inside a template method |
+| Abstract Factory | the chosen factory object | easy to add a /family/; adding a /kind/ of product changes every factory | consistent families: UI themes, DB drivers |
+
+Abstract Factory's trade-off is the one to remember: families are open, product kinds are closed. The escape hatch, a single ~create(kind)~ returning the base type, makes kinds open again but pushes downcasts (~dynamic_cast~) onto callers: flexibility bought with type safety.
+
+A registry is Open/Closed applied to creation:
+
+#+begin_src cpp
+using Maker = std::function<std::unique_ptr<Shape>()>;
+std::map<std::string, Maker>& registry() { static std::map<std::string, Maker> r; return r; }
+
+std::unique_ptr<Shape> make_shape(const std::string& kind) {
+    auto it = registry().find(kind);
+    return it == registry().end() ? nullptr : it->second();
+}
+
+registry()["circle"] = [] { return std::make_unique<Circle>(); };
+#+end_src
+
+The registry sits behind a function-local static so registrations made from other translation units' static initializers do not run before the map exists (static initialization order across TUs is unspecified). In Python the same thing is a class attribute filled by ~__init_subclass__~:
+
+#+begin_src python
+class Codec:
+    registry = {}
+    def __init_subclass__(cls, /, name, **kw):
+        super().__init_subclass__(**kw)
+        Codec.registry[name] = cls
+
+class Json(Codec, name="json"): pass
+sorted(Codec.registry)   # ['json']
+#+end_src
+
+Factories return ~std::unique_ptr~: the caller owns the object, and it converts to ~shared_ptr~ if needed. Returning a raw ~new~ pointer is the GoF-era interface (see [[id:474df27e-ed1f-42f0-997f-633339b91cb5][C++ RAII and Smart Pointers]] for choosing the pointer).
+
+* Builder Is Mostly Replaced by Named Arguments
+GoF Builder separates /how/ parts are assembled (Director) from /what/ representation results (ConcreteBuilder). In application code today it is mostly used for the simpler goal of constructing an object with many optional fields, and languages now do that directly:
+
+#+begin_src python
+from dataclasses import dataclass, field, replace
+
+@dataclass(frozen=True, kw_only=True)
+class Request:
+    url: str
+    method: str = "GET"
+    headers: dict = field(default_factory=dict)
+    timeout: float = 10.0
+
+r = Request(url="http://x", timeout=3)
+post = replace(r, method="POST")   # copy with changes; copy.replace(r, ...) also works on 3.13+
+#+end_src
+
+C++20 designated initializers (~Options{.timeout = 3}~) do the same for aggregates. A real builder still pays off when:
+- validation spans several fields and the object must never exist in an invalid state;
+- the product is immutable but built incrementally (~std::string~ via ~std::ostringstream~, query builders);
+- the same construction steps produce different representations (the GoF case: one parser driving an HTML or a plain-text builder).
+
+* Singleton
+The pattern combines two things that are worth separating: /one instance/ (often reasonable) and /global access/ (the costly part). Global access makes the dependency invisible in signatures, couples tests through shared state, and prevents running two configurations side by side.
+
+Preferred order:
+1. Create one instance in ~main~ and pass it in (dependency injection). One instance, no global.
+2. If a global really is needed, make construction lazy and thread-safe with the language's own mechanism:
+   #+begin_src cpp
+   struct Config {
+       static Config& instance() { static Config c; return c; }   // "Meyers singleton"
+       Config(const Config&) = delete;
+       Config& operator=(const Config&) = delete;
+   private:
+       Config();
+   };
+   #+end_src
+   Since C++11 the initialization of a function-local static is thread-safe (GCC implements it with a guard variable; ~-fno-threadsafe-statics~ turns it off). Eight threads calling ~instance()~ concurrently ran the constructor once. ~std::call_once~ is the alternative for non-static members.
+   #+begin_src python
+   import functools
+
+   @functools.cache            # a module-level object is the simplest Python singleton;
+   def get_settings():         # a cached function adds laziness and cache_clear() for tests
+       return load_settings()
+   #+end_src
+   A metaclass ~__call__~ can also enforce one instance per class (see [[id:95feb43d-d5a4-41de-8c70-40fedf3f6265][Python Metaclass]]), but it hides the global behind normal-looking construction.
+
+Singleton vs a class of static functions: a singleton is an object, so it can implement an interface, be passed as a parameter, be replaced by a fake, and be created lazily; a static class is only a namespace. Choose a namespace (or a module) when there is no state.
+
+* Pitfalls
+- *Hand-written double-checked locking.* Checking a plain pointer outside the lock, locking, checking again and assigning is a data race: another thread can see the pointer before the object's fields. In C++ the pointer must be ~std::atomic~ with acquire / release ordering ([[id:9fb084bb-ba72-4136-8e91-60f0b7ba216f][C++ Memory Model and Atomics]]); in Java the field must be ~volatile~ (Java 5 memory model). The function-local static makes the whole problem disappear.
+- *Singleton destruction order.* A function-local static is destroyed after ~main~ returns, in reverse order of construction; a destructor of another static object that calls ~instance()~ after it is gone uses a dead object. Long-lived process-wide services are sometimes deliberately leaked (~static auto* p = new T;~) for this reason.
+- *Abstract Factory with a growing product list.* Every new product kind edits the interface and all factories; if kinds change more often than families, the pattern is the wrong axis.
+- *Factory returning ~nullptr~ for an unknown key* moves the error far from its cause; throw, or return ~std::optional~ / ~std::expected~ when absence is expected.

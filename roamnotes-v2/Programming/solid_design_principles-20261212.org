@@ -1,0 +1,61 @@
+:PROPERTIES:
+:ID:       e699f242-54fd-48a6-b82a-5518b20a83c3
+:ROAM_ALIASES: "SOLID 设计原则"
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:END:
+#+title: SOLID and Object-Oriented Design Principles
+#+filetags: :Programming:
+
+* TOC :TOC_1:
+- [[#give-each-module-one-reason-to-change-single-responsibility][Give Each Module One Reason to Change (Single Responsibility)]]
+- [[#add-behaviour-by-adding-code-not-by-editing-a-switch-openclosed][Add Behaviour by Adding Code, Not by Editing a Switch (Open/Closed)]]
+- [[#subtypes-must-keep-the-base-types-promises-liskov-substitution][Subtypes Must Keep the Base Type's Promises (Liskov Substitution)]]
+- [[#prefer-small-client-specific-interfaces-interface-segregation][Prefer Small, Client-Specific Interfaces (Interface Segregation)]]
+- [[#depend-on-abstractions-and-inject-them-dependency-inversion][Depend on Abstractions, and Inject Them (Dependency Inversion)]]
+- [[#favor-composition-over-inheritance][Favor Composition over Inheritance]]
+
+* Give Each Module One Reason to Change (Single Responsibility)
+- Why: "Responsibility" means a /reason to change/, i.e. one group of people or requirements that can ask for an edit. A report class that both computes figures and formats HTML changes for accountants and for designers; their edits collide and each risks breaking the other.
+- When not: Splitting by verbs ("Loader", "Validator", "Saver" for a 30-line job) scatters one idea across files. If two pieces always change together, they are one responsibility.
+
+* Add Behaviour by Adding Code, Not by Editing a Switch (Open/Closed)
+- Why: A ~switch~ over types that appears in several places must be found and edited for every new type. A virtual call, a registry or a strategy object puts the variation in one place, and new cases are new code that cannot break old cases.
+- When not: The set of cases is closed and small (an enum of three states), or you add /operations/ more often than /types/. Then a ~switch~ / ~match~ / ~std::visit~ that the compiler checks for exhaustiveness is better: OO makes new types cheap and new operations expensive; pattern matching is the reverse (the "expression problem").
+- See the registry example in [[id:2f80122f-03c6-49f0-af0f-333cd2f80cca][Creational Design Patterns]], which applies this to object creation.
+
+* Subtypes Must Keep the Base Type's Promises (Liskov Substitution)
+- Why: Code written against the base type must still be correct when handed a subtype. A subtype may accept /more/ inputs and promise /more/ about outputs, never less. Inheriting for code reuse while breaking a promise produces bugs far from the subclass.
+- When not: There is no exception, but the check is about /behaviour/, not signatures; type checkers cannot catch it.
+
+#+begin_src python
+class Rect:
+    def __init__(self, w, h): self.w, self.h = w, h
+    def set_w(self, w): self.w = w            # promise: height unchanged
+    def area(self): return self.w * self.h
+
+class Square(Rect):                           # "a square is a rectangle"
+    def __init__(self, s): super().__init__(s, s)
+    def set_w(self, w): self.w = self.h = w   # breaks the promise
+
+def stretch(r: Rect):
+    r.set_w(r.w * 2)
+    return r.area()
+
+stretch(Rect(2, 3)), stretch(Square(3))       # (12, 36): caller expected 18
+#+end_src
+
+The fix is to drop the inheritance (both are immutable shapes, or neither has ~set_w~). Signs of an LSP break: a subclass method that raises ~NotImplementedError~, does nothing, or needs ~isinstance~ checks in callers.
+
+* Prefer Small, Client-Specific Interfaces (Interface Segregation)
+- Why: A client that depends on a fat interface is recompiled, re-mocked and re-tested when methods it never calls change. Implementers are forced to stub methods they cannot support, which is how LSP breaks start.
+- When not: Splitting an interface that has one client and one implementation adds names without decoupling anything.
+- In Python, ~typing.Protocol~ lets each consumer declare just the methods it uses, without the implementer knowing.
+
+* Depend on Abstractions, and Inject Them (Dependency Inversion)
+- Why: High-level policy (an order service) should not import low-level details (a specific database client). Both depend on an interface owned by the policy side; the concrete object is passed in. This is what makes code testable with fakes and replaceable without edits.
+- When not: Stable, side-effect-free dependencies (the standard library, a math helper) do not need an interface. An abstraction with exactly one implementation and no test double is speculative.
+- Dependency injection is usually just a constructor parameter; a framework is optional. A [[id:2f80122f-03c6-49f0-af0f-333cd2f80cca][Singleton]] fetched from inside a function is the opposite: a hidden dependency.
+
+* Favor Composition over Inheritance
+- Why: Inheritance fixes the relationship at class-definition time, exposes the parent's internals to the child (the fragile base class problem) and allows one axis of variation. Holding a part and delegating to it can be swapped at run time and combined along several axes without a class per combination. Most GoF patterns (Strategy, Decorator, Bridge, State) are this principle applied.
+- When not: There is a true "is-a" relationship that satisfies Liskov, and the base class is designed for extension (documented hooks, see Template Method in [[id:86cf43eb-2140-4cc4-bf02-26e90168571d][Behavioral Design Patterns]]).

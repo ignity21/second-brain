@@ -152,3 +152,386 @@ SML 中 ~fun first (p : int, q : int) = p~ ，调用 ~first (1, raise Fail "x")~
 
 *** Source
 Function Bindings and Calls in ML
+
+** Single responsibility: meaning of responsibility
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In the Single Responsibility Principle, what counts as one "responsibility", and when is splitting a module by it a mistake?
+
+*** Back
+A reason to change: one group of people or requirements that can ask for edits. Don't split when the pieces always change together — they are one responsibility; splitting by verbs (Loader / Validator / Saver) just scatters one idea.
+
+*** Source
+SOLID and Object-Oriented Design Principles
+
+** Open/closed vs a switch over types
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When is a ~switch~ / ~match~ over a closed set of types better than adding a virtual method per case (Open/Closed)?
+
+*** Back
+When the set of types is small and closed and you add new /operations/ more often than new /types/. OO makes new types cheap and new operations expensive; pattern matching (with exhaustiveness checks) is the reverse — the expression problem.
+
+*** Source
+SOLID and Object-Oriented Design Principles
+
+** Liskov: Square extends Rectangle
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~Square(Rect)~ overrides ~set_w(w)~ to set both sides. ~stretch(r)~ doubles the width and returns the area. What does ~stretch(Square(3))~ return, what did the caller expect, and which principle breaks?
+
+*** Back
+36; the caller expected 18 (width doubled, height unchanged). Liskov substitution: the subtype weakens the base type's promise that ~set_w~ leaves the height alone. Fix by removing the inheritance (or making shapes immutable).
+
+*** Source
+SOLID and Object-Oriented Design Principles
+
+** Signs of an LSP violation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Name three code smells that indicate a subclass violates Liskov substitution.
+
+*** Back
+- A subclass method raises ~NotImplementedError~ (or does nothing).
+- Callers need ~isinstance~ / ~dynamic_cast~ checks to handle the subclass.
+- The subclass accepts fewer inputs or promises less about outputs than the base.
+
+*** Source
+SOLID and Object-Oriented Design Principles
+
+** Dependency inversion in practice
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does Dependency Inversion usually look like in code, and when is an extra interface unjustified?
+
+*** Back
+High-level code depends on an interface it owns; the concrete object is passed in, usually as a constructor parameter (no framework needed). Skip the interface for stable, side-effect-free dependencies, or when there is exactly one implementation and no test double.
+
+*** Source
+SOLID and Object-Oriented Design Principles
+
+** Abstract Factory trade-off
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Abstract Factory, what is cheap to add and what is expensive? What does the usual escape hatch cost?
+
+*** Back
+Adding a new /family/ (a new concrete factory) is cheap; adding a new /kind/ of product changes the interface and every factory. Escape hatch: one ~create(kind)~ returning the base type — kinds become open but callers must downcast (type safety lost).
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** Factory registry vs simple factory
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How does a factory registry differ from a simple factory with a ~switch~, and why keep the C++ registry map behind a function-local static?
+
+*** Back
+A registry maps a key to a maker callable; new types register themselves without editing the factory (Open/Closed). The function-local static guarantees the map exists before registrations run from other translation units' static initializers, whose order is unspecified.
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** When a Builder still pays off
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Keyword arguments, ~dataclass~ and C++20 designated initializers replace most builders. When is a real Builder still worth it?
+
+*** Back
+- Validation spans several fields and the object must never exist invalid.
+- The product is immutable but assembled step by step.
+- The same construction steps must produce different representations (GoF case: one parser, HTML vs text builders).
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** Singleton: the costly half
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Singleton combines "one instance" and "global access". Which part causes the problems, what are they, and what is the preferred alternative?
+
+*** Back
+Global access: hidden dependencies not visible in signatures, tests coupled through shared state, can't run two configurations side by side. Prefer creating one instance in ~main~ and passing it in (dependency injection).
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** Thread-safe lazy singleton in C++
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you write a lazily created, thread-safe singleton in modern C++, and why is it safe?
+
+*** Back
+~static Config& instance() { static Config c; return c; }~ (Meyers singleton). Since C++11 initialization of a function-local static is thread-safe: the compiler emits a guard (~__cxa_guard_acquire~ in GCC; disabled by ~-fno-threadsafe-statics~).
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** Broken double-checked locking
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is hand-written double-checked locking on a plain pointer broken, and what does each language require?
+
+*** Back
+Another thread can see the non-null pointer before the object's fields are written (data race). C++: the pointer must be ~std::atomic~ with acquire/release; Java: the field must be ~volatile~. Simpler: function-local static or ~std::call_once~.
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** Singleton in Python
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What are the idiomatic ways to get a single shared instance in Python, and which one helps tests?
+
+*** Back
+A module-level object (modules are singletons); or a ~@functools.cache~ factory function, which adds laziness and ~cache_clear()~ for tests. A metaclass ~__call__~ works but hides the global behind normal construction.
+
+*** Source
+Creational Design Patterns: Factories, Builder and Singleton
+
+** Adapter vs Decorator vs Proxy vs Facade
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Two questions distinguish Adapter, Decorator, Proxy and Facade. What are they, and how does each pattern answer?
+
+*** Back
+1. Does the interface change? Adapter: yes (converts); Facade: yes (new, simpler, over a subsystem); Decorator and Proxy: no.
+2. What does the wrapper add? Decorator: responsibilities, stackable; Proxy: control over access (lazy creation, remote, permissions, lifetime).
+
+*** Source
+Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+
+** Adapter vs Bridge
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Adapter and Bridge have similar structure. What distinguishes them?
+
+*** Back
+Timing and intent: Adapter is retrofitted to reconcile existing, unchangeable interfaces; Bridge is designed up front so an abstraction and its implementation hierarchies can vary independently.
+
+*** Source
+Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+
+** Forwarding wrapper via ~__getattr__~ leaks
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~class Logged~ forwards attributes via ~__getattr__~ to a wrapped list. What happens with ~w.append(4)~, ~len(w)~ and ~isinstance(w, list)~, and why?
+
+*** Back
+~append~ is forwarded; ~len(w)~ raises ~TypeError~ (special methods are looked up on the type, never via ~__getattr__~); ~isinstance~ is ~False~ (and ~w == inner~ is ~False~): wrappers break identity and type checks.
+
+*** Source
+Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+
+** Pimpl destructor placement
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a pimpl class holding ~std::unique_ptr<Impl>~, why must the destructor (and move ops) be defined in the ~.cpp~ file?
+
+*** Back
+~unique_ptr~'s deleter needs ~Impl~ complete. Defaulting the destructor in the header instantiates it in every client where ~Impl~ is incomplete — compile error ("invalid application of ~sizeof~ to incomplete type"). Declare in the header, ~= default~ in the ~.cpp~.
+
+*** Source
+Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+
+** Pimpl purpose and cost
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does the pimpl idiom buy, and what does it cost?
+
+*** Back
+A compilation firewall: private members and their headers leave the public header, so changing them doesn't recompile clients or change class size / ABI. Cost: a heap allocation per object and an extra indirection per call.
+
+*** Source
+Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+
+** Composite transparency vs safety
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Composite, what is the trade-off of declaring ~add~ / ~remove~ on the common Component interface vs only on Composite?
+
+*** Back
+On Component (transparent): clients treat leaves and composites uniformly, but ~add~ on a leaf fails at run time (LSP strain). Only on Composite (safe): the type system prevents it, but building trees needs type checks or downcasts.
+
+*** Source
+Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+
+** Strategy vs State vs Template Method
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Strategy, State and Template Method all vary behaviour. How do they differ in mechanism and in who switches the variant?
+
+*** Back
+Strategy: composition; the client picks the algorithm, usually once; variants are interchangeable. State: composition; the object switches itself as events arrive, states often choose the next state. Template Method: inheritance; fixed steps of a skeleton, chosen with the subclass.
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** Strategy: template parameter vs std::function
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In C++, what do you gain and lose by passing a strategy as a template parameter instead of ~std::function~?
+
+*** Back
+Gain: inlining, no type-erasure allocation or indirect call. Lose: run-time swapping, and each strategy makes a different type (~SortedVec<A>~ ≠ ~SortedVec<B>~). The STL uses the template form (~std::sort~ comparator, ~std::map~ ~Compare~).
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** NVI idiom
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the non-virtual interface (NVI) idiom and why use it for Template Method?
+
+*** Back
+The skeleton is a public non-virtual function; the steps are private virtuals (hooks with defaults, required steps pure virtual). The base controls order, pre/post-conditions, locking and logging, and subclasses can't skip them.
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** Observer: WeakSet of bound methods
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A Python event bus stores callbacks in a ~weakref.WeakSet~ and you subscribe ~view.on_change~. What happens and what should be used?
+
+*** Back
+Nothing is ever delivered: the bound method object is created on attribute access and dies immediately, so the set is empty. Use ~weakref.WeakMethod~ (or keep strong refs and unsubscribe explicitly).
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** Observer: unsubscribe during notify
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Observers ~a, b, c~ are in a Python list; ~a~ removes itself while the subject runs ~for cb in subs: cb()~. Which observers run, and what is the fix?
+
+*** Back
+~a~ and ~c~ — ~b~ is silently skipped because the list shifted under the iterator (in C++ it would invalidate iterators). Iterate over a snapshot: ~for cb in list(subs)~.
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** Observer: notify before state is consistent
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A subclass setter calls the base setter (which notifies observers) and then updates its own field. What goes wrong and how is it fixed?
+
+*** Back
+Observers read half-updated state. Notify only after all changes, e.g. from a template method in the base that applies the change hook first and calls ~notify()~ last.
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** When Command needs a class
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Closures already give queueing and delayed execution. When are explicit Command classes justified?
+
+*** Back
+When commands must be undone (store receiver, args and prior state; history list for undo/redo), persisted for replay (like a write-ahead log), or composed into macro commands (Composite).
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** Chain of Responsibility in logging
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How is Python ~logging~ a Chain of Responsibility, and what happens to a record when no handler is configured anywhere?
+
+*** Back
+A record on ~app.db~ goes to its handlers, then to ~app~'s and the root's unless ~propagate = False~. With no handlers, ~logging.lastResort~ prints ~WARNING~ and above to stderr and silently drops ~INFO~.
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+
+** Null Object: when not to
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When is a Null Object (do-nothing implementation) the wrong replacement for ~None~ / ~nullptr~?
+
+*** Back
+When absence matters to the caller (missing user, failed lookup): the null object hides the bug. Use it only when doing nothing is correct (e.g. ~logging.NullHandler~, ~contextlib.nullcontext~); otherwise return ~std::optional~ / ~None~.
+
+*** Source
+Behavioral Design Patterns: Strategy, State, Observer, Command and Others

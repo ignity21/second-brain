@@ -1,0 +1,137 @@
+:PROPERTIES:
+:ID:       86cf43eb-2140-4cc4-bf02-26e90168571d
+:ROAM_ALIASES: "行为型设计模式"
+:VERIFIED_WITH: GCC 16.2.1 -std=c++23, CPython 3.12.16 / 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
+:END:
+#+title: Behavioral Design Patterns: Strategy, State, Observer, Command and Others
+#+filetags: :Programming:
+
+* TOC :TOC_1:
+- [[#pattern-map][Pattern Map]]
+- [[#strategy-state-and-template-method][Strategy, State and Template Method]]
+- [[#observer][Observer]]
+- [[#command][Command]]
+- [[#chain-of-responsibility][Chain of Responsibility]]
+- [[#null-object][Null Object]]
+
+* Pattern Map
+Behavioral patterns assign /who does what and who tells whom/. In languages with first-class functions many of them shrink to "pass a callable"; the pattern names remain useful for the design decisions around them.
+
+| Pattern | Intent | Modern form |
+|---|---|---|
+| Strategy | swap one algorithm for another behind a fixed interface | a callable (~std::function~, template parameter, Python ~key=~) |
+| State | an object's behaviour depends on its current state, and the state changes | ~std::variant~ + ~std::visit~; ~Enum~ + transition table |
+| Template Method | fixed algorithm skeleton, subclasses fill in steps | non-virtual interface (NVI) in C++; ABC with ~abstractmethod~ in Python |
+| Observer | notify dependents when a subject changes | signals / slots, event emitters, callbacks lists, reactive streams |
+| Command | turn a request into an object: queue it, log it, undo it | a closure; a class only when undo or serialization is needed |
+| Iterator | traverse a collection without exposing its structure | built into both languages (STL iterators and ranges, Python's protocol) |
+| Chain of Responsibility | pass a request along handlers until one handles it | middleware stacks, ~logging~ propagation, exception handlers |
+| Null Object | a do-nothing implementation instead of null checks | ~logging.NullHandler~, ~contextlib.nullcontext~ |
+| Mediator, Memento, Visitor, Interpreter | central coordinator; snapshot for undo; double dispatch over a closed hierarchy; grammar as objects | know the names; Visitor is mostly replaced by ~std::visit~ / ~match~ |
+
+Iterator is covered as a language feature in [[id:a2807e14-ea95-4d42-aa97-eebdc0798c95][C++ STL Containers and Iterators]] and [[id:15739597-05cb-4b56-b09f-b8ac06fe038b][Python Iterators and Generators]].
+
+* Strategy, State and Template Method
+All three vary part of an object's behaviour; they differ in who chooses the variant and by what mechanism.
+
+| | Varies | Mechanism | Who switches | Variants know each other? |
+|---|---|---|---|---|
+| Strategy | the whole algorithm | composition (delegate to a held object) | the client, usually once | no; they are interchangeable alternatives for one goal |
+| State | all state-dependent behaviour | composition | the object itself, as events arrive; invisible to clients | yes; states often pick the next state |
+| Template Method | some steps of a fixed algorithm | inheritance | fixed when the subclass is chosen | no |
+
+** Strategy
+In C++ the choice is between compile-time and run-time binding:
+
+#+begin_src cpp
+template <class Cmp> struct SortedVec {       // compile time: inlined, no allocation,
+    std::vector<int> v; Cmp cmp;              // but SortedVec<A> and SortedVec<B> are different types
+    void add(int x) { v.insert(std::upper_bound(v.begin(), v.end(), x, cmp), x); }
+};
+
+struct Pricer {                               // run time: swappable per object,
+    std::function<double(double)> discount;   // type-erased (32 bytes here), indirect call
+    double price(double p) const { return discount(p); }
+};
+#+end_src
+
+The standard library uses the template form everywhere (~std::sort~'s comparator, ~std::map~'s ~Compare~, allocators). See [[id:76959270-4bbe-4a53-ab41-942a492f734b][C++ Callables]] for choosing between a template parameter, ~std::function~ and a function pointer.
+
+The remaining design question is how the strategy gets its data: /push/ (the context passes arguments; strategies may receive data they do not need) or /pull/ (the context passes itself; strategies call getters, which couples them to the context's interface).
+
+** State
+Three decisions:
+- *Who defines transitions.* The context (one place to read all transitions) or the states (each state returns its successor; easier to add states, but states depend on each other).
+- *State objects created on demand or up front.* Stateless state objects can be shared, even across contexts, and passed the context as an argument.
+- *Table-driven alternative.* When behaviour per state is trivial and the interesting part is the transition graph, a ~(state, event) → state~ table is clearer than a class per state.
+
+With ~std::variant~ each state carries its own data and the compiler checks that every state is handled:
+
+#+begin_src cpp
+struct Idle {}; struct Running { int pid; }; struct Stopped { int code; };
+using State = std::variant<Idle, Running, Stopped>;
+template <class... F> struct overloaded : F... { using F::operator()...; };
+
+State on_start(const State& s, int pid) {
+    return std::visit(overloaded{
+        [&](const Idle&) -> State { return Running{pid}; },
+        [&](const auto& other) -> State { return other; },   // ignored elsewhere
+    }, s);
+}
+#+end_src
+
+The OO version makes new /states/ cheap; the variant version makes new /events/ (operations) cheap.
+
+** Template Method and NVI
+In C++ write the skeleton as a public non-virtual function and the steps as private virtuals (the non-virtual interface idiom). The base class then controls ordering, pre- and post-conditions, locking and logging, and subclasses cannot skip them:
+
+#+begin_src cpp
+struct Exporter {
+    std::string run() { return header() + body() + footer(); }   // the template method
+    virtual ~Exporter() = default;
+private:
+    virtual std::string header() { return "<"; }   // hook: has a default
+    virtual std::string body() = 0;                // required step
+    virtual std::string footer() { return ">"; }
+};
+struct Csv : Exporter { std::string body() override { return "a,b"; } };
+// Csv{}.run() == "<a,b>"
+#+end_src
+
+Make the difference between /hooks/ (optional overrides with a default, often empty) and /required steps/ (pure virtual, or ~abstractmethod~ in [[id:734c0052-0cd7-49c7-badf-10019a558773][Python Abstract Class]]) explicit. This inversion, where the base calls the subclass, is the "Hollywood principle" (don't call us, we'll call you) that frameworks are built on. Strategy replaces the whole algorithm by delegation; Template Method replaces steps by inheritance, so prefer Strategy when the steps would be useful outside the hierarchy.
+
+* Observer
+Design decisions:
+- *Push or pull.* Push sends the changed data in ~update(data)~ (most common; the subject guesses what observers need). Pull sends only the subject (~update(subject)~), and observers query what they need, which also tells an observer of several subjects which one changed.
+- *Who calls ~notify~.* Every setter (clients cannot forget, but a sequence of updates fires many notifications) or the client after a batch (efficient, but easy to forget).
+- *Interest filtering.* Register for a specific aspect (~attach(observer, aspect)~) so observers are not woken for irrelevant changes.
+- *Complex dependencies.* When one operation changes several subjects and observers should run once after all of them, a change manager (a Mediator) owns the subject–observer map and the update policy.
+
+Pitfalls, all of which show up in real event systems:
+- *Notifying before the state is consistent.* A subclass that calls the base setter (which notifies) and then updates its own fields lets observers read half-updated state. Notify from a template method after all changes.
+- *Lifetime.* The subject's list keeps observers alive (memory leak) or points to destroyed ones (dangling pointer). In C++ store ~weak_ptr~ and drop expired entries when notifying. In Python a ~WeakSet~ of bound methods is a trap: a bound method object is created on attribute access and dies at once, so the subscription silently vanishes. Use ~weakref.WeakMethod~:
+  #+begin_src python
+  bus.subs = weakref.WeakSet()
+  bus.subs.add(view.on_change)
+  len(bus.subs)   # 0: the callback is already gone, nothing is ever delivered
+  #+end_src
+- *Re-entrancy.* An observer that unsubscribes (or subscribes) during notification mutates the list being iterated. In Python, removing the current callback from a list during ~for cb in subs~ silently skips the next observer (~a, b, c~ delivered as ~a, c~); in C++ it invalidates iterators. Iterate over a snapshot.
+- *Update cascades.* An observer that modifies the subject triggers another round of notifications; without care this loops or delivers stale values.
+
+* Command
+A command object packages a receiver, an action and its arguments behind ~execute()~. With closures, a ~std::function<void()>~ or a Python callable already gives queueing, delayed execution and callbacks. Write explicit command classes only when the command must also:
+- *undo*: store the receiver, the arguments and the receiver's prior state (or a Memento); a history list of executed commands gives undo / redo by walking backwards and forwards;
+- *persist*: serialize commands to replay them after a crash (a write-ahead log is this idea);
+- *compose*: a macro command is a Composite of commands ([[id:27dfbc5a-c083-490b-9d3a-c3a0d4ad21df][Structural Design Patterns]]).
+
+* Chain of Responsibility
+Each handler either handles the request or passes it to its successor. Senders do not know which handler acts, and handlers can be added or reordered at run time. Common shapes: web middleware, GUI events bubbling up a widget tree (the successor is the parent in a Composite), and Python ~logging~, where a record logged on ~app.db~ also goes to the handlers of ~app~ and the root unless ~propagate = False~.
+
+Two consequences to design for:
+- *Nothing guarantees handling.* Put a terminal handler at the end. ~logging~ has one built in: with no handlers anywhere, ~logging.lastResort~ prints records of level ~WARNING~ and above to stderr, and drops ~INFO~ silently.
+- *Hard to trace.* Which handler acted is a run-time property; log it.
+
+* Null Object
+Replace "no collaborator" (~None~ / ~nullptr~ plus checks at every use) with an object that implements the interface and does nothing: ~logging.NullHandler~ in libraries (so an unconfigured library does not fall through to the last-resort handler), ~contextlib.nullcontext~ when a ~with~ block's resource is optional, a ~NullIterator~ for tree leaves.
+
+Use it only when "do nothing" is a correct behaviour. When absence matters to the caller (a missing user, a failed lookup), a null object hides the bug; return ~std::optional~ / ~None~ and make the caller decide.

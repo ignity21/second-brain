@@ -1,0 +1,11 @@
+:PROPERTIES:
+:ID:       638ea90d-436b-4342-9d24-86e8c5c8dcb6
+:ROAM_ALIASES: "设计模式"
+:END:
+#+title: Design Patterns
+#+filetags: :Programming:
+
+* [[id:e699f242-54fd-48a6-b82a-5518b20a83c3][SOLID and Design Principles]]
+* [[id:2f80122f-03c6-49f0-af0f-333cd2f80cca][Creational Patterns]]
+* [[id:27dfbc5a-c083-490b-9d3a-c3a0d4ad21df][Structural Patterns]]
+* [[id:86cf43eb-2140-4cc4-bf02-26e90168571d][Behavioral Patterns]]

@@ -1,0 +1,101 @@
+:PROPERTIES:
+:ID:       27dfbc5a-c083-490b-9d3a-c3a0d4ad21df
+:ROAM_ALIASES: "结构型设计模式"
+:VERIFIED_WITH: GCC 16.2.1 -std=c++23, CPython 3.12.16 / 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
+:END:
+#+title: Structural Design Patterns: Adapter, Decorator, Proxy, Facade, Bridge and Composite
+#+filetags: :Programming:
+
+* TOC :TOC_1:
+- [[#pattern-map][Pattern Map]]
+- [[#telling-the-wrappers-apart][Telling the Wrappers Apart]]
+- [[#decorator-pattern-vs-python-decorators][Decorator Pattern vs Python Decorators]]
+- [[#bridge-and-the-pimpl-idiom][Bridge and the Pimpl Idiom]]
+- [[#composite-transparency-vs-safety][Composite: Transparency vs Safety]]
+- [[#pitfalls][Pitfalls]]
+
+* Pattern Map
+Structural patterns are mostly /one object wrapping or holding another/. The class diagrams look alike; the intent is what differs.
+
+| Pattern | Intent | Everyday instances |
+|---|---|---|
+| Adapter | make an existing interface fit the one a client expects | wrapping a C library in a C++ class; ~std::stack~ over ~std::deque~ |
+| Decorator | add behaviour to an object at run time, same interface, stackable | buffered / compressed streams; middleware wrapping a handler |
+| Proxy | stand in for an object to control access: lazy creation, remote call, permissions, lifetime | smart pointers; RPC stubs; ORM lazy-loaded relationships |
+| Facade | one simple entry point over a subsystem of many classes | ~requests.get()~ over ~Session~; a library's top-level package |
+| Bridge | split an abstraction and its implementation into two hierarchies that vary independently | pimpl; GUI toolkit over platform backends; ~logging~ loggers over handlers |
+| Composite | treat a tree of objects and a single object through one interface | DOM, file systems, ASTs, scene graphs, macro commands |
+| Flyweight | share immutable parts among many fine-grained objects | interned strings, glyph objects; know the name only |
+
+* Telling the Wrappers Apart
+| | Interface towards the client | Wraps | Stacks? | Decided |
+|---|---|---|---|---|
+| Adapter | /different/ from the wrapped object's | one existing object (or several) | rarely | after the fact, to integrate code you cannot change |
+| Decorator | same, sometimes extended | one component | yes, by design | at run time, per object |
+| Proxy | same | one subject, which it may create, locate or guard | usually one layer | when the subject's access must be controlled |
+| Facade | new, simpler | a whole subsystem | no | to hide a subsystem; clients may bypass it |
+| Bridge | the abstraction's own | an implementor object | no | up front, when two dimensions will vary |
+
+Two quick questions settle most cases: /does the interface change?/ (Adapter, Facade: yes) and /what does the wrapper add?/ (Decorator: responsibilities; Proxy: control over access). Adapter and Bridge share a structure; Adapter is retrofitted to reconcile existing interfaces, Bridge is designed in so both sides can evolve.
+
+Class adapter (inherit from the adaptee) vs object adapter (hold it): the class form can override some adaptee behaviour but adapts exactly one concrete class; the object form adapts any subclass of the adaptee, or several adaptees. Prefer the object form.
+
+* Decorator Pattern vs Python Decorators
+Python's ~@decorator~ syntax wraps a /function or class at definition time/ and replaces the name ([[id:40d506d8-6dab-477f-8beb-9a4029ce2b2b][Python Decorators]]). The Decorator pattern wraps an /object at run time/, and the wrapped object stays usable on its own. They share the idea "same interface, extra behaviour"; ~functools.wraps~ and the pattern's common base class solve the same problem of looking like the original.
+
+A forwarding wrapper built with ~__getattr__~ is the usual quick decorator or proxy in Python, and it leaks in three ways:
+
+#+begin_src python
+class Logged:
+    def __init__(self, inner): self._inner = inner
+    def __getattr__(self, name): return getattr(self._inner, name)
+
+w = Logged([1, 2, 3])
+w.append(4)              # forwarded: inner is [1, 2, 3, 4]
+len(w)                   # TypeError: object of type 'Logged' has no len()
+isinstance(w, list)      # False
+w == w._inner            # False
+#+end_src
+
+- Special methods are looked up on the /type/, so ~__getattr__~ never sees ~len~, ~iter~, ~+~ or ~with~; forward each one you need explicitly ([[id:a3110111-10ce-45d0-8a91-b0f17dfde287][Python Attribute Lookup and Descriptors]]).
+- Identity and type checks see the wrapper, not the wrapped object. Code that uses ~is~, ~isinstance~, ~==~ or a set / dict of objects behaves differently once something is decorated; the same holds in C++ for ~dynamic_cast~ and pointer comparison.
+
+* Bridge and the Pimpl Idiom
+C++ pimpl ("pointer to implementation") is a degenerate Bridge with one implementor: the public class holds ~std::unique_ptr<Impl>~ and forwards to it. The point is not polymorphism but a /compilation firewall/: private members and their headers move out of the public header, so changing them does not recompile clients and does not change the class's size or ABI.
+
+#+begin_src cpp
+// widget.h
+class Widget {
+public:
+    Widget();
+    ~Widget();                              // declared only
+    Widget(Widget&&) noexcept;
+    Widget& operator=(Widget&&) noexcept;
+private:
+    struct Impl;
+    std::unique_ptr<Impl> p_;
+};
+
+// widget.cpp
+struct Widget::Impl { int v = 42; };
+Widget::Widget() : p_(std::make_unique<Impl>()) {}
+Widget::~Widget() = default;                // here Impl is complete
+Widget::Widget(Widget&&) noexcept = default;
+Widget& Widget::operator=(Widget&&) noexcept = default;
+#+end_src
+
+The destructor and move operations must be /defined/ in the ~.cpp~. Writing =~Widget() = default;= in the header makes every client instantiate ~unique_ptr<Impl>~'s deleter where ~Impl~ is incomplete; GCC 16 rejects it with "invalid application of ~sizeof~ to incomplete type ~Widget::Impl~". Cost: one heap allocation per object and an extra indirection per call, which matters in hot paths.
+
+* Composite: Transparency vs Safety
+The design choice in Composite is where child-management operations (~add~, ~remove~, ~children~) live:
+- On the common ~Component~ interface (transparent): clients treat leaves and composites identically, but calling ~add~ on a leaf must fail at run time, an LSP strain.
+- Only on ~Composite~ (safe): the type system prevents adding to a leaf, but clients need a type check or downcast to build trees.
+
+Other decisions: whether children keep a parent pointer (needed for upward traversal and Chain of Responsibility; in C++ make it a raw or ~weak_ptr~ back-pointer so the tree does not form ~shared_ptr~ cycles, see [[id:474df27e-ed1f-42f0-997f-633339b91cb5][C++ RAII and Smart Pointers]]), and whether child order is meaningful (ASTs: yes; sets of shapes: no).
+
+* Pitfalls
+- *Remote proxies make network calls look local.* A method call that can take 100 ms, time out, or half-succeed hides behind the same syntax as a field read; callers loop over it or call it while holding locks. Make remoteness visible in the interface (async, explicit errors, batching).
+- *Proxy that lazily creates its subject* is not thread-safe unless creation is guarded; it is lazy singleton initialization again (see [[id:2f80122f-03c6-49f0-af0f-333cd2f80cca][Creational Design Patterns]]).
+- *Decorator stacks are order-sensitive* (compress then encrypt ≠ encrypt then compress) and hard to debug: a stack trace shows ten wrappers. Keep each decorator small and name the composition in one place.
+- *Facade that grows into a god object.* A facade should only delegate; when it accumulates business logic, clients that bypass it see different behaviour.
+- *~std::auto_ptr~*, the source's proxy example, was deprecated in C++11 and removed from the standard in C++17; use ~std::unique_ptr~. libstdc++ 16 still compiles it with a deprecation warning even under ~-std=c++23~, so old code builds and misleads.
