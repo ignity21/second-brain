@@ -19,7 +19,8 @@ In Polars, which operation should you use to keep only rows whose ~price~ is bel
 *** Back
 Use ~df.filter(pl.col("price") < 500)~ to retain matching rows. Use ~df.select(...)~ to select or compute the output columns.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Select Columns by Data Type
 :PROPERTIES:
@@ -38,7 +39,8 @@ import polars.selectors as cs
 df.select(cs.string())
 #+end_src
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Alias a Computed Column
 :PROPERTIES:
@@ -56,7 +58,8 @@ How can a ~select~ expression create a rounded 20%-discounted ~price~ column nam
 
 ~alias~ gives a computed expression its output-column name.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Update or Add Columns
 :PROPERTIES:
@@ -78,7 +81,8 @@ df.with_columns(pl.col("bedrooms").cast(pl.Int16))
 
 It returns a DataFrame with the expression results added or replacing same-named columns.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Avoid Python UDFs for Simple Expressions
 :PROPERTIES:
@@ -94,7 +98,8 @@ You need to double every value in a Polars ~review~ column. Why is ~(pl.col("rev
 *** Back
 The native expression stays in Polars' optimized execution path and is clearer. Reserve ~map_elements~ for logic that is genuinely easier in Python, requires a third-party Python function, or does not need performance.
 
-Source: Polars Core Operations, Polars
+*** Source
+Polars Core Operations, Polars
 
 ** Concatenate Different Schemas
 :PROPERTIES:
@@ -110,7 +115,8 @@ Which ~pl.concat~ strategy combines DataFrames by rows when their column sets di
 *** Back
 Use ~pl.concat([df1, df2], how="diagonal")~. It combines rows while accommodating differing columns. Use ~how="vertical"~ when the schemas are the same.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Concatenate Columns by Position
 :PROPERTIES:
@@ -125,7 +131,8 @@ Two Polars DataFrames have rows in the intended order, and you want to place the
 *** Back
 ~pl.concat([df1, df2], how="horizontal")~. Rows align by position, not by a key. In current Polars, the frames must have equal heights; use ~how="horizontal_extend"~ if you want shorter frames padded with nulls.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Coalesce Join Keys
 :PROPERTIES:
@@ -145,7 +152,8 @@ Pass ~coalesce=True~ to ~join~, for example:
 df1.join(df2, on=["key1", "key2"], how="full", coalesce=True)
 #+end_src
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Join on Multiple Conditions
 :PROPERTIES:
@@ -170,7 +178,8 @@ restaurants.join_where(
 
 It returns only pairs satisfying both conditions; duplicate column names need the right-side suffix in predicates.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** As-of Join Strategy
 :PROPERTIES:
@@ -186,7 +195,8 @@ For a time-series ~join_asof~, what does the ~backward~ strategy match for each 
 *** Back
 It matches the latest right-side value at or before the left timestamp; it never matches future data. Sort both inputs on the join key before the join.
 
-Source: Polars Core Operations
+*** Source
+Polars Core Operations
 
 ** Start a Lazy CSV Query
 :PROPERTIES:
@@ -201,7 +211,8 @@ You want Polars to optimize a CSV transformation before reading and executing it
 *** Back
 Start with ~pl.scan_csv("data.csv")~, then chain expressions and call ~.collect()~ when you need the result. This creates a lazy query that Polars can optimize before execution.
 
-Source: Polars
+*** Source
+Polars
 
 ** Lazy Execution Boundary
 :PROPERTIES:
@@ -217,7 +228,8 @@ With ~pl.scan_csv("data.csv").select(...)~, which method shows the optimized que
 *** Back
 ~.explain()~ displays the optimized plan. ~.collect()~ executes that optimized lazy query and returns the result.
 
-Source: Polars
+*** Source
+Polars
 
 ** Find Rows with Missing Values
 :PROPERTIES:
@@ -232,7 +244,8 @@ How do you keep only rows where the Polars ~price~ column is null?
 *** Back
 ~df.filter(pl.col("price").is_null())~
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Drop Nulls by Scope
 :PROPERTIES:
@@ -248,7 +261,8 @@ What is the difference between ~df.drop_nulls()~ and ~df.drop_nulls(subset="sing
 *** Back
 The first removes rows with a null in any column. The second considers nulls only in the ~singles~ column.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Fill Nulls with a Statistic
 :PROPERTIES:
@@ -266,7 +280,8 @@ How can you replace null values in ~review~ with the mean of the non-null ~revie
 df.with_columns(pl.col("review").fill_null(pl.col("review").mean()))
 #+end_src
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Deduplicate by Key
 :PROPERTIES:
@@ -282,7 +297,8 @@ How do ~df.unique()~ and ~df.unique(subset=["name", "gender"])~ differ?
 *** Back
 ~df.unique()~ keeps one copy of each fully duplicated row. With ~subset~, rows are considered duplicates when those specified columns have the same values. By default, Polars does not guarantee which duplicate row is kept; specify ~keep="first"~ or ~keep="last"~ when that matters.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Count Rows per Group
 :PROPERTIES:
@@ -298,7 +314,8 @@ Inside ~df.group_by("type", "bedrooms").agg(...)~, which expression counts the r
 *** Back
 Use ~pl.len()~.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Aggregate Two Statistics per Group
 :PROPERTIES:
@@ -318,7 +335,8 @@ df.group_by("type").agg(
 )
 #+end_src
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Count Values in One Column
 :PROPERTIES:
@@ -333,7 +351,8 @@ How do you produce a frequency table for the values in the Polars ~category~ col
 *** Back
 ~df["category"].value_counts(sort=True)~ returns each value and its count, sorted by count descending.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Pivot Arguments
 :PROPERTIES:
@@ -353,7 +372,8 @@ df.pivot(on="Product", index="Month", values="Sales")
 
 Use ~aggregate_function~ too when multiple input rows would map to the same output cell.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Unpivot Product Columns
 :PROPERTIES:
@@ -378,7 +398,8 @@ df.unpivot(
 
 ~unpivot~ turns selected columns into category/value rows.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Categorize by Fixed Thresholds
 :PROPERTIES:
@@ -393,7 +414,8 @@ Scores must use fixed bands at 40 and 70, regardless of the dataset's distributi
 *** Back
 ~pl.col("score").bin_intervals([40, 70], labels=["low", "medium", "high"], right_closed=True)~. Then 40 belongs to ~low~ and 70 to ~medium~. The source notes use ~cut~, which Polars 2.0 deprecates in favor of ~bin_intervals~.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Categorize by Quantiles
 :PROPERTIES:
@@ -408,7 +430,8 @@ You want score bands based on the dataset's 25th and 75th percentiles. Which Pol
 *** Back
 ~pl.col("score").bin_quantiles([0.25, 0.75], labels=["low", "medium", "high"], right_closed=True)~. Its numeric breakpoints depend on the data; fixed-interval binning uses specified values. The source notes use ~qcut~, which Polars 2.0 deprecates in favor of ~bin_quantiles~.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Conditional Category Priority
 :PROPERTIES:
@@ -423,7 +446,8 @@ A ~capacity~ of 120 satisfies both ~capacity > 100~ and ~capacity >= 20~. In a P
 *** Back
 Put the ~capacity > 100~ condition first. Polars takes the result from the first true condition; later conditions do not override it.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Rank Tied Values
 :PROPERTIES:
@@ -438,7 +462,8 @@ For ascending Polars values ~10, 10, 20~, what ranks do the two 10s receive with
 *** Back
 Default ~average~ gives both 10s rank ~1.5~; ~method="min"~ gives both rank ~1~. The 20 gets rank ~3~ in either case.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Composite Identifier Caveat
 :PROPERTIES:
@@ -454,7 +479,8 @@ Does ~pl.concat_str("business", "location", separator=", ")~ automatically creat
 *** Back
 No. It creates a composite string. The combination of ~business~ and ~location~ must itself be unique, and the separator must not allow ambiguous combinations that collide.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Literal String Replacement
 :PROPERTIES:
@@ -474,7 +500,8 @@ Why might ~pl.col("location").str.replace("Rd.", "Road")~ give an unexpected res
 pl.col("location").str.replace("Rd.", "Road", literal=True)
 #+end_src
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Extract a Regex Capture Group
 :PROPERTIES:
@@ -490,7 +517,8 @@ What does ~pl.col("business").str.extract(r"(burger|coffee)")~ return for a stri
 *** Back
 It returns ~null~. ~str.extract~ returns the text matched by the regular expression capture group in parentheses.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Case-insensitive Text Search
 :PROPERTIES:
@@ -512,7 +540,8 @@ pl.col("business").str.to_lowercase().str.contains("burger")
 
 ~str.contains~ is case-sensitive by default and interprets its pattern as a regular expression.
 
-Source: Practical Data Transformation with Polars
+*** Source
+Practical Data Transformation with Polars
 
 ** Parse a Custom Datetime Format
 :PROPERTIES:
@@ -529,7 +558,8 @@ The string column ~time~ contains values like ~01/10/2026 12:30~. How do you par
 pl.col("time").str.strptime(pl.Datetime, "%d/%m/%Y %H:%M")
 #+end_src
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Extract a Calendar Date
 :PROPERTIES:
@@ -544,7 +574,8 @@ How do you derive a ~date~ column from a Polars ~Datetime~ column named ~time~ w
 *** Back
 ~df.with_columns(pl.col("time").dt.date().alias("date"))~
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Build Time-Based Aggregation Windows
 :PROPERTIES:
@@ -559,7 +590,8 @@ You need one aggregate row per six-hour time window from timestamped ~prices~. W
 *** Back
 ~prices.sort("time").group_by_dynamic("time", every="6h").agg(...)~. The time index must be sorted ascending before dynamic grouping.
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Dynamic Window Start and Length
 :PROPERTIES:
@@ -574,7 +606,8 @@ In ~group_by_dynamic("time", every="1h", period="2h")~, how often do windows sta
 *** Back
 Windows start every hour and each lasts two hours. They overlap, so a row can belong to multiple windows. If ~period~ is omitted, it defaults to ~every~.
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Row-Count Rolling Mean
 :PROPERTIES:
@@ -589,7 +622,8 @@ For prices already in time order, how do you add a moving average over the curre
 *** Back
 ~prices.with_columns(pl.col("price").rolling_mean(window_size=7).alias("ma7"))~. The window uses seven observations; it is not a seven-day window.
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Time-Based Rolling Average
 :PROPERTIES:
@@ -610,7 +644,8 @@ prices.sort("time").rolling(index_column="time", period="3h").agg(
 
 This uses elapsed time, while ~rolling_mean(window_size=7)~ uses a count of observations.
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Keep Rows While Adding a Group Mean
 :PROPERTIES:
@@ -625,7 +660,8 @@ How do you add the mean ~price~ for each ~hour~ to every original row, without c
 *** Back
 ~prices.with_columns(pl.col("price").mean().over("hour").alias("hourly_avg"))~. The ~over("hour")~ window broadcasts each group result to its rows.
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Add a Running Total
 :PROPERTIES:
@@ -640,7 +676,8 @@ For rows already in the intended order, how do you add a running total of ~preci
 *** Back
 ~prices.with_columns(pl.col("precipitation").cum_sum().alias("total_precipitation"))~. The cumulative sum follows the current row order, so sort first if order matters.
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Compare Each Row with Its Group Mean
 :PROPERTIES:
@@ -660,7 +697,8 @@ prices.with_columns(
 )
 #+end_src
 
-Source: Time Series with Polars
+*** Source
+Time Series with Polars
 
 ** Polars Expressions Do Not Touch Data
 :PROPERTIES:
@@ -675,7 +713,8 @@ Source: Time Series with Polars
 *** Back
 Nothing fails: it just returns a ~pl.Expr~, a tree that describes a computation and reads no data. The error appears only when a context (~select~, ~filter~, ...) evaluates the expression against a real frame.
 
-Source: Polars
+*** Source
+Polars
 
 ** Same Polars Expression in select and with_columns
 :PROPERTIES:
@@ -693,7 +732,8 @@ Source: Polars
 
 The expression is the same; the context decides the output shape.
 
-Source: Polars
+*** Source
+Polars
 
 ** Aggregate Inside a Polars filter
 :PROPERTIES:
@@ -708,7 +748,8 @@ Source: Polars
 *** Back
 Only the row with price 6. The mean (3.0) is computed over the whole frame inside the filter context and broadcast, so each price is compared with 3.0.
 
-Source: Polars
+*** Source
+Polars
 
 ** Referencing a Sibling Column in with_columns
 :PROPERTIES:
@@ -725,7 +766,8 @@ Expressions in one context are independent and all evaluated against the input f
 
 Fix: chain a second ~with_columns~, or reuse the expression: ~c=(pl.col("a") + 1) * 2~.
 
-Source: Polars
+*** Source
+Polars
 
 ** Default Output Name of a Polars Expression
 :PROPERTIES:
@@ -740,7 +782,8 @@ What is the output column name of ~df.select(pl.col("b") + pl.col("a"))~?
 *** Back
 ~b~. An expression's output name defaults to the first column it references; rename with ~alias~ or a keyword argument such as ~total=...~.
 
-Source: Polars
+*** Source
+Polars
 
 ** Duplicate Output Names in Polars select
 :PROPERTIES:
@@ -755,7 +798,8 @@ Why does ~df.select(pl.col("a").sum(), pl.col("a").max())~ raise ~DuplicateError
 *** Back
 Both outputs default to the name ~a~. Give them distinct names with ~alias~, keyword arguments (~a_sum=...~), or ~.name.suffix("_sum")~.
 
-Source: Polars
+*** Source
+Polars
 
 ** Memory Cost of Polars with_columns
 :PROPERTIES:
@@ -770,7 +814,8 @@ Polars DataFrames are immutable, so ~df.with_columns(...)~ returns a new frame. 
 *** Back
 No. The new frame points to the same memory buffers for unchanged columns; only the new or replaced columns are allocated.
 
-Source: Polars
+*** Source
+Polars
 
 ** Polars Eager Methods and the Lazy Engine
 :PROPERTIES:
@@ -787,7 +832,8 @@ Each eager call is a separate one-node query, so there is no whole pipeline for 
 
 Expression evaluation itself is the same Rust code in both modes.
 
-Source: Polars
+*** Source
+Polars
 
 ** Reading Order of a Polars Query Plan
 :PROPERTIES:
@@ -799,8 +845,8 @@ Source: Polars
 *** Text
 Polars ~explain()~ plans are read {{c1::bottom-up}}: the {{c2::scan}} is at the bottom, and the final result is at the top.
 
-*** Back
-Source: Polars
+*** Source
+Polars
 
 ** Predicate Pushdown in Polars explain
 :PROPERTIES:
@@ -815,7 +861,8 @@ Your lazy query has ~.filter(pl.col("price") < 500)~ after ~scan_csv~. In the op
 *** Back
 Predicate pushdown moved the filter into the scan, so rows are dropped while the CSV is parsed instead of after the whole file is loaded.
 
-Source: Polars
+*** Source
+Polars
 
 ** Projection Pushdown in Polars explain
 :PROPERTIES:
@@ -830,7 +877,8 @@ An optimized Polars plan shows ~Csv SCAN [data.csv]~ with ~PROJECT 2/4 COLUMNS~.
 *** Back
 Projection pushdown: later steps use only 2 of the file's 4 columns, so only those 2 are read and parsed.
 
-Source: Polars
+*** Source
+Polars
 
 ** Common-subexpression Elimination in Polars
 :PROPERTIES:
@@ -845,7 +893,8 @@ In an optimized Polars plan you see a temporary column named like ~__POLARS_CSER
 *** Back
 Common-subexpression elimination: a subexpression that appears more than once in the query is computed once into that temporary column and reused.
 
-Source: Polars
+*** Source
+Polars
 
 ** Collecting a LazyFrame Twice
 :PROPERTIES:
@@ -862,7 +911,8 @@ Each ~collect()~ runs the query from the source again, so shared work is done tw
 
 Also avoid collecting in the middle of a pipeline: optimization stops at each ~collect()~.
 
-Source: Polars
+*** Source
+Polars
 
 ** Streaming Engine in Polars 2.0
 :PROPERTIES:
@@ -879,7 +929,8 @@ It raises ~ArgumentRemovedError~ (deprecated in 1.25, removed in 2.0). Write ~lf
 
 In 2.0 the default ~engine="auto"~ already falls back to streaming; in 1.x it fell back to in-memory.
 
-Source: Polars
+*** Source
+Polars
 
 ** Python's Role in Polars Execution
 :PROPERTIES:
@@ -894,7 +945,8 @@ Polars is called from Python. Why doesn't the GIL limit its multi-core execution
 *** Back
 Python runs only while the query is being built; ~pl.Expr~ and ~pl.DataFrame~ are wrappers around Rust objects. Execution happens in Rust on a thread pool without holding the GIL, parallel across independent expressions and across chunks or groups of a column.
 
-Source: Polars
+*** Source
+Polars
 
 ** Limit Polars Threads
 :PROPERTIES:
@@ -909,7 +961,8 @@ How do you limit the number of threads Polars uses, and when must you do it?
 *** Back
 Set the ~POLARS_MAX_THREADS~ environment variable before ~import polars~; the thread pool size is fixed after import. Check it with ~pl.thread_pool_size()~.
 
-Source: Polars
+*** Source
+Polars
 
 ** Nulls in Integer Columns: Polars vs pandas
 :PROPERTIES:
@@ -924,7 +977,8 @@ Source: Polars
 *** Back
 Polars stores each column in the Arrow format: a buffer of values plus a validity bitmap (1 bit per row) that marks nulls. Missing values need no sentinel, so any type can hold nulls. pandas' default NumPy path uses NaN as the sentinel, which forces a float type.
 
-Source: Polars
+*** Source
+Polars
 
 ** Null vs NaN in a Polars Series
 :PROPERTIES:
@@ -939,7 +993,8 @@ For ~s = pl.Series([1.0, None, float("nan")])~, what are ~s.null_count()~ and ~s
 *** Back
 ~null_count()~ is 1 and ~mean()~ is NaN. The null lives in the validity bitmap and is skipped; NaN is an ordinary float value, so it takes part in the mean.
 
-Source: Polars
+*** Source
+Polars
 
 ** Treat NaN as Missing in Polars
 :PROPERTIES:
@@ -954,7 +1009,8 @@ A Polars float column contains NaN values. ~fill_null(0)~ leaves them unchanged.
 *** Back
 Convert them to null first: ~pl.col("x").fill_nan(None).fill_null(0)~. ~fill_null~ and ~drop_nulls~ only see nulls; use ~fill_nan~ and ~is_nan~ for NaN.
 
-Source: Polars
+*** Source
+Polars
 
 ** Chunked Columns After Polars concat
 :PROPERTIES:
@@ -969,7 +1025,8 @@ What does ~pl.concat([df1, df2], rechunk=False)~ do with the column memory, and 
 *** Back
 It only appends the inputs' Arrow arrays as extra chunks, without copying. ~rechunk()~ copies the chunks into one contiguous array; it is worth it when the frame will be scanned or randomly accessed repeatedly.
 
-Source: Polars
+*** Source
+Polars
 
 ** When Polars Is Not Faster Than pandas
 :PROPERTIES:
@@ -986,7 +1043,8 @@ In which three situations should you not expect Polars to beat pandas?
 2. Per-row Python functions (~map_elements~), which run at Python speed in either library.
 3. Code that keeps converting between Polars and pandas or NumPy.
 
-Source: Polars
+*** Source
+Polars
 
 ** Replacing a pandas Index in Polars
 :PROPERTIES:
@@ -1001,4 +1059,5 @@ pandas code uses ~set_index("id")~ and then ~df.loc[mask, cols]~. How do you exp
 *** Back
 Polars has no row index: keep ~id~ as an ordinary column and use ~df.filter(mask_expr).select(cols)~. There is no index alignment, and none of its cost.
 
-Source: Polars
+*** Source
+Polars

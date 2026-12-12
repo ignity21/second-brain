@@ -19,7 +19,8 @@ With ~location /api/ { ... }~ , what path does the backend receive for a request
 - With a URI part (trailing ~/~ ): the matched prefix ~/api/~ is replaced, so the backend gets ~/users~ .
 - Without a URI part: the original URI is passed unchanged, ~/api/users~ .
 
-Source: NGINX
+*** Source
+NGINX
 
 ** NGINX root vs alias
 :PROPERTIES:
@@ -35,7 +36,8 @@ For ~location /images/ { ... }~ and a request to ~/images/a.png~ , which file do
 - ~root /data;~ appends the whole URI: ~/data/images/a.png~ .
 - ~alias /data/;~ replaces the matched prefix: ~/data/a.png~ .
 
-Source: NGINX
+*** Source
+NGINX
 
 ** Ansible command vs shell module
 :PROPERTIES:
@@ -50,7 +52,8 @@ Source: NGINX
 *** Back
 ~-a~ alone runs the command module, which executes the program directly without a shell, so ~|~ and ~grep~ are passed to ~cat~ as file names. Use ~-m ansible.builtin.shell -a "..."~ for pipes, redirects and variables.
 
-Source: Ansible
+*** Source
+Ansible
 
 ** Kubernetes Service without endpoints
 :PROPERTIES:
@@ -65,7 +68,8 @@ Source: Ansible
 *** Back
 The Service's selector does not match the Pods' labels, so no Pod is selected. Compare ~spec.selector~ with the Pod labels ( ~kubectl get pods --show-labels~ ).
 
-Source: Docker and Kubernetes Basics
+*** Source
+Docker and Kubernetes Basics
 
 ** mise 与 uv：uv 项目的 Python 解释器由谁管
 :PROPERTIES:
@@ -80,4 +84,5 @@ Source: Docker and Kubernetes Basics
 *** Back
 由 uv 决定：版本写在 ~.python-version~ 和 ~pyproject.toml~ 的 ~requires-python~ ，项目的 ~mise.toml~ 不再写 python，避免两个来源。mise 的全局 python 基本不影响：uv 默认优先用自己管理的解释器，mise 装的只被当作 ~PATH~ 上的系统 Python，只有版本恰好匹配时才会用到。mise 负责项目之外的默认 python 和其他语言；可设 ~python.uv_venv_auto = "source"~ 让 mise 进入目录时自动激活 uv 的 ~.venv~ 。
 
-Source: mise Development Tool Manager
+*** Source
+mise Development Tool Manager

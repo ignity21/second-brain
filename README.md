@@ -88,6 +88,8 @@
 
 「给 X 笔记做卡片」或「改某张卡」。卡片在 `ankinotes/<领域>.org`，每个大类一个 Deck。写完并通过检查后，agent 会用 anki-editor 推送到 Anki；需要先打开 Anki（AnkiConnect 插件要启用），没打开时 agent 会说明未推送。自己在 Emacs 里推送用 `C-c n k p`。
 
+每张卡的来源笔记写在可选的 `Source` 字段里，在 Anki 浏览器中可以用 `Source:*Signals*` 按来源筛卡。卡片样式（Rosé Pine，跟随 Anki 的夜间模式切换浅色 / 深色）在 `ankinotes/note-types/`；改样式时说「改卡片样式」，agent 改完后用 `scripts/anki_note_types.py` 应用到 Anki。
+
 ### 找回没做完的事
 
 「还有什么没做」或「接着之前的 X」。agent 会列出未完成的任务文件：

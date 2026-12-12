@@ -18,7 +18,8 @@ After training a polynomial regression model, J_train is high and J_cv ≈ J_tra
 *** Back
 High bias (underfitting). High bias shows up as J_train itself being high, with J_cv close to J_train; high variance instead shows a low J_train but a J_cv much larger than J_train.
 
-Source [[id:c333e044-3b51-4604-b7f9-0295cd412189][Bias/Variance]]
+*** Source
+Bias/Variance
 
 ** Raising the classification threshold's effect on Precision/Recall
 :PROPERTIES:
@@ -33,7 +34,8 @@ In a logistic regression rare-disease classifier, raising the prediction thresho
 *** Back
 Precision goes up, recall goes down. A higher threshold means the model only predicts positive when very confident (predicted probability ≥ 0.7), so false positives drop (precision ↑), but more actual positive cases that fall below the confidence bar get missed, so false negatives rise (recall ↓).
 
-Source [[id:21f0b9c3-bda5-47cd-82e2-a885400f71c1][Precision and Recall]]
+*** Source
+Precision and Recall
 
 ** F1 score formula
 :PROPERTIES:
@@ -45,8 +47,8 @@ Source [[id:21f0b9c3-bda5-47cd-82e2-a885400f71c1][Precision and Recall]]
 *** Text
 The F1 score is the {{c1::harmonic mean}} of precision (P) and recall (R), computed as {{c2::F1 = 2PR/(P+R)}}, used to trade off the two automatically instead of picking a threshold by hand.
 
-*** Back
-Source [[id:21f0b9c3-bda5-47cd-82e2-a885400f71c1][Precision and Recall]]
+*** Source
+Precision and Recall
 
 ** Shrinkage term in regularized gradient descent
 :PROPERTIES:
@@ -61,7 +63,8 @@ For j ≥ 1, the gradient descent update for regularized linear regression can b
 *** Back
 Before the usual gradient update, $\theta_j$ is multiplied by the shrinkage factor $(1 - \alpha\lambda)$, which is slightly less than 1. This pulls $\theta_j$ a little toward zero at every step; a larger $\lambda$ produces stronger shrinkage and therefore resists large coefficients.
 
-Source: Gradient Descent
+*** Source
+Gradient Descent
 
 ** Choosing between GridSearchCV and RandomizedSearchCV
 :PROPERTIES:
@@ -76,4 +79,5 @@ When there are many hyperparameters and each has many candidate values, why is R
 *** Back
 GridSearchCV exhaustively fits every combination, so the number of fits grows fast with the number of combinations; RandomizedSearchCV instead samples a fixed number of random combinations from the space, reaching a near-optimal result with far fewer fits, making it a better fit for high-dimensional searches with many candidate values.
 
-Source [[id:5461b659-bc1a-4594-b7fb-8388345187d3][Cross-validation]]
+*** Source
+Cross-validation

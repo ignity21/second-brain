@@ -17,9 +17,12 @@ description: Create or modify Anki cards in ankinotes/*.org. Use when the user a
 
 | `ANKI_NOTE_TYPE` | 字段（三级标题） | 填写要求 |
 |---|---|---|
-| `CC Basic` | `Front` / `Back` | 两个字段都填写 |
-| `CC Basic (R)` | `Front` / `Back` | 两个字段都填写 |
-| `CC Cloze` | `Text` / `Back` | `Text` 必填；`Back` 仅用于补充说明，无需补充时省略整个 `*** Back` 标题及内容 |
+| `CC Basic` | `Front` / `Back` / `Source` | `Front`、`Back` 必填；`Source` 可选 |
+| `CC Basic (R)` | `Front` / `Back` / `Source` | 同上 |
+| `CC Cloze` | `Text` / `Back` / `Source` | `Text` 必填；`Back` 仅用于补充说明，`Source` 可选 |
+
+- 字段按上表顺序写；可选字段没有内容时省略整个三级标题，推送时为空。这依赖 Doom 配置中的 advice（`~/.config/doom/modules/cc/notes/+integrations.el` 的 `cc/anki-optional-fields`）；anki-editor 默认会把缺的那个字段填成卡片标题，新增可选字段时要同步改这个列表。
+- 笔记类型的模板和样式（Rosé Pine 主题，跟随 Anki 夜间模式切换浅色 / 深色）保存在 `ankinotes/note-types/`。改动后在 Anki 打开时运行 `python3 scripts/anki_note_types.py` 应用（先 `--dry-run`；`--preview <html>` 不需要 Anki，渲染浅色和深色示例）。增删字段是 Anki 的结构变更，下次同步 AnkiWeb 需要单向全量同步，先告诉用户。
 
 Cloze 在 `Text` 中直接使用 Anki 标准挖空语法，例如 `This is a {{c1::apple::hint}}.`。其中 `c1` 是挖空编号，`apple` 是答案，`hint` 是提示；不需要提示时写作 `{{c1::apple}}`。
 
@@ -43,6 +46,9 @@ Cloze 在 `Text` 中直接使用 Anki 标准挖空语法，例如 `This is a {{c
 
 *** Back
 <answer>
+
+*** Source
+<source note title>
 ```
 
 ## Cloze 示例
@@ -71,7 +77,7 @@ This is a {{c1::apple::hint}}.
 - `CC Basic` 用于场景题、比较题、代码求值；`CC Cloze` 用于上下文完整且只有一个关键缺口的简短事实。不要挖空整段代码或在一张卡里测试多个互不相关的答案。
 - 答案先给直接结论，再给必要的理由或简短例子；避免含糊表述和多余背景。代码卡应能通过阅读推导，不依赖未写出的变量或配置。
 - 卡片语言跟随来源笔记：笔记以英语撰写就用英语制卡，中文笔记用中文；同一来源笔记内保持语言一致，不按习惯默认使用中文。
-- 从 org-roam 笔记提炼时，在 `Back` 中附来源笔记标题，例如 `Source: Gradient Descent`；多个来源逐项列出标题。不要使用 org-roam 链接，以免同步到 Anki 后产生失效链接。Cloze 需要来源时用 `Back` 补充；纯个人经验也要标明其适用范围。
+- 从 org-roam 笔记提炼时，在 `Source` 字段写来源笔记的标题（`#+title`），不加 `Source:` 前缀，例如 `Gradient Descent`；多个来源用 `; ` 分隔写在一行。不要使用 org-roam 链接，以免同步到 Anki 后产生失效链接。不来自笔记的卡片省略 `Source`；纯个人经验在答案中标明其适用范围。
 - 卡片中的图片可直接使用相对路径链接，例如 `[[file:../roamnotes-v2/Python/images/example.webp]]`；上传 Anki 时作为媒体记录。
 - 数学公式使用 Org 的 `$...$`（行内）或 `$$...$$`（块级）LaTeX 语法；同步器会将其转为 Anki 的 MathJax，而不是需要外部 LaTeX 程序生成的图片。不要把公式伪装成图片链接，也不要在公式前后遗留空的图片占位。
 - 行内代码一律用 `~code~`，不用 `=verbatim=`：代码中常含 `=`（如 `on="key"`、`literal=True`），后面紧跟 `"`、`[` 等字符时，Org 会把它当作 verbatim 的结束标记，导致代码被截断。两段代码之间不要只用 `/` 连接（如 `~a~/~b~` 会被解析成一段），改用 `and` 或 `、` 连接。

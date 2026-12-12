@@ -1,0 +1,252 @@
+/* Shared styling of the CC note types (CC Basic, CC Basic (R), CC Cloze).
+   Applied to Anki with scripts/anki_note_types.py.
+   Palette: Rosé Pine (dawn for light, main for dark), values from
+   ~/repos/ankinote-ai src/ankinote/themes/palettes.json, whose light
+   muted / accent tones are darkened for contrast. Rules below refer only
+   to the --cc-* tokens; night mode swaps the token values. */
+
+.card {
+  --cc-outer: #F2E9E1;
+  --cc-tile: #FFFAF3;
+  --cc-border: #DFDAD9;
+  --cc-fg: #575279;
+  --cc-muted: #6E6A8A;
+  --cc-accent: #7A6397;
+  --cc-accent2: #A5546B;
+  --cc-ok: #286983;
+  --cc-warn: #A1650F;
+  --cc-sel: #F2E9E1;
+  --cc-code: #EFE6DE;
+
+  --cc-sans: system-ui, -apple-system, "Segoe UI", "Source Sans 3",
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC",
+    "Microsoft YaHei", sans-serif;
+  --cc-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SF Mono",
+    Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+}
+
+.card.nightMode,
+.card.night_mode,
+.nightMode .card,
+.night_mode .card {
+  --cc-outer: #191724;
+  --cc-tile: #1F1D2E;
+  --cc-border: #393552;
+  --cc-fg: #E0DEF4;
+  --cc-muted: #A6A3C2;
+  --cc-accent: #C4A7E7;
+  --cc-accent2: #EBBCBA;
+  --cc-ok: #9CCFD8;
+  --cc-warn: #F6C177;
+  --cc-sel: #2A273F;
+  --cc-code: #26233A;
+}
+
+html {
+  font-size: clamp(16px, 2.6vw, 20px);
+}
+
+.card {
+  font-family: var(--cc-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  text-align: left;
+  color: var(--cc-fg);
+  background: var(--cc-outer);
+  min-height: 100vh;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 1rem 0.85rem 1.6rem;
+  max-width: 46rem;
+}
+
+/* Layout: question tile, answer tile, source footer */
+.cc-tile {
+  background: var(--cc-tile);
+  border: 1px solid var(--cc-border);
+  border-radius: 10px;
+  padding: 1.1rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.cc-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--cc-accent);
+  margin-bottom: 0.7rem;
+}
+
+.cc-eyebrow .cc-reverse {
+  color: var(--cc-accent2);
+}
+
+.cc-question {
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.cc-question pre,
+.cc-question table {
+  font-weight: normal;
+}
+
+.cc-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cc-accent);
+  margin-bottom: 0.45rem;
+}
+
+.cc-source {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.82rem;
+  color: var(--cc-muted);
+  padding: 0 0.2rem;
+}
+
+.cc-source .cc-label {
+  margin: 0;
+  color: var(--cc-muted);
+}
+
+.cc-source p {
+  display: inline;
+  margin: 0;
+}
+
+/* Field content exported from Org by anki-editor */
+.cc-tile p {
+  margin: 0.5rem 0;
+}
+
+.cc-tile p:first-child,
+.cc-tile > :first-child {
+  margin-top: 0;
+}
+
+.cc-tile p:last-child,
+.cc-tile > :last-child {
+  margin-bottom: 0;
+}
+
+.cc-tile ul,
+.cc-tile ol {
+  margin: 0.5rem 0;
+  padding-left: 1.4rem;
+}
+
+.cc-tile li {
+  margin-bottom: 0.25rem;
+}
+
+.cc-tile li::marker {
+  color: var(--cc-accent);
+}
+
+b,
+strong {
+  font-weight: 600;
+  color: var(--cc-accent2);
+}
+
+code {
+  font-family: var(--cc-mono);
+  font-size: 0.88em;
+  background: var(--cc-code);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+
+.org-src-container {
+  margin: 0.6rem 0;
+}
+
+pre {
+  font-family: var(--cc-mono);
+  background: var(--cc-code);
+  border: 1px solid var(--cc-border);
+  border-radius: 8px;
+  padding: 0.7rem 0.85rem;
+  margin: 0.6rem 0;
+  overflow-x: auto;
+  line-height: 1.45;
+  font-size: 0.86rem;
+  text-align: left;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Org tables carry border/frame attributes; override them */
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  border: none;
+  margin: 0.6rem 0;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--cc-border);
+  vertical-align: top;
+  text-align: left;
+}
+
+th {
+  background: var(--cc-sel);
+  font-weight: 600;
+}
+
+blockquote {
+  margin: 0.6rem 0;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--cc-border);
+  color: var(--cc-muted);
+}
+
+a {
+  color: var(--cc-ok);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid var(--cc-border);
+  margin: 1rem 0;
+}
+
+/* Cloze */
+.cloze {
+  font-weight: 600;
+  color: var(--cc-accent);
+}
+
+.cloze-inactive {
+  color: inherit;
+}
+
+.MathJax,
+mjx-container {
+  font-size: 1.05em !important;
+}
+
+mjx-container[display="true"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}

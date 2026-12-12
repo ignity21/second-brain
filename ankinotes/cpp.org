@@ -77,7 +77,8 @@ print(std::move(r));
 *** Back
 =lvalue=, then =rvalue=. ~r~ is declared as ~int&&~, but anything with a name is an lvalue expression; only ~std::move(r)~ turns it into an xvalue.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** What std::move does
 :PROPERTIES:
@@ -92,7 +93,8 @@ What does ~std::move(x)~ actually do at run time? What happens when the type of 
 *** Back
 Nothing at run time: it is ~static_cast<T&&>(x)~, which turns an lvalue into an xvalue so overload resolution can pick the move constructor or move assignment. Without a move overload, the copy overload (~const T&~) binds and the object is copied.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** User-declared destructor suppresses moves
 :PROPERTIES:
@@ -112,7 +114,8 @@ WithDtor w2{std::move(w1)};
 *** Back
 =copy=. A user-declared destructor, even an empty one, stops the compiler from generating the move constructor and move assignment. The xvalue then binds to the implicit copy constructor. Remove the destructor (rule of zero) or declare the moves ~= default~.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** Rule of zero and rule of five
 :PROPERTIES:
@@ -128,7 +131,8 @@ When should a class declare none of the five special member functions, and when 
 - Rule of zero: when its members already manage themselves (~std::string~, ~std::vector~, smart pointers), declare none; the generated ones are correct.
 - Rule of five: when it manages a resource directly and needs to declare any one, declare all five: destructor, copy constructor, copy assignment, move constructor, move assignment.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** noexcept move and vector growth
 :PROPERTIES:
@@ -143,7 +147,8 @@ A class has a move constructor that is not ~noexcept~. What does ~std::vector~ d
 *** Back
 It copies them instead of moving. Reallocation keeps the strong exception guarantee: if a move threw halfway, the old buffer would already be damaged, so it only moves when the move cannot throw. Mark move operations ~noexcept~; ~= default~ does so automatically when the members allow it.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** Returning a local with std::move
 :PROPERTIES:
@@ -158,7 +163,8 @@ Why is ~return std::move(local);~ worse than ~return local;~ for a local object?
 *** Back
 The cast makes the return expression no longer just the name of the local, so the compiler cannot apply NRVO (construct the result in place) and must move. Plain ~return local;~ gets NRVO in practice, and if NRVO is not applied it still moves, never copies. GCC warns with =-Wpessimizing-move=.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** Perfect forwarding with std::forward
 :PROPERTIES:
@@ -176,7 +182,8 @@ template <typename T> void pass(T&& x) { print(x); }
 *** Back
 =lvalue=: inside the function ~x~ has a name, so it is an lvalue even though it bound to an rvalue. Write ~print(std::forward<T>(x))~. ~T~ is deduced as ~int~ for an rvalue argument and ~int&~ for an lvalue, and ~std::forward<T>~ uses that to cast back to what the caller passed.
 
-Source: C++ Value Categories and Move Semantics
+*** Source
+C++ Value Categories and Move Semantics
 
 ** auto drops reference and top-level const
 :PROPERTIES:
@@ -201,7 +208,8 @@ auto&& a4 = 1;
 - ~a3~: ~int&~. ~auto&&~ is a forwarding reference; an lvalue makes it an lvalue reference.
 - ~a4~: ~int&&~.
 
-Source: C++ Type Deduction
+*** Source
+C++ Type Deduction
 
 ** decltype of a name vs a parenthesized name
 :PROPERTIES:
@@ -216,7 +224,8 @@ With ~int i = 0;~, what are ~decltype(i)~ and ~decltype((i))~? Why do they diffe
 *** Back
 ~int~ and ~int&~. For an unparenthesized name, ~decltype~ gives its declared type. ~(i)~ is an expression, and for expressions ~decltype~ follows the value category: lvalue → ~T&~, xvalue → ~T&&~, prvalue → ~T~. So ~decltype(auto)~ returning ~(local)~ returns a dangling reference.
 
-Source: C++ Type Deduction
+*** Source
+C++ Type Deduction
 
 ** Braces vs parentheses with initializer_list constructors
 :PROPERTIES:
@@ -231,7 +240,8 @@ How many elements do ~std::vector<int> a(10, 20);~ and ~std::vector<int> b{10, 2
 *** Back
 ~a~ has 10 elements (each 20); ~b~ has 2 elements (10 and 20). With braces, a constructor taking ~std::initializer_list~ wins overload resolution whenever it is viable. Use parentheses when you mean "size and value".
 
-Source: C++ Type Deduction
+*** Source
+C++ Type Deduction
 
 ** Member initialization order
 :PROPERTIES:
@@ -252,7 +262,8 @@ struct Order {
 *** Back
 Members are initialized in their declaration order in the class, not in the order of the initializer list. ~b~ is initialized first, from ~a~, which is still uninitialized. Keep the list in declaration order; GCC warns with =-Wreorder= and =-Wuninitialized= (both in =-Wall=).
 
-Source: C++ Classes and Special Member Functions
+*** Source
+C++ Classes and Special Member Functions
 
 ** Static vs dynamic dispatch and slicing
 :PROPERTIES:
@@ -279,7 +290,8 @@ sliced.v();
 - ~pb->v()~: ~Derived::v~. Virtual calls are chosen by the dynamic type.
 - ~sliced.v()~: ~Base::v~. Copying into a ~Base~ by value slices off the derived part; polymorphism needs a pointer or reference.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** Virtual call in a constructor
 :PROPERTIES:
@@ -294,7 +306,8 @@ Source: C++ Polymorphism and Object Layout
 *** Back
 ~Base::init()~. While the ~Base~ part is being constructed (or destroyed), the vptr points to ~Base~'s vtable, the class currently being constructed, so the call never reaches the derived override. The ~Derived~ members do not exist yet at that point.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** Virtual destructor
 :PROPERTIES:
@@ -309,7 +322,8 @@ What happens on ~delete base_ptr;~ when ~base_ptr~ points to a ~Derived~ object 
 *** Back
 Undefined behavior; in practice only the ~Base~ part is destroyed and ~Derived~'s resources leak. A class with any virtual function gets a ~virtual~ destructor (or a ~protected~ non-virtual one, if deletion through the base must be impossible). With a virtual destructor, the derived destructor runs first, then the base one.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** Cost of a virtual call
 :PROPERTIES:
@@ -324,7 +338,8 @@ What does a virtual call cost compared with a direct call, and what do low-laten
 *** Back
 Load the object's vptr, load the function pointer from the vtable slot (two dependent loads), then an indirect call: no inlining unless the compiler can devirtualize, and a possible branch mispredict. Hot paths use static polymorphism (templates, CRTP) or ~std::variant~; ~final~ also lets the compiler devirtualize.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** make_shared vs shared_ptr from new
 :PROPERTIES:
@@ -342,7 +357,8 @@ Why prefer ~std::make_shared<T>(args)~ over ~std::shared_ptr<T>(new T(args))~? W
 
 Drawback: since object and control block share one allocation, the memory of a large ~T~ is not freed until the last ~weak_ptr~ is gone too, even though ~T~ was destroyed when the strong count hit 0.
 
-Source: C++ RAII and Smart Pointers
+*** Source
+C++ RAII and Smart Pointers
 
 ** Breaking shared_ptr cycles with weak_ptr
 :PROPERTIES:
@@ -357,7 +373,8 @@ A parent holds ~shared_ptr~ to its children and each child holds ~shared_ptr~ to
 *** Back
 Both strong counts stay above zero forever, so neither destructor runs: a leak. Make the back-pointer (child → parent) a ~std::weak_ptr~. To use it: ~if (auto p = parent.lock()) { ... }~. ~lock()~ checks and obtains a ~shared_ptr~ atomically; checking ~expired()~ first and then using it is a race.
 
-Source: C++ RAII and Smart Pointers
+*** Source
+C++ RAII and Smart Pointers
 
 ** shared_ptr thread safety
 :PROPERTIES:
@@ -374,7 +391,8 @@ Only the control block: copying and destroying different ~shared_ptr~ objects th
 - concurrent access to the pointed-to object (needs its own lock);
 - two threads assigning to the same ~shared_ptr~ variable (a data race; use ~std::atomic<std::shared_ptr<T>>~, C++20).
 
-Source: C++ RAII and Smart Pointers
+*** Source
+C++ RAII and Smart Pointers
 
 ** shared_ptr from this
 :PROPERTIES:
@@ -389,7 +407,8 @@ A member function returns ~std::shared_ptr<T>(this)~ for an object already owned
 *** Back
 A second control block is created for the same object, so it is deleted twice. Derive from ~std::enable_shared_from_this<T>~ and return ~shared_from_this()~, which shares the existing control block.
 
-Source: C++ RAII and Smart Pointers
+*** Source
+C++ RAII and Smart Pointers
 
 ** Race in a thread-safe stack interface
 :PROPERTIES:
@@ -404,7 +423,8 @@ Every member function of a stack locks the same mutex. Why is ~if (!s.empty()) {
 *** Back
 Each call is atomic, but the check-then-act sequence is not: two threads can both read the same ~top()~ and then pop two elements, one of which nobody read. Fix the interface, not the locking: merge ~top()~ and ~pop()~ into one ~pop()~ that returns the value, as ~std::shared_ptr<T>~ or through a ~T&~ argument, so a throwing copy cannot lose an element that was already removed.
 
-Source: C++ Mutexes, Locks and Deadlock
+*** Source
+C++ Mutexes, Locks and Deadlock
 
 ** Locking two mutexes without deadlock
 :PROPERTIES:
@@ -423,7 +443,8 @@ std::scoped_lock lk(lhs.m, rhs.m);   // C++17: both or neither, any order
 #+end_src
 ~std::scoped_lock~ acquires several mutexes in one step with a deadlock-avoidance algorithm. When locks are taken separately in different functions, use a fixed global order instead.
 
-Source: C++ Mutexes, Locks and Deadlock
+*** Source
+C++ Mutexes, Locks and Deadlock
 
 ** Thread-safe lazy initialization
 :PROPERTIES:
@@ -442,7 +463,8 @@ The unlocked first check reads ~p~ while another thread writes it: a data race, 
 
 If a pointer is really needed, make it ~std::atomic<T*>~ with acquire / release.
 
-Source: C++ Mutexes, Locks and Deadlock
+*** Source
+C++ Mutexes, Locks and Deadlock
 
 ** Condition variable needs a predicate
 :PROPERTIES:
@@ -457,7 +479,8 @@ A consumer writes ~cv.wait(lk); int v = q.front(); q.pop();~. What can go wrong,
 *** Back
 The thread can wake while the queue is still empty: a spurious wake-up, or another consumer took the item first. Write ~cv.wait(lk, [&] { return !q.empty(); });~, which is exactly ~while (!pred()) cv.wait(lk);~. The condition lives in the mutex-protected state; the condition variable is only a wake-up signal with no memory.
 
-Source: C++ Condition Variables
+*** Source
+C++ Condition Variables
 
 ** Release / acquire publication
 :PROPERTIES:
@@ -472,7 +495,8 @@ Thread 1 fills a plain buffer and then sets ~std::atomic<bool> ready~ to true; t
 *** Back
 Store with ~memory_order_release~, load with ~memory_order_acquire~. When the acquire load reads ~true~, everything thread 1 wrote before the release store is visible to thread 2 (a happens-before edge). With ~relaxed~ only ~ready~ itself is atomic: thread 2 may see ~true~ but stale buffer contents. It often happens to work on x86, whose plain loads and stores already behave as acquire / release, and breaks on ARM.
 
-Source: C++ Memory Model and Atomics
+*** Source
+C++ Memory Model and Atomics
 
 ** Compound expressions on atomics
 :PROPERTIES:
@@ -492,7 +516,8 @@ while (!x.compare_exchange_weak(expected, expected * 2)) {}
 #+end_src
 A failed CAS writes the current value into ~expected~, so the loop needs no extra load.
 
-Source: C++ Memory Model and Atomics
+*** Source
+C++ Memory Model and Atomics
 
 ** False sharing
 :PROPERTIES:
@@ -507,7 +532,8 @@ Each thread increments only its own counter in ~long counters[8];~, yet the loop
 *** Back
 False sharing: the counters share a cache line, so every write needs exclusive ownership of that line and it bounces between cores as if the data were shared. Pad or align each per-thread slot to its own cache line, ~alignas(64)~ (or ~std::hardware_destructive_interference_size~, which GCC warns may change between versions).
 
-Source: C++ Memory Model and Atomics
+*** Source
+C++ Memory Model and Atomics
 
 ** Lock-free vs wait-free
 :PROPERTIES:
@@ -519,8 +545,8 @@ Source: C++ Memory Model and Atomics
 *** Text
 A data structure is lock-free if {{c1::some thread}} completes its operation in a bounded number of steps even when others are suspended, and wait-free if {{c2::every thread}} does. A CAS retry loop is {{c3::lock-free but not wait-free}}: a failed CAS means another thread succeeded, but one thread can keep retrying forever.
 
-*** Back
-Source: C++ Lock-free Data Structures
+*** Source
+C++ Lock-free Data Structures
 
 ** ABA problem
 :PROPERTIES:
@@ -537,7 +563,8 @@ The thread is suspended after reading. Others pop ~A~ and ~B~, free them, and pu
 - never reusing a node while any thread may still hold it (hazard pointers, epoch-based reclamation);
 - pairing the pointer with a version counter updated by a double-width CAS.
 
-Source: C++ Lock-free Data Structures
+*** Source
+C++ Lock-free Data Structures
 
 ** Choosing lock-free or lock-based
 :PROPERTIES:
@@ -552,7 +579,8 @@ When is a lock-free structure worth it over a mutex-based one, and why is it not
 *** Back
 Worth it when a descheduled lock holder blocking everyone is unacceptable: latency-sensitive paths such as single-producer single-consumer ring buffers in trading systems; it also cannot deadlock. Not automatically faster: contended atomics bounce cache lines, an uncontended mutex is cheap, and correctness (memory reclamation, ABA, memory orders) is far harder. Measure worst-case and average latency and throughput before switching.
 
-Source: C++ Lock-free Data Structures
+*** Source
+C++ Lock-free Data Structures
 
 ** Discarded std::async future
 :PROPERTIES:
@@ -570,7 +598,8 @@ std::async(std::launch::async, [] { std::this_thread::sleep_for(200ms); });
 *** Back
 About 200 ms. The returned temporary ~std::future~ is destroyed at the end of the statement, and a future from ~std::async~ blocks in its destructor until the task finishes, so "fire and forget" with ~std::async~ is synchronous. GCC declares ~std::async~ nodiscard and warns.
 
-Source: C++ Threads and Async Tasks
+*** Source
+C++ Threads and Async Tasks
 
 ** Evaluation order of stream insertion since C++17
 :PROPERTIES:
@@ -587,7 +616,8 @@ Is this well-defined? What about ~f(i++, i++)~?
 *** Back
 Since C++17 the operands of ~<<~ are evaluated left to right, so it prints ~0 1~ (before C++17 it was undefined behavior). Function arguments are still evaluated in *unspecified* order (no interleaving, so not UB), so ~f(i++, i++)~ depends on the compiler. Don't rely on it.
 
-Source: C++ Language Basics: Pitfalls and Modern Replacements
+*** Source
+C++ Language Basics: Pitfalls and Modern Replacements
 
 ** c_str() pointer lifetime
 :PROPERTIES:
@@ -600,7 +630,8 @@ Source: C++ Language Basics: Pitfalls and Modern Replacements
 *** Back
 No. ~c_str()~ / ~data()~ point into the string's buffer, and any operation that may reallocate (assignment, ~+=~, ~reserve~) invalidates them. Call ~c_str()~ right where the C API needs it.
 
-Source: C++ Language Basics: Pitfalls and Modern Replacements
+*** Source
+C++ Language Basics: Pitfalls and Modern Replacements
 
 ** Aggregate with a defaulted constructor in C++20
 :PROPERTIES:
@@ -613,7 +644,8 @@ Source: C++ Language Basics: Pitfalls and Modern Replacements
 *** Back
 No. Since C++20 any user-declared constructor, even ~= default~ or ~= delete~, disqualifies a type from being an aggregate. (C++14 allowed default member initializers and C++17 public bases in aggregates.) Check with ~std::is_aggregate_v<T>~.
 
-Source: C++ Classes and Special Member Functions
+*** Source
+C++ Classes and Special Member Functions
 
 ** Pointer adjustment with multiple inheritance
 :PROPERTIES:
@@ -626,7 +658,8 @@ Source: C++ Classes and Special Member Functions
 *** Back
 No. The ~B2~ subobject sits after ~B1~ (offset 16 on x86-64 GCC with 16-byte bases), so the compiler adds the offset (a null pointer stays null). Never ~reinterpret_cast~ or C-cast between a derived pointer and a non-first base. Each polymorphic base subobject has its own vptr.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** Cost of virtual inheritance
 :PROPERTIES:
@@ -639,7 +672,8 @@ Why does accessing a member of a /virtual/ base class cost an extra load (Itaniu
 *** Back
 The offset of the shared virtual base differs depending on the most-derived type (a stand-alone ~VB~ vs a ~VB~ inside ~VD~), so it cannot be a compile-time constant. It is stored in the vtable (the vbase offset) and read at run time. MSVC uses a separate vbptr instead.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** typeid: static or dynamic type
 :PROPERTIES:
@@ -653,7 +687,8 @@ Source: C++ Polymorphism and Object Layout
 - ~typeid(*p)~: ~Derived~ if ~Base~ is polymorphic (has a virtual function); otherwise ~Base~ (static type).
 - ~typeid(p)~: always ~Base*~, the static type of the pointer.
 
-Source: C++ Polymorphism and Object Layout
+*** Source
+C++ Polymorphism and Object Layout
 
 ** unordered_map rehash latency
 :PROPERTIES:
@@ -666,7 +701,8 @@ When does ~std::unordered_map~ rehash, what does it cost, and how do you avoid i
 *** Back
 When ~size() > bucket_count() * max_load_factor()~ (default 1.0). Rehash reallocates the buckets and relinks every node: an O(n) spike, and all iterators are invalidated. Call ~m.reserve(n)~ at startup.
 
-Source: C++ STL Containers and Iterators
+*** Source
+C++ STL Containers and Iterators
 
 ** Min-heap with priority_queue
 :PROPERTIES:
@@ -681,7 +717,8 @@ Declare a ~std::priority_queue<int>~ whose ~top()~ is the *smallest* element. Wh
 
 The default (~std::less~) is a max-heap: ~top()~ is the largest. The comparator reads backwards.
 
-Source: C++ STL Containers and Iterators
+*** Source
+C++ STL Containers and Iterators
 
 ** Sorting a std::list
 :PROPERTIES:
@@ -694,7 +731,8 @@ Why doesn't ~std::sort(lst.begin(), lst.end())~ compile for a ~std::list~, and w
 *** Back
 ~std::sort~ needs random-access iterators; list iterators are bidirectional. Use the member ~lst.sort()~, which relinks nodes (likewise ~merge~, ~remove~, ~unique~).
 
-Source: C++ STL Algorithms and Ranges
+*** Source
+C++ STL Algorithms and Ranges
 
 ** shared_ptr to an array
 :PROPERTIES:
@@ -707,7 +745,8 @@ Does ~std::shared_ptr~ still need a custom ~delete[]~ deleter to own a ~new int[
 *** Back
 Not since C++17: ~std::shared_ptr<int[]>~ calls ~delete[]~ and provides ~operator[]~. ~std::make_shared<int[]>(n)~ exists since C++20. The custom-deleter advice is from C++11 books. A ~std::vector~ is still the better default.
 
-Source: C++ RAII and Smart Pointers
+*** Source
+C++ RAII and Smart Pointers
 
 ** CAS failure memory order
 :PROPERTIES:
@@ -720,7 +759,8 @@ Source: C++ RAII and Smart Pointers
 *** Back
 ~acquire~. The failure order is derived, not copied: ~acq_rel~ → ~acquire~, ~release~ → ~relaxed~, others unchanged. A failed CAS is only a load, and a load cannot have release semantics.
 
-Source: C++ Memory Model and Atomics
+*** Source
+C++ Memory Model and Atomics
 
 ** Clock for timeouts and latency
 :PROPERTIES:
@@ -733,7 +773,8 @@ Which ~std::chrono~ clock should you use for deadlines and latency measurement, 
 *** Back
 ~steady_clock~: it never jumps. ~system_clock~ can be moved by NTP or an admin, and in libstdc++ ~high_resolution_clock~ is an alias of ~system_clock~. ~wait_until~ follows the clock of the time point passed, so a ~system_clock~ deadline moves with wall-clock jumps.
 
-Source: C++ Condition Variables
+*** Source
+C++ Condition Variables
 
 ** extern "C" and name mangling
 :PROPERTIES:
@@ -746,7 +787,8 @@ A C++ program calls a function compiled by a C compiler and gets ~undefined refe
 *** Back
 C++ mangles names to encode parameter types (~add(int, int)~ → ~_Z3addii~); the C object exports plain ~add~. Declare it ~extern "C"~, wrapped in ~#ifdef __cplusplus~ / ~extern "C" {~ ... ~}~ / ~#endif~ so the header also compiles as C.
 
-Source: C++ Compilation and Linking
+*** Source
+C++ Compilation and Linking
 
 ** assert with side effects
 :PROPERTIES:
@@ -759,7 +801,8 @@ Source: C++ Compilation and Linking
 *** Back
 ~assert~ expands to nothing when ~NDEBUG~ is defined, and CMake's Release and RelWithDebInfo builds add ~-DNDEBUG~. The ~pop_into~ call disappears. Keep assert conditions side-effect free; for checks that must stay in production, use an ordinary ~if~.
 
-Source: C++ Debugging Tools
+*** Source
+C++ Debugging Tools
 
 ** Signed overflow check optimized away
 :PROPERTIES:
@@ -772,7 +815,8 @@ GCC ~-O2~ compiles ~int f(int x) { return x + 1 > x; }~ to ~return 1~. Why is th
 *** Back
 Signed overflow is undefined behaviour, so the optimizer assumes ~x + 1~ never overflows and the comparison is always true (with ~-fwrapv~ it compares against ~INT_MAX~). Check before overflowing: ~__builtin_add_overflow(a, b, &r)~, or compare against the limits; find violations in tests with ~-fsanitize=undefined~.
 
-Source: C++ Integer and Floating-Point Arithmetic
+*** Source
+C++ Integer and Floating-Point Arithmetic
 
 ** Signed vs unsigned comparison
 :PROPERTIES:
@@ -785,7 +829,8 @@ Source: C++ Integer and Floating-Point Arithmetic
 *** Back
 The signed operand is converted to unsigned, so ~-1~ becomes a huge value and ~-1 < 0u~ is false. Use ~std::cmp_less(i, v.size())~, which compares the mathematical values. ~-Wall~ (~-Wsign-compare~) flags the original.
 
-Source: C++ Integer and Floating-Point Arithmetic
+*** Source
+C++ Integer and Floating-Point Arithmetic
 
 ** Reverse loop with size_t
 :PROPERTIES:
@@ -798,7 +843,8 @@ What is wrong with ~for (size_t i = n - 1; i >= 0; --i)~ and how do you write it
 *** Back
 ~i >= 0~ is always true for an unsigned type; after 0 it wraps to 2^64 − 1 (and ~n - 1~ already wraps when ~n == 0~). Write ~for (size_t i = n; i-- > 0;)~ or use a signed index (~std::ssize(v)~).
 
-Source: C++ Integer and Floating-Point Arithmetic
+*** Source
+C++ Integer and Floating-Point Arithmetic
 
 ** Price to integer cents
 :PROPERTIES:
@@ -811,7 +857,8 @@ Source: C++ Integer and Floating-Point Arithmetic
 *** Back
 ~1998~: 19.99 × 100 is slightly below 1999 in binary floating point and the cast truncates. Round with ~std::llround~ (gives 1999); better, store prices as integer counts of the smallest unit (cents, ticks) and use doubles only for derived analytics.
 
-Source: C++ Integer and Floating-Point Arithmetic
+*** Source
+C++ Integer and Floating-Point Arithmetic
 
 ** Denormal slowdown
 :PROPERTIES:
@@ -824,7 +871,8 @@ A numeric loop gets ~50× slower as its values decay toward zero (e.g. ~1e-310~)
 *** Back
 The values became denormals (subnormals), which leave the x86 fast path (measured 0.27 ns → 15 ns per multiply). Set flush-to-zero / denormals-are-zero for the thread (~_MM_SET_FLUSH_ZERO_MODE~, ~_MM_SET_DENORMALS_ZERO_MODE~), clamp tiny values to 0, or build with ~-ffast-math~ (which also allows reordering and assumes no NaN).
 
-Source: C++ Integer and Floating-Point Arithmetic
+*** Source
+C++ Integer and Floating-Point Arithmetic
 
 ** Lazy binding on the hot path
 :PROPERTIES:
@@ -837,7 +885,8 @@ Why can the first call to a shared-library function be slow in a latency-sensiti
 *** Back
 With lazy binding the PLT slot first points into the dynamic loader, which looks the symbol up on the first call. Link with ~-Wl,-z,now~ (or run with ~LD_BIND_NOW=1~) to resolve all symbols at start-up; ~readelf -d~ then shows ~BIND_NOW~.
 
-Source: C++ Compilation and Linking
+*** Source
+C++ Compilation and Linking
 
 ** -fPIC blocks inlining
 :PROPERTIES:
@@ -850,7 +899,8 @@ In a library built with ~-fPIC~, ~f~ calls another global function ~g~ from the 
 *** Back
 ELF allows symbol interposition: another module loaded earlier may define ~g~, so the compiler cannot assume this ~g~ is the one called. Compile with ~-fvisibility=hidden~ (export the API explicitly) or ~-fno-semantic-interposition~; then ~g~ is inlined.
 
-Source: C++ Compilation and Linking
+*** Source
+C++ Compilation and Linking
 
 ** Replacing malloc without relinking
 :PROPERTIES:
@@ -863,7 +913,8 @@ How do you swap in a different ~malloc~ (or a tracing wrapper) for an existing b
 *** Back
 Build a shared library defining ~malloc~ and run ~LD_PRELOAD=./wrap.so ./prog~: it is searched first, so its symbol wins. Inside, get the original with ~dlsym(RTLD_NEXT, "malloc")~. At link time, ~-Wl,--wrap=malloc~ redirects calls to ~__wrap_malloc~ instead.
 
-Source: C++ Compilation and Linking
+*** Source
+C++ Compilation and Linking
 
 ** Tentative definitions since GCC 10
 :PROPERTIES:
@@ -876,7 +927,8 @@ Legacy C code with ~int counter;~ (no ~extern~) in a header used to link, and no
 *** Back
 GCC 10 made ~-fno-common~ the default: tentative definitions are no longer merged as common symbols. Declare ~extern int counter;~ in the header and define it in one ~.c~ file (~-fcommon~ only restores the old behaviour).
 
-Source: C++ Compilation and Linking
+*** Source
+C++ Compilation and Linking
 
 ** Semaphore vs condition variable
 :PROPERTIES:
@@ -889,7 +941,8 @@ Why can a semaphore not lose a wake-up while a condition variable can?
 *** Back
 A semaphore is a counter with memory: a ~release()~ with no waiter is kept and a later ~acquire()~ consumes it. A condition variable records nothing, so a ~notify~ with no waiter is lost; the real condition must live in mutex-protected state checked in a predicate loop.
 
-Source: C++ Condition Variables
+*** Source
+C++ Condition Variables
 
 ** Bounded buffer with semaphores
 :PROPERTIES:
@@ -902,7 +955,8 @@ In a bounded buffer built from ~slots~ and ~items~ counting semaphores plus a mu
 *** Back
 ~slots.acquire()~ first, then lock the mutex, push, unlock, then ~items.release()~. Taking the mutex before blocking on a full buffer would stop consumers from ever freeing a slot: deadlock.
 
-Source: C++ Condition Variables
+*** Source
+C++ Condition Variables
 
 ** shared_mutex writer starvation
 :PROPERTIES:
@@ -915,7 +969,8 @@ Readers hold ~std::shared_lock~ on a ~std::shared_mutex~ in overlapping successi
 *** Back
 It can wait forever: libstdc++ wraps glibc's default ~pthread_rwlock_t~, which prefers readers (a writer waited the whole 3 s test). Use it only for short reads with gaps; otherwise a plain ~std::mutex~ or copy-on-write data behind ~atomic<shared_ptr>~.
 
-Source: C++ Mutexes, Locks and Deadlock
+*** Source
+C++ Mutexes, Locks and Deadlock
 
 ** System V argument registers
 :PROPERTIES:
@@ -925,8 +980,8 @@ Source: C++ Mutexes, Locks and Deadlock
 *** Text
 On x86-64 Linux, the first six integer or pointer arguments are passed in {{c1::~rdi~, ~rsi~, ~rdx~, ~rcx~, ~r8~, ~r9~}}, the return value in {{c2::~rax~}}, and the callee-saved registers are {{c3::~rbx~, ~rbp~, ~r12~–~r15~}}.
 
-*** Back
-Source: Reading x86-64 Assembly from C++
+*** Source
+Reading x86-64 Assembly from C++
 
 ** unique_ptr parameter cost
 :PROPERTIES:
@@ -939,7 +994,8 @@ Why does passing ~std::unique_ptr<int>~ by value cost more at the machine level 
 *** Back
 A type with a non-trivial destructor cannot travel in a register under the Itanium C++ ABI: the caller materializes it in memory, passes its address, and destroys it after the call. The raw pointer goes in ~rdi~ (the test compiled to a single tail ~jmp~).
 
-Source: Reading x86-64 Assembly from C++
+*** Source
+Reading x86-64 Assembly from C++
 
 ** Recognizing a jump table
 :PROPERTIES:
@@ -952,4 +1008,5 @@ In GCC output for a ~switch~ you see a bounds check, ~jmp *%rdi~ and a table of 
 *** Back
 It compiled the dense ~switch~ to a jump table: one indexed indirect jump, constant time regardless of the number of cases. Sparse case values become a compare tree instead, and a switch that only returns constants may become a plain array lookup.
 
-Source: Reading x86-64 Assembly from C++
+*** Source
+Reading x86-64 Assembly from C++

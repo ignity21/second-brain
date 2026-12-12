@@ -23,6 +23,9 @@ Radon 是一个用于分析 Python 源代码的工具，可以计算：
 - Halstead 度量
 - 可维护性指数（Maintainability Index），即 Visual Studio 使用的那种指数
 
+*** Source
+radon
+
 ** cProfile inflates call-heavy code
 :PROPERTIES:
 :ANKI_NOTE_TYPE: CC Basic
@@ -36,7 +39,8 @@ cProfile says a tiny helper function called millions of times is the hot spot. B
 *** Back
 Confirm with a sampling profiler (py-spy, ~profiling.sampling~). cProfile is deterministic: it adds a fixed cost to every call, so call-heavy code looks several times worse than it is (measured: 0.19 s became 1.10 s while an inline loop stayed 0.11 s). Sampling preserves the proportions.
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** Profiling a live Python process
 :PROPERTIES:
@@ -51,7 +55,8 @@ A production Python service is slow (or stuck) right now and must not be restart
 *** Back
 Attach a sampling profiler from outside: ~py-spy dump --pid PID~ for current stacks, ~py-spy top~ or ~py-spy record --pid PID~ for a profile; on 3.15+ also ~python -m profiling.sampling attach PID~. Attaching needs ptrace permission (sudo when ~ptrace_scope~ is 1; ~--cap-add SYS_PTRACE~ in Docker).
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** Waiting time missing from a profile
 :PROPERTIES:
@@ -66,7 +71,8 @@ A function spends most of its time waiting on a socket, yet ~py-spy record~ bare
 *** Back
 py-spy skips idle threads by default, so it shows CPU time; add ~--idle~ to include waiting. Defaults differ between tools: cProfile measures wall time, and ~profiling.sampling~ defaults to ~--mode wall~ (~--mode cpu~ drops waiting).
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** timeit and the garbage collector
 :PROPERTIES:
@@ -81,7 +87,8 @@ Why can ~timeit~ make allocation-heavy code look faster than it is in production
 *** Back
 ~timeit~ disables the garbage collector while timing, so GC pauses are not counted. Put ~gc.enable()~ at the start of the setup string when GC cost matters.
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** cProfile and threads
 :PROPERTIES:
@@ -96,7 +103,8 @@ Source: Python Profiling
 *** Back
 3.12+: yes. cProfile is built on ~sys.monitoring~, which covers every thread. 3.11: no, only the thread that enabled the profiler (here the main thread).
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** Profiling one slow request among many
 :PROPERTIES:
@@ -111,7 +119,8 @@ One request in a hundred is slow, and it involves several threads and asyncio ta
 *** Back
 An event tracer such as VizTracer: it records every call with timestamps, so you can see that request's timeline, gaps and overlaps. cProfile and sampling profilers aggregate over the whole run, so one slow request is averaged away.
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** VizTracer loses the start of a long run
 :PROPERTIES:
@@ -126,7 +135,8 @@ A VizTracer trace of a long run is missing everything from the beginning. Why, a
 *** Back
 Its buffer is circular (1,000,000 entries by default), so older entries are overwritten. Trace a narrow window instead: start and stop it in code (~with VizTracer(...)~), or filter with ~--max_stack_depth~, ~--include_files~ or ~--min_duration~. Raise ~--tracer_entries~ only if needed.
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** Leaving line_profiler decorators in code
 :PROPERTIES:
@@ -141,7 +151,8 @@ With current ~line_profiler~ (4.1+), how do you keep ~@profile~ decorators in th
 *** Back
 ~from line_profiler import profile~. The decorator is a no-op unless the environment variable ~LINE_PROFILE=1~ is set (or the script runs under ~kernprof~); with it set, results are written to ~profile_output.txt~. The old hand-written no-op ~profile~ shim is unnecessary.
 
-Source: Python Profiling
+*** Source
+Python Profiling
 
 ** Why dicts keep insertion order
 :PROPERTIES:
@@ -156,7 +167,8 @@ How is a CPython ~dict~ laid out so that iteration follows insertion order? Does
 *** Back
 Two arrays: a dense entries array of ~(hash, key, value)~ appended in insertion order, and a sparse hash table whose slots only hold indices into it. Iteration walks the entries array. A ~set~ is a plain hash table of keys with no entries array, so it has no order.
 
-Source: Python dict and set Internals
+*** Source
+Python dict and set Internals
 
 ** When a dict resizes
 :PROPERTIES:
@@ -171,7 +183,8 @@ In current CPython, when does a dict's hash table resize, and what sizes does it
 *** Back
 When it is about two-thirds full; sizes are powers of two starting at 8 (resizes happen at the 6th, 11th, 22nd, 43rd insert). Older material showing 8 → 18 → 39 → 81 describes Python 2. Resizing is O(n) once in a while, O(1) amortized.
 
-Source: Python dict and set Internals
+*** Source
+Python dict and set Internals
 
 ** __eq__ without __hash__
 :PROPERTIES:
@@ -186,7 +199,8 @@ A class defines ~__eq__~ but not ~__hash__~ . What happens when you put an insta
 *** Back
 ~TypeError~ (in 3.14: "cannot use 'A' as a set element (unhashable type: 'A')"): defining ~__eq__~ sets ~__hash__~ to ~None~ . Define ~__hash__~ from the same (immutable) fields that ~__eq__~ compares.
 
-Source: Python dict and set Internals
+*** Source
+Python dict and set Internals
 
 ** Circular imports
 :PROPERTIES:
@@ -201,7 +215,8 @@ Module ~a~ imports ~b~ , and ~b~ runs ~from a import name~ at the top. Why can t
 *** Back
 ~a~ is put into ~sys.modules~ before its code finishes. When ~b~ imports it back it gets the partially initialized module, and ~name~ is not defined yet if it comes after ~import b~ in ~a~ . Move the import into the function that needs it, or restructure.
 
-Source: Python Import System
+*** Source
+Python Import System
 
 ** Relative import in a script
 :PROPERTIES:
@@ -216,7 +231,8 @@ Source: Python Import System
 *** Back
 Run as a script, the module is named ~__main__~ with no parent package, so the relative import cannot be resolved. Run it as a module from the project root: ~python -m pkg.run_me~ , which sets ~__package__~ .
 
-Source: Python Import System
+*** Source
+Python Import System
 
 ** Shadowing the standard library
 :PROPERTIES:
@@ -231,7 +247,8 @@ A script in a directory that also contains ~json.py~ does ~import json~ and gets
 *** Back
 ~sys.path[0]~ is the script's directory, searched before the standard library, so the local ~json.py~ is imported instead. Rename the file (and delete its ~__pycache__~ ), or run with ~python -I~ .
 
-Source: Python Import System
+*** Source
+Python Import System
 
 ** SQLAlchemy 2.0 raw SQL
 :PROPERTIES:
@@ -247,7 +264,8 @@ In SQLAlchemy 2.x, ~conn.execute("SELECT * FROM t")~ raises ~ObjectNotExecutable
 - Plain strings are no longer executable: wrap them in ~sa.text(...)~ and bind parameters ( ~:name~ ).
 - Every connection runs in a transaction that is rolled back on exit unless you call ~conn.commit()~ ; or use ~with engine.begin() as conn:~ , which commits on exit.
 
-Source: SQLAlchemy
+*** Source
+SQLAlchemy
 
 ** pandas read_sql vs read_sql_table
 :PROPERTIES:
@@ -262,4 +280,5 @@ Which pandas function loads the result of a SQL query through a SQLAlchemy engin
 *** Back
 ~pd.read_sql(sa.text(query), engine)~ (or ~read_sql_query~ ) for a query. ~read_sql_table~ takes a table name; passing a query raises ~ValueError~ .
 
-Source: SQLAlchemy
+*** Source
+SQLAlchemy

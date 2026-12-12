@@ -1,0 +1,17 @@
+{
+  "fields": [
+    "Front",
+    "Back"
+  ],
+  "templates": {
+    "Card 1": {
+      "Front": "<div class=front>{{Front}}</div>",
+      "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n<div class=back>{{Back}}</div>"
+    },
+    "Card 2": {
+      "Front": "<div class=front>{{Back}}</div>",
+      "Back": "{{FrontSide}}\n\n<hr id=answer>\n\n<div class=back>{{Front}}</div>"
+    }
+  },
+  "styling": ".card {\n    font-size: 1em;\n    text-align: center;\n    color: black;\n    background-color: gainsboro;\n    min-height: 100vh;\n}\n\n.card.nightMode {\n    background-color: #242424;\n    color: white;\n}\n\n.front {\n    font-size: 1.3em;\n    color: firebrick;\n}\n\n.nightMode .front {\n    color: tomato;\n}\n\n.hint {\n    font-size: 1em;\n}\n\n.replay-button svg {\n  width: 1em;\n  height: 1em;\n}"
+}

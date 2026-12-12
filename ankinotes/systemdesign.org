@@ -19,7 +19,8 @@ A request synchronously calls three services, each 99.9% available. What is the 
 About 0.999³ ≈ 99.7%: availabilities of serial dependencies multiply, so every synchronous dependency on the request path lowers the ceiling.
 - Cut synchronous dependencies (async via queues, caches, graceful degradation) or make each one redundant.
 
-Source: Reliability and Availability
+*** Source
+Reliability and Availability
 
 ** Redundancy and independence
 :PROPERTIES:
@@ -34,7 +35,8 @@ Two replicas, each 99% available, with automatic failover. What availability do 
 *** Back
 1 − 0.01² = 99.99%, but only if failures are independent. Replicas in the same rack, behind the same switch, or running the same buggy release fail together. Software faults are systematic and correlated, which is why redundancy alone does not stop them.
 
-Source: Reliability and Availability
+*** Source
+Reliability and Availability
 
 ** Retry storms
 :PROPERTIES:
@@ -50,7 +52,8 @@ A dependency slows down and the whole system collapses shortly after, although t
 Clients time out and retry, multiplying the load on the slow dependency until it falls over (a cascading failure).
 - Timeouts, retries with exponential backoff and jitter, retry budgets, and circuit breakers that stop calling a failing dependency.
 
-Source: Reliability and Availability
+*** Source
+Reliability and Availability
 
 ** Percentiles instead of the mean
 :PROPERTIES:
@@ -66,7 +69,8 @@ Why describe response time with p50, p99 and p999 rather than the mean? Why do s
 The mean hides the tail; p50 shows the typical request, p99 / p999 what the slowest users see (often the ones with the most data).
 A fan-out request is as slow as its slowest backend: with 100 backends, a per-backend p99 is hit by most requests (tail latency amplification).
 
-Source: Scalability in System Design
+*** Source
+Scalability in System Design
 
 ** Twitter timeline fan-out
 :PROPERTIES:
@@ -81,7 +85,8 @@ Twitter can build home timelines on read (merge followed users' tweets) or on wr
 *** Back
 The distribution of followers per user, which sets the fan-out cost of a write. Fan-out on write for most users; celebrities with millions of followers are excluded and their tweets merged in at read time.
 
-Source: Scalability in System Design
+*** Source
+Scalability in System Design
 
 ** When to use a document model
 :PROPERTIES:
@@ -97,7 +102,8 @@ When is a document database a better fit than a relational one?
 When the data is mostly one-to-many and self-contained (a tree), documents rarely refer to each other, the structure comes from external systems that may change, or there are many object types that would each need a table.
 It gives locality (one read fetches the whole record) and schema-on-read; it is weak at joins and many-to-many relationships.
 
-Source: Data Models: Relational, Document and Graph
+*** Source
+Data Models: Relational, Document and Graph
 
 ** Opaque IDs as keys
 :PROPERTIES:
@@ -112,7 +118,8 @@ Why use meaningless IDs instead of names or email addresses as primary keys and 
 *** Back
 An ID has no meaning to humans, so it never needs to change. A meaningful value does change, and every copy and reference to it would have to be updated.
 
-Source: Data Models: Relational, Document and Graph
+*** Source
+Data Models: Relational, Document and Graph
 
 ** Write skew
 :PROPERTIES:
@@ -127,7 +134,8 @@ Two doctors are on call. Each, in a separate transaction, checks that at least t
 *** Back
 Write skew: both read the same data and write different rows based on it, together breaking an invariant. Snapshot isolation (repeatable read) does not prevent it; serializable does, or an explicit lock on the rows read ( ~SELECT ... FOR UPDATE~ ).
 
-Source: Database Transactions and Isolation
+*** Source
+Database Transactions and Isolation
 
 ** Lost update
 :PROPERTIES:
@@ -145,7 +153,8 @@ Concurrent read-modify-write cycles overwrite each other (lost update).
 - Lock the row when reading ( ~SELECT ... FOR UPDATE~ ), or compare-and-set.
 MySQL's repeatable read does not detect this; PostgreSQL's aborts one transaction.
 
-Source: Database Transactions and Isolation
+*** Source
+Database Transactions and Isolation
 
 ** LSM-tree write and read paths
 :PROPERTIES:
@@ -162,7 +171,8 @@ Write: append to a write-ahead log, insert into the in-memory memtable; when ful
 Read: memtable, then SSTables newest to oldest, skipping files with Bloom filters.
 SSTables are sorted, so one index key every few kilobytes is enough; the block between two keys is scanned.
 
-Source: Storage Engines: Hash Indexes, LSM-Trees and B-Trees
+*** Source
+Storage Engines: Hash Indexes, LSM-Trees and B-Trees
 
 ** LSM-tree vs B-tree
 :PROPERTIES:
@@ -178,7 +188,8 @@ For a write-heavy workload, why might you choose an LSM engine over a B-tree, an
 LSM writes are sequential with lower write amplification and compress better, so write throughput is higher. B-trees overwrite whole pages plus a WAL.
 Risk: compaction competes with live traffic for disk bandwidth; if it falls behind, SSTables pile up, reads slow, and disk fills, and writes are usually not throttled, so it needs monitoring.
 
-Source: Storage Engines: Hash Indexes, LSM-Trees and B-Trees
+*** Source
+Storage Engines: Hash Indexes, LSM-Trees and B-Trees
 
 ** Synchronous vs asynchronous replication
 :PROPERTIES:
@@ -195,7 +206,8 @@ Synchronous: one slow or dead follower blocks every write.
 Asynchronous: writes not yet replicated are lost if the leader fails.
 Compromise: semi-synchronous, one synchronous follower and the rest asynchronous.
 
-Source: Database Replication
+*** Source
+Database Replication
 
 ** Read-your-writes
 :PROPERTIES:
@@ -211,7 +223,8 @@ A user updates their profile, reloads the page, and sees the old version. Why, a
 The reload was served by an asynchronous follower that had not yet received the write (replication lag).
 Fix: read data the user may have modified from the leader (e.g. for a while after their last write), or wait until the follower has caught up to the user's last write.
 
-Source: Database Replication
+*** Source
+Database Replication
 
 ** Split brain
 :PROPERTIES:
@@ -227,7 +240,8 @@ After a failover, the old leader comes back still believing it is the leader. Wh
 Two leaders accept conflicting writes (split brain), corrupting data.
 Prevent it by fencing: shut down or reject the old leader, e.g. with fencing tokens that storage checks, and choose leaders through consensus (Raft, etcd, ZooKeeper).
 
-Source: Database Replication
+*** Source
+Database Replication
 
 ** Leaderless quorums
 :PROPERTIES:
@@ -242,7 +256,8 @@ In a leaderless (Dynamo-style) store with n replicas, writes wait for w acknowle
 *** Back
 $w + r > n$ : the read set and the write set must overlap in at least one replica.
 
-Source: Database Replication
+*** Source
+Database Replication
 
 ** Modulo hashing vs consistent hashing
 :PROPERTIES:
@@ -258,7 +273,8 @@ Growing from 4 to 5 shards, roughly what fraction of keys moves with ~hash(key) 
 Modulo: about 4/5 of the keys move. Consistent hashing: about 1/5, all to the new node.
 Virtual nodes (many ring positions per server) even out the load, and spread a removed node's keys over all remaining nodes instead of one neighbor.
 
-Source: Database Sharding and Consistent Hashing
+*** Source
+Database Sharding and Consistent Hashing
 
 ** Hot keys
 :PROPERTIES:
@@ -273,7 +289,8 @@ One celebrity account gets far more traffic than any other, overloading its shar
 *** Back
 Better key distribution cannot fix one hot key. Give it a dedicated shard, or split it across several shards by appending a random suffix to the key and merge on read.
 
-Source: Database Sharding and Consistent Hashing
+*** Source
+Database Sharding and Consistent Hashing
 
 ** Python hash() for sharding
 :PROPERTIES:
@@ -288,7 +305,8 @@ Why is Python's built-in ~hash()~ of strings a bad choice for mapping keys to sh
 *** Back
 String hashing is randomized per process ( ~PYTHONHASHSEED~ ), so different servers compute different shards for the same key. Use a stable hash such as one derived from ~hashlib~ .
 
-Source: Database Sharding and Consistent Hashing
+*** Source
+Database Sharding and Consistent Hashing
 
 ** Layer 4 vs layer 7 load balancing
 :PROPERTIES:
@@ -304,7 +322,8 @@ What can a layer 7 load balancer do that a layer 4 one cannot, and what does it 
 L7 sees HTTP: it routes by host, path, headers or cookies, terminates TLS, rewrites and retries requests. L4 only forwards connections by IP and port.
 Cost: L7 parses every request, so more CPU and latency; L4 is faster and cheaper.
 
-Source: Load Balancing
+*** Source
+Load Balancing
 
 ** Sticky sessions vs stateless
 :PROPERTIES:
@@ -320,7 +339,8 @@ Why prefer a stateless web tier over sticky sessions?
 With sticky sessions the user's session lives on one server: adding, removing or losing servers breaks sessions and load becomes uneven.
 Stateless: sessions in a shared store, any server handles any request, and auto-scaling only adds or removes servers.
 
-Source: Load Balancing
+*** Source
+Load Balancing
 
 ** Cache-aside: delete or update
 :PROPERTIES:
@@ -335,7 +355,8 @@ With cache-aside, after writing the database, should you update the cache entry 
 *** Back
 Delete it. Updating lets two concurrent writers race and leave the older value in the cache; deleting makes the next read reload the current value from the database.
 
-Source: Caching Strategies in System Design
+*** Source
+Caching Strategies in System Design
 
 ** Cache stampede and penetration
 :PROPERTIES:
@@ -351,7 +372,8 @@ Distinguish cache stampede from cache penetration and give one fix for each.
 - Stampede: a hot entry expires and many requests miss at once and hit the database together. Let one request recompute while others wait or get the stale value; add jitter to TTLs.
 - Penetration: requests for keys that exist nowhere always miss. Cache the not-found result briefly, or check a Bloom filter first.
 
-Source: Caching Strategies in System Design
+*** Source
+Caching Strategies in System Design
 
 ** At-least-once delivery
 :PROPERTIES:
@@ -366,7 +388,8 @@ Your message broker guarantees at-least-once delivery. What must consumers do, a
 *** Back
 Be idempotent: processing a message twice must have the same effect as once. Record processed message IDs, or write with upserts keyed by a message ID.
 
-Source: Message Queues and Pub/Sub
+*** Source
+Message Queues and Pub/Sub
 
 ** Poison messages
 :PROPERTIES:
@@ -381,7 +404,8 @@ One message always crashes the consumer and the queue stops making progress. Wha
 *** Back
 Limit the number of delivery attempts and move the message to a dead-letter queue for inspection, so the rest of the queue can proceed.
 
-Source: Message Queues and Pub/Sub
+*** Source
+Message Queues and Pub/Sub
 
 ** ZeroMQ slow joiner
 :PROPERTIES:
@@ -397,7 +421,8 @@ A ZeroMQ SUB connects and the PUB immediately sends five messages; the subscribe
 Slow joiner: the connection and subscription are not established yet, and PUB silently drops messages with no subscriber.
 Fix: synchronize first (each subscriber reports ready over a REQ-REP channel before publishing starts), or accept losing the first messages.
 
-Source: ZeroMQ Messaging Patterns
+*** Source
+ZeroMQ Messaging Patterns
 
 ** ZeroMQ high-water mark
 :PROPERTIES:
@@ -412,7 +437,8 @@ A ZeroMQ subscriber falls behind and the high-water mark is reached. What does a
 *** Back
 PUB drops messages for that subscriber and never blocks the publisher. PUSH (also DEALER, REQ) blocks, or returns ~EAGAIN~ with ~NOBLOCK~ . Default HWM is 1000 messages.
 
-Source: ZeroMQ Messaging Patterns
+*** Source
+ZeroMQ Messaging Patterns
 
 ** ZeroMQ REQ gets stuck
 :PROPERTIES:
@@ -427,7 +453,8 @@ A ZeroMQ REQ client sent a request and the server crashed before replying. What 
 *** Back
 REQ is strict send-receive lockstep: it waits forever for the reply and refuses another send. Lazy pirate: poll with a timeout, then close and recreate the socket and resend, up to a retry limit.
 
-Source: ZeroMQ Messaging Patterns
+*** Source
+ZeroMQ Messaging Patterns
 
 ** Why MapReduce functions must be pure
 :PROPERTIES:
@@ -442,7 +469,8 @@ Why must map and reduce functions have no side effects?
 *** Back
 So the framework can run them anywhere, in any order and in parallel, and simply rerun a task after a machine fails without corrupting or duplicating results.
 
-Source: MapReduce Batch Processing
+*** Source
+MapReduce Batch Processing
 
 ** Averages as a combiner
 :PROPERTIES:
@@ -457,7 +485,8 @@ Why can't a reduce function that computes an average be reused as a map-side com
 *** Back
 An average of partial averages is wrong when the parts have different sizes. Carry ~(sum, count)~ through the combiner and reducer, and divide at the end.
 
-Source: MapReduce Batch Processing
+*** Source
+MapReduce Batch Processing
 
 ** 错误码与异常的选择
 :PROPERTIES:
@@ -474,7 +503,8 @@ Source: MapReduce Batch Processing
 - 不期望发生的事用异常：不会被静默忽略，正常路径清晰。
 - RPC、跨语言边界只能用返回码，受条件限制时统一用一种。
 
-Source: Error Handling Design
+*** Source
+Error Handling Design
 
 ** 哪些错误该重试
 :PROPERTIES:
@@ -491,4 +521,5 @@ Source: Error Handling Design
 - 程序错误（空指针、非法参数）是 bug，重试没有用：记录日志、告警、尽早失败。
 - 用户输入错误：给客户端明确的错误，并统计错误率。
 
-Source: Error Handling Design
+*** Source
+Error Handling Design

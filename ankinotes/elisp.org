@@ -16,7 +16,9 @@
 
 *** Back
 按 ~C-x C-x~ ，调用 ~exchange-point-and-mark~ 。
-来源：[[id:e19ead80-8836-42bb-a9cb-c9f538ef7d1a][Emacs Tips]]。
+
+*** Source
+Emacs Tips
 
 ** M-h
 :PROPERTIES:
@@ -41,7 +43,9 @@
 
 *** Back
 使用 ~save-excursion~ 包住操作。它在退出时恢复 point 和当前 buffer。
-来源：[[id:f21f0312-15cd-4a7a-8176-7c89e220f0d3][ELisp ~save-excursion~]]。
+
+*** Source
+ELisp ~save-excursion~
 
 ** M-.
 :PROPERTIES:
@@ -78,7 +82,9 @@
 
 *** Back
 按 ~C-x n w~ ，调用 ~widen~ 。
-来源：[[id:fd832357-7836-485f-90ad-f7360b25fcce][ELisp Buffer Functions]]。
+
+*** Source
+ELisp Buffer Functions
 
 ** M-y
 :PROPERTIES:
@@ -115,7 +121,9 @@
 
 *** Back
 按 ~C-c a ;~ ，调用 ~embark-act~ 。
-来源：[[id:f0e95f32-7d9c-4faa-ad96-6e6057d5f52c][Vertico in Doom]]。
+
+*** Source
+Vertico in Doom
 
 ** vertico groups
 :PROPERTIES:
@@ -128,7 +136,9 @@
 
 *** Back
 按 ~C-M-n~ ；上一组用 ~C-M-p~ 。
-来源：[[id:f0e95f32-7d9c-4faa-ad96-6e6057d5f52c][Vertico in Doom]]。
+
+*** Source
+Vertico in Doom
 
 ** ~let~ vs ~let*~
 :PROPERTIES:
@@ -141,7 +151,9 @@
 
 *** Back
 用 ~let*~ ，因为它按顺序建立绑定； ~let~ 的初始值在这些新绑定生效前求值。
-来源：[[id:f61b8e2e-f3e3-4954-b9ef-b2a8f72ca68c][ELisp Special Forms]]。
+
+*** Source
+ELisp Special Forms
 
 ** Keyword arguments
 :PROPERTIES:
@@ -154,7 +166,9 @@
 
 *** Back
 用 ~cl-lib~ 的 ~cl-defun~ 和 ~&key~ ；普通 ~defun~ 不支持 ~&key~ 。
-来源：[[id:ec44d0cc-b1d2-4de0-8658-aea41bdd6156][ELisp Functions]]。
+
+*** Source
+ELisp Functions
 
 ** Unquote splicing
 :PROPERTIES:
@@ -167,7 +181,9 @@
 
 *** Back
 单个元素用 ~,~ ，如 ~`(1 ,(+ 3 4))~ 得到 ~(1 7)~ ；展开列表用 ~,@~ ，如 ~`(1 ,@'(2 3))~ 得到 ~(1 2 3)~ 。
-来源：[[id:48e0f197-f367-4a40-89bd-d9f2c4339057][ELisp Evaluation]]。
+
+*** Source
+ELisp Evaluation
 
 ** Current buffer
 :PROPERTIES:
@@ -180,7 +196,9 @@
 
 *** Back
 用 ~with-current-buffer~ 。它只临时切换执行体的当前 buffer。
-来源：[[id:fd832357-7836-485f-90ad-f7360b25fcce][ELisp Buffer Functions]]。
+
+*** Source
+ELisp Buffer Functions
 
 ** Preserve narrowing
 :PROPERTIES:
@@ -194,7 +212,9 @@
 
 *** Back
 用 ~save-restriction~ 包住 ~widen~ 和处理代码；退出时恢复原来的 narrowing。
-来源：[[id:fd832357-7836-485f-90ad-f7360b25fcce][ELisp Buffer Functions]]。
+
+*** Source
+ELisp Buffer Functions
 
 ** Interactive prefix argument
 :PROPERTIES:
@@ -207,4 +227,6 @@
 
 *** Back
 ~p~ ，例如 ~(interactive "p")~ 。
-来源：[[id:67ee9921-b986-40d1-a2ca-45fce97f4a48][ELisp Interactive Functions]]。
+
+*** Source
+ELisp Interactive Functions
