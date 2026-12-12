@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       4167e25c-8dee-4791-a5be-d05bc707fa03
 :ROAM_ALIASES: "Python 名字绑定、作用域与闭包"
-:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12); ~exec~ / ~locals()~ also 3.12.16 / 3.13.18 / 3.15.2
 :END:
 #+title: Python Name Binding, Scopes and Closures
 #+filetags: :Python:
@@ -66,6 +66,7 @@ fs = [lambda: i for i in range(3)]
 - *~except E as e~ deletes ~e~ at the end of the handler* (to break the traceback reference cycle). Using ~e~ after the block raises ~NameError~; assign it to another name inside the handler if it is needed later.
 - *Comprehension variables do not leak* into the surrounding scope (Python 3). Since 3.12 comprehensions are inlined for speed (PEP 709), but the scoping rules are unchanged.
 - *Class body and comprehensions*: in a class body, ~ys = [x for _ in range(2)]~ raises ~NameError~ for the class variable ~x~; if a global ~x~ exists, it silently uses the global instead. The /outermost/ iterable is evaluated in the class scope, so ~[i for i in range(x)]~ works.
+- *~exec~ cannot assign a function's local variables.* Inside a function, ~x = 0; exec("x += 1")~ leaves ~x~ at 0: local variables live in fast slots that the compiler resolved, and ~exec~ works on a dict. Since 3.13 (PEP 667) ~locals()~ in a function returns an independent snapshot each call, so the old trick ~loc = locals(); exec("x += 1"); loc["x"]~ gives 0 (it gave 1 on 3.12, verified). Pass an explicit namespace and read results from it: ~ns = {"x": x}; exec("x += 1", globals(), ns); ns["x"]~.
 - ~global~ and ~nonlocal~ must appear before the name is used in that function; ~nonlocal~ requires the name to exist in an enclosing /function/ scope (not the module).
 
 * Compared with Other Languages

@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID:       ae4e9bb1-10e3-4f7c-baae-53b9271c123b
+:ROAM_ALIASES: "Python 文本与二进制 I/O"
+:VERIFIED_WITH: CPython 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
+:END:
+#+title: Python I/O: Text, Bytes and Encodings
+#+filetags: :Python:
+
+* TOC :TOC_1:
+- [[#mental-model][Mental Model]]
+- [[#encodings-and-errors][Encodings and Errors]]
+- [[#newlines][Newlines]]
+- [[#bytes-bytearray-and-memoryview][Bytes, bytearray and memoryview]]
+- [[#pickle][pickle]]
+- [[#capability-map][Capability Map]]
+- [[#pitfalls][Pitfalls]]
+
+* Mental Model
+~open()~ builds a stack of three objects, each wrapping the one below:
+
+| Layer | Type (write mode) | Deals in | Reach it with |
+|---|---|---|---|
+| Text | ~io.TextIOWrapper~ | ~str~; encodes / decodes, translates newlines | the object ~open(..., "w")~ returns |
+| Buffered | ~io.BufferedWriter~ / ~BufferedReader~ | ~bytes~; batches small reads and writes | ~f.buffer~, or ~open(..., "wb")~ |
+| Raw | ~io.FileIO~ | ~bytes~; one system call per operation on the file descriptor | ~f.buffer.raw~, or ~open(..., "wb", buffering=0)~ |
+
+Consequences:
+- *Text versus bytes is decided at the top layer.* Text mode needs an encoding; binary mode never decodes. Writing bytes to a text file goes through ~f.buffer.write(b"...")~; changing an already-open stream's encoding means ~io.TextIOWrapper(stream.detach(), encoding=...)~.
+- *Writes sit in the buffer until flushed.* After ~f.write("x")~ the file on disk was still 0 bytes; ~flush()~ or ~close()~ wrote it (verified). A crash, ~os._exit~ or a killed process loses unflushed data; ~flush()~ only reaches the OS page cache, ~os.fsync(f.fileno())~ reaches the disk.
+- *Any object with the right methods is a file*: ~io.StringIO~ (text) and ~io.BytesIO~ (bytes) are in-memory files; ~gzip.open~, ~bz2.open~ and ~socket.makefile~ return file objects too.
+
+* Encodings and Errors
+- *Default encoding of ~open()~ without ~encoding=~*: up to 3.14 it is the locale encoding (UTF-8 on most Linux systems, often cp1252 on Windows), so the same script reads files differently on different machines. Python 3.15 turns on UTF-8 mode by default (PEP 686): ~sys.flags.utf8_mode~ is 1 and the default is ~utf-8~ (verified on 3.15.2; ~-X utf8=0~ restores the locale). Writing ~encoding="utf-8"~ explicitly is correct on every version.
+- *Decoding errors* are handled by the ~errors=~ argument:
+
+  | ~errors=~ | On undecodable bytes | Use when |
+  |---|---|---|
+  | ~"strict"~ (default) | Raise ~UnicodeDecodeError~ | You must know the data is wrong |
+  | ~"replace"~ | Insert U+FFFD | Displaying text, data loss acceptable |
+  | ~"ignore"~ | Drop the bytes | Rarely; loss is silent |
+  | ~"surrogateescape"~ | Map each bad byte to a lone surrogate; encoding back with the same handler restores the bytes exactly | Passing through file names or data of unknown encoding unchanged |
+  | ~"backslashreplace"~ | Insert =\xNN= | Logging |
+
+- *~latin-1~ never fails to decode*, because it maps all 256 byte values to code points. That makes it a lossless pass-through, not a correct decoding: UTF-8 =café= decodes to =cafÃ©= (mojibake).
+
+* Newlines
+Text mode translates newlines: reading turns =\r\n= and =\r= into =\n=; writing turns =\n= into ~os.linesep~. ~newline=""~ disables the translation. The ~csv~ module writes its own =\r\n= line endings and handles newlines inside quoted fields itself, so it needs ~newline=""~ on both sides:
+- Writing without it on Windows doubles the carriage return. Simulated with ~newline="\r\n"~ (Windows' translation), a row came out as =b'a,b\r\r\n'= (verified).
+- Reading without it rewrites a quoted field's =\r\n= to =\n= (verified).
+
+* Bytes, bytearray and memoryview
+| Type | Mutable | Slicing |
+|---|---|---|
+| ~bytes~ | No | Copies |
+| ~bytearray~ | Yes | Copies |
+| ~memoryview~ | Writes through if the underlying object is mutable | Zero-copy view of the same memory |
+
+#+begin_src python
+buf = bytearray(b"Hello World")
+m = memoryview(buf)
+m[-5:] = b"WORLD"          # writes into buf
+buf                        # bytearray(b'Hello WORLD')
+buf.append(0)              # BufferError: Existing exports of data: object cannot be re-sized
+b"abc"[0]                  # 97: indexing bytes gives an int, not b'a'
+str(b"abc")                # "b'abc'": not a decode; use .decode("utf-8")
+#+end_src
+
+Zero-copy I/O loops use a view and advance it by the count actually transferred, because ~send~, ~recv_into~ and ~readinto~ may transfer less than asked:
+
+#+begin_src python
+view = memoryview(data).cast("B")
+while view:
+    n = sock.send(view)
+    view = view[n:]
+#+end_src
+
+Binary formats: ~struct~ packs fixed layouts. The format prefix decides byte order *and* padding: ~calcsize("ci")~ is 8 (native alignment), ~calcsize("<ci")~ is 5 (no padding). For wire formats always give an explicit prefix (~<~ little-endian, ~>~ or ~!~ big-endian / network). ~int.from_bytes~ / ~to_bytes~ convert arbitrary-length integers.
+
+* pickle
+- *Unpickling runs code.* An object's ~__reduce__~ returns a callable and arguments that ~pickle.loads~ calls; a crafted payload calling ~print~ ran on load (verified), and ~os.system~ works the same way. Never unpickle data from an untrusted source; use JSON or another data-only format across trust boundaries.
+- Objects tied to external state (open files, sockets, locks, threads) cannot be pickled; a class controls what is saved with ~__getstate__~ / ~__setstate__~.
+- Pickles are Python-only and version-sensitive (class must be importable under the same name). The default protocol is 5 since 3.14 (4 on 3.8–3.13); data written with protocol 5 cannot be read by Python older than 3.8.
+- Process pools pickle work items, which is why they reject lambdas ([[id:c16cf496-7d28-4fb6-9d54-4ad835bc3dfb][Python Threads, Processes and the GIL]]).
+
+* Capability Map
+| Need | Use |
+|---|---|
+| Temporary file or directory, removed automatically | ~tempfile.TemporaryFile~, ~NamedTemporaryFile~, ~TemporaryDirectory~; to close a named file and reopen it by name before deletion, ~NamedTemporaryFile(delete_on_close=False)~ (3.12+) |
+| Random access to a large file, or in-place modification without reading it all | ~mmap~ |
+| Reading fixed-size records | ~for rec in iter(functools.partial(f.read, size), b""):~ |
+| Fill an existing buffer without allocating | ~f.readinto(buf)~; check the returned count |
+| File descriptor already open (socket, pipe) | ~open(fd, closefd=False)~ or ~sock.makefile()~ |
+
+* Pitfalls
+- *Omitting ~encoding=~*: works on the developer's Linux machine and breaks on Windows, and behavior changes in 3.15. ~python -X warn_default_encoding~ reports every ~open()~ that relies on the default (~EncodingWarning~).
+- *Reading a short count as an error or as EOF*: ~readinto~, ~recv_into~ and ~send~ can return fewer bytes than requested; only 0 from ~recv~ / ~read~ means end of stream.
+- *Forgetting ~newline=""~ with ~csv~* (see [[*Newlines][Newlines]]).
+- *Assuming ~write~ reached the disk*: buffered data is lost if the process dies before ~flush~ / ~close~; durability needs ~fsync~.

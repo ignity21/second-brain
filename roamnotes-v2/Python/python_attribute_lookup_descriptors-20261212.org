@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       a3110111-10ce-45d0-8a91-b0f17dfde287
 :ROAM_ALIASES: "Python 属性查找与描述符"
-:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12); property override and ~__set_name__~ also 3.13.18 / 3.15.2
 :END:
 #+title: Python Attribute Lookup and Descriptors
 #+filetags: :Python:OO:
@@ -101,4 +101,6 @@ len(s)                          # 7
 * Pitfalls
 - *Mutable class attributes* (~items = []~ in the class body) are shared by all instances; create per-instance state in ~__init__~. ~dataclass~ refuses a mutable default for this reason and asks for ~field(default_factory=list)~.
 - *Monkey-patching a special method on an instance* (~obj.__getitem__ = ...~) has no effect on ~obj[i]~; patch the class.
+- *Overriding a property in a subclass with a new ~@property~ drops the setter*: the subclass's ~name~ is a fresh property with only a getter, so ~obj.name = v~ raises =AttributeError: property 'name' of 'Sub' object has no setter=. To change only the getter, start from the base property: ~@Base.name.getter~ (keeps the base setter). ~super().name = v~ does not reach the base setter either (=AttributeError: 'super' object has no attribute 'name'=); call ~Base.name.fset(self, v)~ (or ~super(Sub, Sub).name.__set__(self, v)~).
+- *Descriptors that take their own name as an argument* (~name = Typed("name", str)~), or a metaclass or class decorator that fills the names in, are pre-3.6 workarounds. ~__set_name__(self, owner, name)~ is called at class creation with the attribute name, so ~name = Typed(str)~ is enough.
 - *Class attributes as defaults*: reading ~self.count~ falls back to the class attribute, but ~self.count += 1~ writes a new instance attribute; to update the shared value, write ~type(self).count += 1~.

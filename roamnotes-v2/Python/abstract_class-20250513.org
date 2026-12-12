@@ -1,6 +1,7 @@
 :PROPERTIES:
 :ID:       734c0052-0cd7-49c7-badf-10019a558773
 :ROAM_ALIASES: Interface
+:VERIFIED_WITH: 「坑」一节：CPython 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
 :END:
 #+title: Python Abstract Class
 #+filetags: :OO:
@@ -36,3 +37,8 @@ print(f"isinstance {isinstance(Foo(), Validator)}")
 
 #+RESULTS:
 : isinstance True
+
+* 坑
+- *~@abstractmethod~ 放在最内层* （紧贴 ~def~ ）：写在 ~@classmethod~ 外面时，类定义就报 ~AttributeError: attribute '__isabstractmethod__' of 'classmethod' objects is not writable~ 。抽象属性写成 ~@property~ 在上、 ~@abstractmethod~ 在下； ~abc.abstractproperty~ 、 ~abstractclassmethod~ 、 ~abstractstaticmethod~ 自 3.3 起弃用。
+- *检查只在实例化时发生，且只对元类为 ~ABCMeta~ 的类生效* ：子类漏实现时，实例化报 ~TypeError: Can't instantiate abstract class B without an implementation for abstract method 'm'~ ；没有继承 ~ABC~ 的普通类里写 ~@abstractmethod~ 不起作用，可以直接实例化。
+- *~register()~ 不检查虚拟子类是否实现了抽象方法* ：注册后 ~isinstance~ 为 ~True~ ，对象却可能根本没有那个方法。

@@ -60,4 +60,5 @@ How OS processes and threads differ underneath is in [[id:d63d5c4d-c88c-426b-816
 - *Process pools need picklable work*: a ~lambda~ or a nested function fails with ~PicklingError~; use module-level functions.
 - *The default start method on Linux changed to ~forkserver~ in 3.14* (it was ~fork~). Workers no longer inherit the parent's memory: module-level code is re-executed in the worker process (verified: the script's top-level prints appeared twice), so guard it with ~if __name__ == "__main__":~ and pass state explicitly. AI-written code that relies on fork inheritance of globals breaks.
 - Exceptions in ~submit~-ed tasks are stored in the future; if nobody calls ~result()~, they vanish silently.
+- *Daemon threads are killed at interpreter exit without cleanup*: a daemon thread's ~finally~ block did not run when the main thread finished (verified). Use them only for work that may be abandoned; for anything that writes files or holds external resources, use a normal thread with a stop ~threading.Event~ and ~join()~.
 - A thread pool does not speed up CPU-bound Python on the default build; measure before assuming it does.

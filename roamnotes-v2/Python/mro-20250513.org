@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       0c108061-bce6-4dba-b1ce-c610aeecdcc8
+:VERIFIED_WITH: 「协作式多重继承」一节：CPython 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
 :END:
 #+title: Python Method Resolution Order (MRO)
 #+filetags: :OO:
@@ -65,3 +66,29 @@ d = D()
 : B.__init__()
 : C.__init__()
 : A.__init__()
+
+* 协作式多重继承
+各基类的构造参数不同时，每个类只取自己的参数，其余用关键字转给 ~super()~ ：
+#+begin_src python
+class A:
+    def __init__(self, a, **kw):
+        super().__init__(**kw)
+        self.a = a
+
+class B:
+    def __init__(self, b, **kw):
+        super().__init__(**kw)
+        self.b = b
+
+class C(A, B):
+    def __init__(self, c, **kw):
+        super().__init__(**kw)
+        self.c = c
+
+C(a=1, b=2, c=3)        # 依 MRO 调用 C → A → B → object
+C(a=1, b=2, c=3, d=4)   # TypeError: object.__init__() takes exactly one argument
+#+end_src
+- 链走到 ~object.__init__~ 时参数应已取空，多余或拼错的参数在那里报错。
+- *链上只要有一个类直接调用 ~Base.__init__(self)~ ，协作就断* ：
+  - 全部显式调用时，公共基类被初始化两次（ ~L~ 、 ~R~ 都调 ~Root.__init__~ ，实测顺序为 Root、L、Root、R）。
+  - MRO 为 LR → L → R → Root、只有 ~L~ 显式调用 ~Root.__init__~ 时， ~R.__init__~ 被跳过（实测只输出 Root、L）。

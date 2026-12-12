@@ -41,6 +41,7 @@ Second axis: *wall time or CPU time*. Wall time includes sleeping and waiting fo
 
 * Measurement Pitfalls
 - *Timing with ~time.time()~* → wall clock that NTP can step, and coarse on some platforms → use ~time.perf_counter()~ .
+- *Wall time versus CPU time* → ~time.perf_counter()~ measures elapsed time (waits included); ~time.process_time()~ measures CPU time of all threads in the process and excludes sleep and I/O waits (a ~sleep(0.2)~ was 0.2 s versus 0.0 s, verified 2026-12-12) → a large gap between the two means the code is waiting, not computing.
 - *~timeit~ turns off the garbage collector* while timing (verified: ~gc.isenabled()~ is ~False~ inside the timed code) → allocation-heavy code looks faster than in production → add ~gc.enable()~ to the setup string when GC cost matters.
 - *Trusting cProfile's proportions* → it charges a fixed overhead to every call, so code made of many small functions looks worst → confirm hot spots with a sampling profiler before rewriting.
 - *Different defaults for idle time* → cProfile measures wall time (a ~time.sleep(0.5)~ shows as 0.5 s); py-spy skips idle threads unless ~--idle~ ; ~profiling.sampling~ defaults to ~--mode wall~ and ~--mode cpu~ drops waiting → know which one you are reading before concluding "this function is slow".

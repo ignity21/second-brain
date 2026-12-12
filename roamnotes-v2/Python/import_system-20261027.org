@@ -1,10 +1,18 @@
 :PROPERTIES:
 :ID:       6efd9059-d477-48e0-a25e-8f3545b364c3
 :ROAM_ALIASES: "Python 导入系统"
-:VERIFIED_WITH: CPython 3.14.8 (2026-10-27)
+:VERIFIED_WITH: CPython 3.14.8 (2026-10-27); namespace packages 3.12.16 / 3.14.10 / 3.15.2, ~lazy import~ 3.15.2 (2026-12-12)
 :END:
 #+title: Python Import System
 #+filetags: :Python:
+
+* TOC :TOC_1:
+- [[#mental-model][Mental Model]]
+- [[#running-scripts-and-__main__][Running Scripts and ~__main__~]]
+- [[#namespace-packages][Namespace Packages]]
+- [[#lazy-imports][Lazy Imports]]
+- [[#pitfalls][Pitfalls]]
+- [[#capability-map][Capability Map]]
 
 * Mental Model
 ~import m~ runs ~__import__("m")~ , which does:
@@ -21,6 +29,13 @@ The script being run gets the name ~__main__~ , not its file name. Hence the ~if
 - Running ~python pkg/run_me.py~ gives the module no parent package, so a relative import in it fails with =ImportError: attempted relative import with no known parent package= . Running it as ~python -m pkg.run_me~ from the project root sets ~__package__~ and works (both verified).
 - If a module is both run as a script and imported elsewhere, it is loaded twice, as ~__main__~ and under its real name, with separate globals.
 
+* Namespace Packages
+A directory /without/ =__init__.py= on ~sys.path~ becomes a /namespace package/ (PEP 420): every directory of that name on the path contributes to one package. With =foo/spam/blah.py= and =bar/spam/grok.py= on the path, both ~spam.blah~ and ~spam.grok~ import; ~spam.__file__~ is ~None~ and ~spam.__path__~ lists both directories (verified). This is how separately installed plugins share a top-level name. A regular package (with =__init__.py=) stops the search at the first match, so adding =__init__.py= to one of them hides the other.
+
+* Lazy Imports
+- Before 3.15, the idiom is an import inside the function that needs it: the module loads on the first call, keeping startup fast and breaking import cycles.
+- 3.15 adds ~lazy import m~ and ~lazy from m import x~ (PEP 810): the name is bound to a proxy (type ~lazy_import~) and the module loads on first use (verified: ~json~ was not in ~sys.modules~ until ~dumps~ was called). Consequences: an ~ImportError~ / ~ModuleNotFoundError~ surfaces at first use, not at the import line; ~lazy~ is allowed only at module level (=SyntaxError: lazy import not allowed inside functions=); ~-X lazy_imports=all~ makes ordinary imports lazy as well.
+
 * Pitfalls
 - *Shadowing the standard library*: ~sys.path[0]~ is the script's directory (the empty string for ~-c~ and the REPL, meaning the current directory). A local ~json.py~ is imported instead of the standard library's ~json~ (verified). ~python -I~ removes it from the path.
 - *Circular imports*: because a module is in ~sys.modules~ before its code finishes, a second module importing it back gets a partially initialized module, and ~from a import name~ fails if ~name~ is not defined yet. Move the import into the function that needs it, or restructure.
@@ -30,6 +45,7 @@ The script being run gets the name ~__main__~ , not its file name. Hence the ~if
 | Need | Use |
 |---|---|
 | Import a module by name at run time | ~importlib.import_module("pkg.mod")~ |
+| Read a data file shipped inside a package (works from zip files and wheels, unlike paths built from ~__file__~) | ~importlib.resources.files("pkg") / "data.json"~; ~pkgutil.get_data~ is the older form |
 | See where a module came from | ~mod.__spec__.origin~ , ~python -c "import m; print(m.__file__)"~ |
 | Trace imports and their time | ~python -X importtime -c "import m"~ |
 | Explain the details | "How the Python import system works" in the Python behind the scenes series (tenthousandmeters.com) |

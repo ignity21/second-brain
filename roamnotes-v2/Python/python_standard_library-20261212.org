@@ -1,0 +1,10 @@
+:PROPERTIES:
+:ID:       280a331b-1ba3-42a1-81b3-72447ee91945
+:ROAM_ALIASES: "Python 标准库"
+:END:
+#+title: Python Standard Library
+
+* [[id:f3b97038-dc5e-4f69-aa6d-8466b26df753][Toolbox]]
+* [[id:9150b3a4-1659-497a-a881-31991963f462][Numeric Semantics]]
+* [[id:ae4e9bb1-10e3-4f7c-baae-53b9271c123b][I/O: Text, Bytes and Encodings]]
+* [[id:d08ded77-4f10-4f3f-8bdf-d08a7d36c54c][datetime and Time Zones]]

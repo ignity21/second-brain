@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       95feb43d-d5a4-41de-8c70-40fedf3f6265
+:VERIFIED_WITH: 「钩子分工」一节：CPython 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
 :END:
 #+title: Python Metaclass
 #+filetags: :OO:
@@ -50,6 +51,21 @@ print(myinst.created_at)
 : myinst.value=42
 : 1747116185.1157982
 - ~MyClass~ 的方法 ~value(self)~ 被转换为属性
+* 钩子分工
+| 钩子 | 调用时机 | 用途 |
+|---|---|---|
+| ~__prepare__(mcls, name, bases, **kw)~ | 执行类体 *之前* | 返回类体使用的命名空间 |
+| ~__new__(mcls, name, bases, ns, **kw)~ | 类体执行完，创建类对象 | 改写命名空间、拒绝不合规的定义 |
+| ~__init__(cls, name, bases, ns, **kw)~ | 类对象创建之后 | 处理已成型的类 |
+| ~__call__(cls, *args, **kwargs)~ | 创建 *实例* 时 | 单例、实例缓存、禁止直接实例化 |
+
+实测调用顺序为 ~__prepare__~ → ~__new__~ → ~__init__~ ，实例化时才调 ~__call__~ 。
+
+- *类定义上的关键字参数* ： ~class Spam(metaclass=M, debug=True)~ 中的 ~debug~ 依次传给 ~M~ 的 ~__prepare__~ 、 ~__new__~ 、 ~__init__~ ； ~type.__new__~ 收到的未消费关键字会转给基类的 ~__init_subclass__~ 。元类不接收也不吞掉它时，报 ~TypeError: ... __init_subclass__() takes no keyword arguments~ 。只为接收类参数时，用 ~__init_subclass__(cls, /, debug=False, **kw)~ 就够了，不需要元类。
+- *类体本来就保持定义顺序* （3.6 起），旧书在 ~__prepare__~ 里返回 ~OrderedDict~ 以记录字段顺序的写法已不必要。
+- *单例与实例缓存* 写在 ~__call__~ 里：先查缓存，未命中时调 ~super().__call__(*args)~ 。缓存用 ~weakref.WeakValueDictionary~ 时，实例不会因缓存而一直存活。
+- *元类冲突* ：两个基类各带不相关的元类时，派生类定义报 ~TypeError: metaclass conflict~ 。元类难以组合，这也是下面的替代方式更常用的原因。
+
 * 用其它方式替代元类
 1. [[id:02d375d4-d851-40b2-bb71-831ea66659e4][Class Decorator]]
 2. [[id:d588e609-9006-4532-a187-2c253df73c0a][~__init_subclass__~]] 钩子方法

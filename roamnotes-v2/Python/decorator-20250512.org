@@ -20,6 +20,7 @@
   - [[#4-装饰对象][4. 装饰对象]]
   - [[#总结何时用哪个][总结：何时用哪个？]]
 - [[#用-wrapt-装饰类成员函数][用 wrapt 装饰类成员函数]]
+- [[#坑][坑]]
 
 * 用途
 - 运行时校验，如 ~login_required~
@@ -330,3 +331,9 @@ sleeper.sleep_a_while()
 #+RESULTS:
 : "sleep_a_while", args: (), args: {}
 : time cost: 3.0001564025878906s
+
+* 坑
+核对于 CPython 3.13.18 / 3.14.10 / 3.15.2（2026-12-12）。
+- *用类实例替换函数后，装饰方法时不会绑定 ~self~* ：上面「实例替换」的 ~Timer~ 实例不是描述符（没有 ~__get__~ ），通过实例访问时不生成绑定方法， ~C().m(1)~ 报 ~TypeError: C.m() missing 1 required positional argument: 'x'~ 。给装饰器类加 ~__get__~ ，在 ~obj~ 不为 ~None~ 时返回 ~types.MethodType(self, obj)~ ；或改用函数装饰器、wrapt。方法绑定的机制见 [[id:a3110111-10ce-45d0-8a91-b0f17dfde287][Python Attribute Lookup and Descriptors]]。
+- *与 ~@classmethod~ / ~@staticmethod~ 叠放时，它们放在最外层* ： ~@deco~ 写在 ~@classmethod~ 上方时， ~deco~ 包装的是 classmethod 对象，调用时报 ~TypeError: 'classmethod' object is not callable~ 。
+- *~functools.wraps~ 还会设置 ~__wrapped__~* ： ~inspect.signature~ 顺着它显示原函数的签名， ~inspect.unwrap(f)~ 取回原函数，测试时可借此绕过缓存一类的装饰器。

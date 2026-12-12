@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       f3b97038-dc5e-4f69-aa6d-8466b26df753
 :ROAM_ALIASES: "Python 标准库工具箱"
-:VERIFIED_WITH: CPython 3.12 / 3.13 / 3.14.8 (2026-10-27); cmp_to_key row 3.14.10 (2026-12-12)
+:VERIFIED_WITH: CPython 3.12 / 3.13 / 3.14.8 (2026-10-27); cmp_to_key row, heapq ties, weakref row and Version Drift 3.13.18 / 3.14.10 / 3.15.2 (2026-12-12)
 :END:
 #+title: Python Standard Library Toolbox
 #+filetags: :Python:
@@ -15,6 +15,7 @@
 - [[#functions-and-caching][Functions and Caching]]
 - [[#records-and-context][Records and Context]]
 - [[#pitfalls][Pitfalls]]
+- [[#version-drift][Version Drift]]
 
 * Positioning
 A map of standard-library tools by the problem they solve, so the right one comes to mind before hand-writing a loop. Exact signatures are left to the docs or AI; what matters is knowing the tool exists and when it fits.
@@ -65,6 +66,7 @@ A map of standard-library tools by the problem they solve, so the right one come
 | ~functools.reduce~ | Folding with a binary operation that has no built-in (prefer ~sum~, ~math.prod~, ~any~, ~all~ when they fit) |
 | ~functools.singledispatch~ | A function whose implementation depends on the argument's type |
 | ~functools.wraps~ | Writing decorators, see [[id:40d506d8-6dab-477f-8beb-9a4029ce2b2b][Decorators]] |
+| ~weakref.WeakValueDictionary~ | A cache or registry of instances that should not keep them alive (one object per key, like ~logging.getLogger~); entries vanish when the last strong reference goes |
 
 * Records and Context
 | Tool | Reach for it when |
@@ -82,9 +84,25 @@ A map of standard-library tools by the problem they solve, so the right one come
 - Reading a missing key from a ~defaultdict~ inserts it. =_ = d["missing"]= leaves ={"missing": []}= in the dict, which shows up in later iteration and ~len~.
 - ~Counter~ arithmetic with ~-~ drops zero and negative counts: =Counter(a=1) - Counter(a=3)= is empty, while ~subtract~ keeps =a: -2=.
 - ~lru_cache~ on a method caches ~self~ as part of the key, keeping every instance alive for the life of the cache. Use ~cached_property~ for per-instance values, or cache a module-level function.
+- *Equal priorities make ~heapq~ compare the payloads.* Pushing =(1, {"a": 1})= and =(1, {"b": 2})= raises =TypeError: '<' not supported between instances of 'dict' and 'dict'=. Insert a tie-breaker from ~itertools.count()~: =(priority, next(counter), item)=, which also keeps insertion order among equal priorities.
+- *Comparing secrets with ~==~* (tokens, HMAC digests) leaks timing information; use ~hmac.compare_digest~ (or ~secrets.compare_digest~).
 - ~heapq~ is a min-heap.
 
   | Python | Max-heap |
   |---|---|
   | ≤ 3.13 (AI usually writes this) | Push ~-x~, negate again on pop; or push =(-priority, item)= tuples |
   | 3.14+ | ~heappush_max~, ~heappop_max~, ~heapify_max~ are public |
+
+* Version Drift
+Removed or deprecated APIs that old code, old books and AI still produce. All rows checked on 3.13.18, 3.14.10 and 3.15.2.
+
+| Old | Status | Use |
+|---|---|---|
+| ~from collections import Iterable~ (also ~Mapping~, ~Callable~ ...) | Removed in 3.10 (~ImportError~) | ~collections.abc~ |
+| ~ssl.wrap_socket(...)~ | Removed in 3.12 | ~ssl.create_default_context()~ then ~ctx.wrap_socket(sock, server_hostname=...)~ |
+| ~cgi~, ~cgitb~, ~asyncore~, ~asynchat~, ~imp~, ~distutils~ | Removed (3.12–3.13, PEP 594 / 632) | A web framework or ~urllib.parse~; ~asyncio~; ~importlib~; setuptools |
+| ~inspect.getargspec~ | Removed in 3.11 | ~inspect.signature~ |
+| ~unittest~'s ~assertEquals~ and other aliases | Removed in 3.12 | ~assertEqual~ |
+| ~hmac.new(key, msg)~ without ~digestmod~ | ~TypeError~ since 3.8 | ~hmac.new(key, msg, "sha256")~ |
+| ~datetime.utcnow()~, pytz | Deprecated / superseded | ~datetime.now(UTC)~, ~zoneinfo~ ([[id:d08ded77-4f10-4f3f-8bdf-d08a7d36c54c][Python datetime and Time Zones]]) |
+| ~pkgutil.get_data(pkg, path)~ | Still works, superseded | ~importlib.resources.files(pkg) / path~ |

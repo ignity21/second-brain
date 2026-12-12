@@ -686,3 +686,386 @@ LBYL 在「检查」和「使用」之间有时间窗口（TOCTOU）：多线程
 
 *** Source
 Python Practical Advice
+
+** Python floor division and modulo with negatives
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What do ~-7 // 2~ and ~-7 % 2~ give in Python, and how does that differ from C++ ~-7 / 2~ and ~-7 % 2~?
+
+*** Back
+Python: -4 and 1. ~//~ rounds toward negative infinity and ~%~ takes the sign of the divisor, so ~a == (a // b) * b + a % b~. C++ truncates toward zero: -3 and -1 (Python's ~math.fmod~ matches C++).
+
+*** Source
+Python Numeric Semantics: int, float and Decimal
+
+** Python round() tie-breaking
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What do ~round(0.5)~, ~round(2.5)~ and ~round(2.675, 2)~ return in Python, and why?
+
+*** Back
+0, 2 and 2.67. ~round~ rounds exact ties to the even neighbor (banker's rounding), and 2.675 is really 2.67499999... in binary, so it is not a tie at all. For half-up rounding use ~Decimal("2.675").quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)~.
+
+*** Source
+Python Numeric Semantics: int, float and Decimal
+
+** Constructing a Decimal
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is ~Decimal(0.1)~ wrong for money, and what should you write instead?
+
+*** Back
+It converts the binary float exactly, keeping its error: ~Decimal('0.1000000000000000055511151231257827021181583404541015625')~. Build Decimals from strings or ints: ~Decimal("0.1")~. Mixing ~Decimal + float~ raises ~TypeError~.
+
+*** Source
+Python Numeric Semantics: int, float and Decimal
+
+** Decimal context precision scope
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Inside ~with localcontext() as ctx: ctx.prec = 5~, what are ~Decimal("1.23456789")~ and ~Decimal("1.23456789") + 0~?
+
+*** Back
+~Decimal('1.23456789')~ and ~Decimal('1.2346')~: construction is exact; the context precision applies only to the results of arithmetic.
+
+*** Source
+Python Numeric Semantics: int, float and Decimal
+
+** Mutating the decimal context in asyncio
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An asyncio task runs ~getcontext().prec = 3~. Does the caller's Decimal precision change? What should the task do instead?
+
+*** Back
+Yes: the task shares the caller's context object, so the change leaks (verified on 3.14). Use ~with localcontext() as ctx: ctx.prec = 3~ for a temporary change.
+
+*** Source
+Python Numeric Semantics: int, float and Decimal
+
+** Python's three I/O layers
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~open("f.txt", "w")~ returns a stack of three objects. Name each layer, what it deals in, and how to reach the lower ones.
+
+*** Back
+~TextIOWrapper~ (str; encoding and newline translation) → ~f.buffer~, a ~BufferedWriter~ (bytes; batches writes) → ~f.buffer.raw~, a ~FileIO~ (bytes; one system call per operation on the fd).
+
+*** Source
+Python I/O: Text, Bytes and Encodings
+
+** open() default encoding across versions
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What encoding does ~open(path)~ use without ~encoding=~ on Python 3.14 versus 3.15, and what should code write?
+
+*** Back
+3.14 and earlier: the locale encoding (UTF-8 on most Linux, often cp1252 on Windows). 3.15: UTF-8, because UTF-8 mode is on by default (PEP 686). Write ~encoding="utf-8"~ explicitly; ~-X warn_default_encoding~ finds the calls that rely on the default.
+
+*** Source
+Python I/O: Text, Bytes and Encodings
+
+** Decoding with latin-1
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does decoding any bytes with ~latin-1~ never raise, and why is that not the same as decoding correctly?
+
+*** Back
+latin-1 maps all 256 byte values to code points, so every byte sequence decodes and re-encodes losslessly. But it does not recover the real text: UTF-8 ~café~ becomes ~cafÃ©~. For a lossless pass-through of unknown bytes in str form, ~errors="surrogateescape"~ is the intended tool.
+
+*** Source
+Python I/O: Text, Bytes and Encodings
+
+** csv and newline=""
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why must files used with the ~csv~ module be opened with ~newline=""~? Give the failure on each side.
+
+*** Back
+csv writes its own ~\r\n~ and handles newlines inside quoted fields. Writing without it on Windows translates ~\n~ again, giving ~\r\r\n~; reading without it turns a quoted field's ~\r\n~ into ~\n~.
+
+*** Source
+Python I/O: Text, Bytes and Encodings
+
+** memoryview versus bytes slicing
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you send a large buffer over a socket without copying it on each partial ~send~? Write the loop.
+
+*** Back
+Slicing ~bytes~ copies; slicing a ~memoryview~ does not:
+~view = memoryview(data).cast("B")~
+~while view: n = sock.send(view); view = view[n:]~
+~send~ may send fewer bytes than given, so advance by the returned count.
+
+*** Source
+Python I/O: Text, Bytes and Encodings
+
+** pickle on untrusted data
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why must ~pickle.loads~ never be used on untrusted data?
+
+*** Back
+Unpickling calls whatever callable an object's ~__reduce__~ returned, with its arguments, so a crafted payload can run ~os.system(...)~ on load. Use a data-only format such as JSON across trust boundaries.
+
+*** Source
+Python I/O: Text, Bytes and Encodings
+
+** astimezone versus replace(tzinfo=)
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~t = datetime(2024, 1, 1, 12, tzinfo=UTC)~, ~ny = ZoneInfo("America/New_York")~. What are ~t.astimezone(ny)~ and ~t.replace(tzinfo=ny)~?
+
+*** Back
+~07:00-05:00~ (same instant, converted) and ~12:00-05:00~ (same wall time relabeled: a different instant). Use ~astimezone~ to convert; ~replace~ only to attach a zone to a naive wall time.
+
+*** Source
+Python datetime and Time Zones
+
+** Datetime arithmetic across DST
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With ~zoneinfo~, ~t~ is 2024-03-09 12:00 in New York (DST starts the next day). What is ~(t + timedelta(days=1)) - t~, and how many hours actually elapsed?
+
+*** Back
+~1 day~, but only 23 hours elapsed. Arithmetic within one zone is wall-clock arithmetic; subtract after converting both to UTC to get elapsed time (~23:00:00~).
+
+*** Source
+Python datetime and Time Zones
+
+** pytz as tzinfo
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What goes wrong with ~datetime(2024, 1, 1, tzinfo=pytz.timezone("Asia/Shanghai"))~, and what should you write?
+
+*** Back
+pytz zones must not be passed as ~tzinfo~: the result gets the zone's first historical offset, ~+08:06~ (LMT). Use ~ZoneInfo("Asia/Shanghai")~; with pytz, ~tz.localize(naive)~ and ~tz.normalize()~ after arithmetic.
+
+*** Source
+Python datetime and Time Zones
+
+** datetime.utcnow()
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is ~datetime.utcnow()~ deprecated (3.12), and what replaces it?
+
+*** Back
+It returns a naive datetime meant as UTC, which later code (~timestamp()~, ~astimezone()~) treats as local time. Use ~datetime.now(UTC)~ (~timezone.utc~ before 3.11).
+
+*** Source
+Python datetime and Time Zones
+
+** heapq with equal priorities
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Pushing ~(1, {"a": 1})~ and ~(1, {"b": 2})~ onto a ~heapq~ raises ~TypeError~. Why, and what is the standard fix?
+
+*** Back
+Equal priorities make tuple comparison fall through to the dicts, which do not support ~<~. Insert a tie-breaker: ~(priority, next(counter), item)~ with ~counter = itertools.count()~; it also keeps FIFO order among equal priorities.
+
+*** Source
+Python Standard Library Toolbox
+
+** Overriding a property getter in a subclass
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~Base~ has a ~name~ property with a setter. ~Sub~ redefines ~name~ with a plain ~@property~ getter. What happens on ~Sub().name = "x"~, and how do you override only the getter?
+
+*** Back
+~AttributeError: property 'name' of 'Sub' object has no setter~: the new property has no setter. Decorate with ~@Base.name.getter~, which copies the base property including its setter.
+
+*** Source
+Python Attribute Lookup and Descriptors
+
+** exec and function locals
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Inside a function: ~x = 0; exec("x += 1"); print(x)~. What prints, and how do you get the result out of ~exec~?
+
+*** Back
+0. Function locals live in compiler-resolved fast slots; ~exec~ works on a dict, and since 3.13 ~locals()~ returns a fresh snapshot each call. Pass an explicit namespace: ~ns = {"x": x}; exec("x += 1", globals(), ns); ns["x"]~.
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python 3.15 lazy import
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~lazy import m~ (Python 3.15) do, and when does a missing module raise?
+
+*** Back
+It binds ~m~ to a proxy and loads the module on first use. A ~ModuleNotFoundError~ surfaces at first use, not at the import line. Allowed only at module level; before 3.15 the idiom is importing inside the function.
+
+*** Source
+Python Import System
+
+** Namespace packages
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Two directories on ~sys.path~ both contain ~spam/~, one with ~blah.py~, the other with ~grok.py~, and neither has ~__init__.py~. Can you import both ~spam.blah~ and ~spam.grok~? What changes if one adds ~__init__.py~?
+
+*** Back
+Yes: without ~__init__.py~ they form one namespace package (PEP 420) whose ~__path__~ lists both directories. With ~__init__.py~ in one, it becomes a regular package found first, and the other directory is hidden.
+
+*** Source
+Python Import System
+
+** Daemon threads at exit
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What happens to a daemon thread's ~finally~ block when the main thread exits, and what should you use for work that must clean up?
+
+*** Back
+It does not run: daemon threads are killed at interpreter exit. Use a normal thread with a stop ~threading.Event~ and ~join()~.
+
+*** Source
+Python Threads, Processes and the GIL
+
+** 类实现的装饰器装饰方法
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+用类实例替换函数的装饰器（ ~__init__~ 保存函数、 ~__call__~ 调用它）装饰一个方法后， ~C().m(1)~ 报缺少参数。为什么？怎么修？
+
+*** Back
+类实例没有 ~__get__~ ，不是描述符，通过实例访问时不会绑定 ~self~ 。给装饰器类加 ~__get__~ ，在 ~obj~ 不为 ~None~ 时返回 ~types.MethodType(self, obj)~ ；或改用函数装饰器。
+
+*** Source
+Python Decorators
+
+** 装饰器与 classmethod 的叠放顺序
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+自定义装饰器 ~@deco~ 和 ~@classmethod~ 一起用时，谁写在上面？反过来会怎样？
+
+*** Back
+~@classmethod~ 在最外层（最上面）。 ~@deco~ 在上时包装的是 classmethod 对象，调用时报 ~TypeError: 'classmethod' object is not callable~ 。
+
+*** Source
+Python Decorators
+
+** 元类的四个钩子
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+元类的 ~__prepare__~ 、 ~__new__~ 、 ~__init__~ 、 ~__call__~ 分别在什么时候调用？实现单例应写在哪个里面？
+
+*** Back
+~__prepare__~ ：执行类体之前，返回命名空间； ~__new__~ ：类体执行完、创建类对象； ~__init__~ ：类对象创建后； ~__call__~ ：创建实例时。单例和实例缓存写在 ~__call__~ 里。
+
+*** Source
+Python Metaclass
+
+** 类定义的关键字参数
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+想支持 ~class Spam(Base, debug=True)~ 这样的类参数，最简单的写法是什么？
+
+*** Back
+在 ~Base~ 中定义 ~__init_subclass__(cls, /, debug=False, **kw)~ ，调用 ~super().__init_subclass__(**kw)~ ，不需要元类。没有任何类接收时报 ~TypeError: ... __init_subclass__() takes no keyword arguments~ 。
+
+*** Source
+Python Metaclass
+
+** abstractmethod 的位置与生效条件
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+抽象类方法应如何叠放 ~@classmethod~ 和 ~@abstractmethod~ ？ ~@abstractmethod~ 在什么情况下完全不起作用？
+
+*** Back
+~@classmethod~ 在上、 ~@abstractmethod~ 紧贴 ~def~ （反过来类定义时就报 ~AttributeError~ ）。类的元类不是 ~ABCMeta~ （没继承 ~ABC~ ）时， ~@abstractmethod~ 不检查，可以直接实例化；检查只在实例化时发生。
+
+*** Source
+Python Abstract Class
+
+** 协作式多重继承的构造参数
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~class C(A, B)~ 中 ~A~ 需要参数 ~a~ 、 ~B~ 需要 ~b~ 。怎样写各类的 ~__init__~ 才能让 ~C(a=1, b=2, c=3)~ 每个 ~__init__~ 恰好调用一次？
+
+*** Back
+每个类只取自己的参数，其余用关键字转给 ~super()~ ：
+~def __init__(self, a, **kw): super().__init__(**kw); self.a = a~
+链到 ~object.__init__~ 时参数应已取空，多余参数在那里报 ~TypeError~ 。链上任一类改为显式 ~Base.__init__(self)~ 都会导致重复或跳过。
+
+*** Source
+Python Method Resolution Order (MRO)
