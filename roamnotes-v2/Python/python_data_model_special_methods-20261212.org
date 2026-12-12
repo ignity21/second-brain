@@ -1,0 +1,81 @@
+:PROPERTIES:
+:ID:       7752f7b2-6274-4614-ba48-0c841b0530a3
+:ROAM_ALIASES: "Python 数据模型与特殊方法"
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:END:
+#+title: Python Data Model and Special Methods
+#+filetags: :Python:
+
+* TOC :TOC_1:
+- [[#mental-model][Mental Model]]
+- [[#minimal-examples][Minimal Examples]]
+- [[#edge-cases][Edge Cases]]
+- [[#compared-with-c][Compared with C++]]
+- [[#when-to-use][When to Use]]
+- [[#pitfalls][Pitfalls]]
+
+* Mental Model
+- Syntax and built-ins are implemented by calling *special methods on the type*: ~len(x)~ → ~type(x).__len__(x)~, ~a + b~ → ~__add__~, ~for~ → ~__iter__~, ~with~ → ~__enter__~ / ~__exit__~, ~x[i]~ → ~__getitem__~. Implementing them makes a class work with the language instead of exposing ~get_size()~-style methods. Because the lookup is on the type, setting them on an instance does nothing (see [[id:a3110111-10ce-45d0-8a91-b0f17dfde287][Python Attribute Lookup and Descriptors]]).
+- *Protocols, not inheritance*: an object is "a sequence" or "iterable" if it has the methods Python calls. ~collections.abc~ classes are optional helpers that also supply derived methods.
+- *Binary operators negotiate*: ~a + b~ tries ~a.__add__(b)~; if that returns ~NotImplemented~ (the constant, not the exception), Python tries ~b.__radd__(a)~; if both return ~NotImplemented~, it raises ~TypeError~. One exception to the order: if ~type(b)~ is a subclass of ~type(a)~ and overrides the reflected method, ~b.__radd__(a)~ is tried first, so subclasses can take control.
+- *In-place operators fall back*: ~a += b~ uses ~__iadd__~ if defined (mutating and returning ~self~), else ~a = a + b~ (a new object bound to ~a~).
+
+* Minimal Examples
+#+begin_src python
+class V:
+    def __init__(self, x): self.x = x
+    def __repr__(self): return f"V({self.x!r})"
+    def __add__(self, o):
+        if not isinstance(o, V):
+            return NotImplemented       # let the other operand try
+        return V(self.x + o.x)
+    def __radd__(self, o):
+        if o == 0:                      # sum() starts from 0
+            return self
+        return NotImplemented
+#+end_src
+
+| Expression | Result | Why |
+|---|---|---|
+| ~str(V(1))~, ~[V(1)]~, ~f"{V(1)}"~ | =V(1)= each time | ~__str__~ defaults to ~__repr__~; containers always show their items' ~repr~ |
+| ~sum([V(1), V(2)])~ | =V(3)= | ~0 + V(1)~: ~int.__add__~ returns ~NotImplemented~, then ~V.__radd__(0)~ |
+| ~V(1) + "s"~ | ~TypeError: unsupported operand type(s)~ | Both sides returned ~NotImplemented~ |
+| ~v += V(2)~ without ~__iadd__~ | ~v~ is a new object | Fallback to ~v = v + V(2)~ |
+| ~bool(obj)~ with only ~__len__~ returning 0 | ~False~ | Truthiness: ~__bool__~, else ~__len__~, else ~True~ |
+
+#+begin_src python
+class GI:                               # only __getitem__
+    def __getitem__(self, i):
+        if i >= 3: raise IndexError
+        return i * 10
+
+list(GI())                              # [0, 10, 20]: iteration falls back to indexing from 0
+20 in GI()                              # True: so does `in`
+isinstance(GI(), collections.abc.Iterable)   # False: the ABC checks for __iter__ only
+reversed(GI())                          # TypeError: object of type 'GI' has no len()
+#+end_src
+
+* Edge Cases
+- *Equality and hashing*: defining ~__eq__~ sets ~__hash__~ to ~None~, making instances unhashable; define ~__hash__~ from the same immutable fields if they must go into sets or be dict keys ([[id:6694ff04-abaf-4585-ac60-7960360f1158][Python dict and set Internals]]). Without ~__eq__~, ~==~ falls back to identity, and ~!=~ is derived from ~__eq__~ automatically.
+- *Comparisons*: ~a < b~ falls back to ~b.__gt__(a)~ when ~a.__lt__~ returns ~NotImplemented~. ~functools.total_ordering~ fills in the other orderings from ~__eq__~ and one of ~__lt__~ / ~__le__~ / ~__gt__~ / ~__ge__~.
+- *Checking for a protocol*: ~isinstance(x, Iterable)~ misses classes that iterate through ~__getitem__~; the reliable test is calling ~iter(x)~ and catching ~TypeError~.
+- *Subclassing ~collections.abc.Sequence~*: implementing ~__getitem__~ and ~__len__~ gives ~__contains__~, ~__iter__~, ~__reversed__~, ~index~ and ~count~ for free. ~MutableMapping~ does the same for dict-like classes and is the safer base than ~dict~, whose C methods (~update~, ~get~) do not call an overridden ~__setitem__~ / ~__getitem__~.
+
+* Compared with C++
+| Python | C++ |
+|---|---|
+| ~__add__~ / ~__radd__~ with ~NotImplemented~ | Overload resolution picks a member or free ~operator+~ at compile time; no run-time fallback |
+| ~__eq__~ plus ~__hash__~ for sets and dict keys | ~operator==~ plus a ~std::hash~ specialization for unordered containers |
+| ~__iter__~ / ~__next__~ | ~begin()~ / ~end()~ returning iterators |
+| ~__enter__~ / ~__exit__~ | RAII constructor and destructor |
+
+* When to Use
+- ~__repr__~ on every class that will appear in logs or the debugger; ~__str__~ only when end users need a different text.
+- Arithmetic dunders for value types (vectors, money, intervals). Return ~NotImplemented~ for unknown operand types instead of raising, so the other operand and ~sum~ still work.
+- Container protocols (~__len__~, ~__getitem__~, ~__iter__~, ~__contains__~) for collection-like classes; prefer subclassing the ~collections.abc~ class to get the derived methods.
+- Reach for ~dataclass~ (generates ~__init__~, ~__repr__~, ~__eq__~; ~order=True~ and ~frozen=True~ add ordering and hashing) before writing these by hand.
+
+* Pitfalls
+- Raising ~TypeError~ or returning ~False~ from ~__eq__~ / ~__add__~ for unknown types breaks the fallback to the other operand; return ~NotImplemented~.
+- An ~__iadd__~ that forgets ~return self~ binds ~None~ to the variable.
+- ~__del__~ is not a destructor you can rely on: it runs when the reference count reaches zero, later (at garbage collection) for objects in reference cycles, and possibly not at interpreter exit. Use a context manager for cleanup.

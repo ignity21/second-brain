@@ -1,0 +1,11 @@
+:PROPERTIES:
+:ID:       6216bbc9-4093-4e14-9cfb-bd09b11fc24d
+:ROAM_ALIASES: "Python 核心语义"
+:END:
+#+title: Python Core Semantics
+
+* [[id:4167e25c-8dee-4791-a5be-d05bc707fa03][Name Binding, Scopes and Closures]]
+* [[id:7752f7b2-6274-4614-ba48-0c841b0530a3][Data Model and Special Methods]]
+* [[id:15739597-05cb-4b56-b09f-b8ac06fe038b][Iterators and Generators]]
+* [[id:d81e8a53-057f-4f31-a73c-08032c12ab58][Context Managers]]
+* [[id:d9f8970a-d0a6-4fd4-984f-ca5fb413b4ac][Exceptions]]

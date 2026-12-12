@@ -282,3 +282,407 @@ Which pandas function loads the result of a SQL query through a SQLAlchemy engin
 
 *** Source
 SQLAlchemy
+
+** Python late binding in loop closures
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~[f() for f in [lambda: i for i in range(3)]]~ return in Python, why, and how do you make each lambda keep its own ~i~?
+
+*** Back
+~[2, 2, 2]~. Closures capture the variable (one shared cell), not its value, and read it at call time. Fix: bind the value at definition with a default argument, ~lambda i=i: i~ (or ~functools.partial~).
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python UnboundLocalError from a later assignment
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Module code has ~n = 0~. Why does ~def f(): print(n); n = 1~ raise ~UnboundLocalError~ at the ~print~?
+
+*** Back
+Scope is decided at compile time: any assignment to ~n~ anywhere in ~f~ makes ~n~ local to the whole function, so the earlier read finds an unassigned local. Declare ~global n~ (or ~nonlocal~ in a nested function), or avoid rebinding.
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python mutable default argument
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~def add(x, acc=[]): acc.append(x); return acc~. What do ~add(1)~ then ~add(2)~ return, and what is the standard fix?
+
+*** Back
+~[1, 2]~ for the second call (both calls return the same list). Defaults are evaluated once when ~def~ runs and stored in ~add.__defaults__~. Fix: ~acc=None~, then ~if acc is None: acc = []~ inside.
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python += on a list inside a tuple
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~t = ([1],); t[0] += [2]~. What happens, and what is ~t~ afterwards?
+
+*** Back
+It raises ~TypeError~ (tuples don't support item assignment), yet ~t~ is ~([1, 2],)~: ~+=~ first calls ~list.__iadd__~, which mutates the list in place, then tries to store the result back into ~t[0]~.
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python call by sharing
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How does Python pass arguments? What can a function do to the caller's list argument, and what can it not do?
+
+*** Back
+It passes references ("call by sharing"): the parameter is a new name for the same object. The function can mutate the list (visible to the caller) but rebinding the parameter (~lst = []~) never changes the caller's variable.
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python class variables and comprehensions in a class body
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a class body, ~x = 1~ then ~ys = [x for _ in range(2)]~. What happens?
+
+*** Back
+~NameError~ for ~x~ (or it silently uses a global ~x~ if one exists): a class body is not an enclosing scope for comprehensions or methods. Only the outermost iterable is evaluated in class scope, so ~[i for i in range(x)]~ works. In methods use ~self.x~ or ~Cls.x~.
+
+*** Source
+Python Name Binding, Scopes and Closures
+
+** Python attribute lookup order
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+For ~obj.name~ on an ordinary object, in what order does Python check data descriptors on the class, the instance ~__dict__~, non-data descriptors or class attributes, and ~__getattr__~?
+
+*** Back
+1. Data descriptor found in the class MRO (e.g. ~property~)
+2. Instance ~__dict__~
+3. Non-data descriptor (e.g. a function → bound method) or plain class attribute
+4. ~__getattr__~, only if all of the above failed with ~AttributeError~
+
+*** Source
+Python Attribute Lookup and Descriptors
+
+** Python property versus method shadowed by instance attribute
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An instance's ~__dict__~ gets entries named ~p~ (a ~property~ on the class) and ~f~ (a method on the class). Which does ~obj.p~ and ~obj.f~ return, and why?
+
+*** Back
+~obj.p~ still runs the property; ~obj.f~ returns the instance value. ~property~ is a data descriptor (has ~__set__~), which beats the instance dict; a function is a non-data descriptor (only ~__get__~), which loses to it.
+
+*** Source
+Python Attribute Lookup and Descriptors
+
+** Python __getattr__ masking a property bug
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A class defines ~__getattr__~ and a property whose body accidentally raises ~AttributeError~. What does accessing the property do?
+
+*** Back
+The ~AttributeError~ is treated as "attribute not found", so ~__getattr__~ is called and its fallback value is returned; the real bug is hidden. Keep ~__getattr__~ narrow and raise ~AttributeError~ for names it doesn't handle.
+
+*** Source
+Python Attribute Lookup and Descriptors
+
+** Python special methods set on an instance
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~s = S(); s.__len__ = lambda: 5; len(s)~ — what happens, and why?
+
+*** Back
+~TypeError: object of type 'S' has no len()~. Implicit special-method calls look the method up on the type, not the instance. Set it on the class (~S.__len__ = ...~).
+
+*** Source
+Python Attribute Lookup and Descriptors
+
+** Python mutable class attribute
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~class A: items = []~. Instances ~a~ and ~b~; ~a.items.append(1)~. What is ~b.items~, and how does ~self.count += 1~ on a class attribute ~count = 0~ behave?
+
+*** Back
+~b.items~ is ~[1]~: one list on the class, shared by all instances. ~self.count += 1~ reads the class value but writes a new instance attribute, shadowing it; to update the shared value write ~type(self).count += 1~.
+
+*** Source
+Python Attribute Lookup and Descriptors
+
+** Python binary operator dispatch with NotImplemented
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How does Python evaluate ~a + b~ when ~a.__add__(b)~ doesn't know ~b~'s type, and what should ~__add__~ do in that case?
+
+*** Back
+~__add__~ should return ~NotImplemented~ (not raise). Python then tries ~b.__radd__(a)~; if that also returns ~NotImplemented~, it raises ~TypeError~. Exception: if ~type(b)~ subclasses ~type(a)~ and overrides ~__radd__~, that is tried first.
+
+*** Source
+Python Data Model and Special Methods
+
+** Python sum() on a custom class
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A class ~V~ defines ~__add__~ for other ~V~ instances only. Why does ~sum([V(1), V(2)])~ fail, and which method fixes it?
+
+*** Back
+~sum~ starts from ~0~, so it computes ~0 + V(1)~: ~int.__add__~ returns ~NotImplemented~ and Python calls ~V.__radd__(0)~. Define ~__radd__~ that returns ~self~ when the other operand is ~0~ (or pass ~start=~ to ~sum~).
+
+*** Source
+Python Data Model and Special Methods
+
+** Python __eq__ and hashability
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Cloze
+:END:
+
+*** Text
+In Python, defining ~__eq__~ on a class without ~__hash__~ sets ~__hash__~ to {{c1::~None~}}, so its instances {{c2::cannot be put in a set or used as dict keys}}.
+
+*** Source
+Python Data Model and Special Methods
+
+** Python iteration via __getitem__ and Iterable check
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A class defines only ~__getitem__~ (raising ~IndexError~ at the end). Can you iterate it, and what does ~isinstance(obj, collections.abc.Iterable)~ return? What is the reliable iterability test?
+
+*** Back
+Yes: ~iter()~ falls back to indexing from 0 (and ~in~ works too). But ~isinstance(..., Iterable)~ is ~False~, since the ABC only checks for ~__iter__~. Reliable test: call ~iter(obj)~ and catch ~TypeError~.
+
+*** Source
+Python Data Model and Special Methods
+
+** Python iterator exhaustion
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~g = (x for x in range(5))~. What do ~2 in g~ and then ~list(g)~ return?
+
+*** Back
+~True~, then ~[3, 4]~. A generator is an iterator: ~in~ consumed 0, 1, 2 while searching, and iterators can be consumed only once (a second ~list(g)~ would be ~[]~).
+
+*** Source
+Python Iterators and Generators
+
+** Python generator send protocol
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+For a generator ~g~ with ~got = yield 1~, what does ~g.send(v)~ do, why must the generator first be primed, and how is its ~return~ value delivered?
+
+*** Back
+~send(v)~ resumes it, making the paused ~yield~ evaluate to ~v~, and runs to the next ~yield~. A just-started generator isn't paused at a ~yield~ yet, so it must be primed with ~next(g)~ (= ~send(None)~); sending non-None raises ~TypeError~. ~return x~ raises ~StopIteration~ with ~.value == x~ (and is the value of ~yield from~).
+
+*** Source
+Python Iterators and Generators
+
+** Python StopIteration inside a generator
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Cloze
+:END:
+
+*** Text
+Since Python 3.7 (PEP 479), a ~StopIteration~ raised inside a generator body is converted to {{c1::~RuntimeError~}}; end a generator with {{c2::~return~}}.
+
+*** Source
+Python Iterators and Generators
+
+** Python for-else
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Cloze
+:END:
+
+*** Text
+The ~else~ block of a Python ~for~ or ~while~ loop runs only when the loop {{c1::finishes without hitting ~break~}}.
+
+*** Source
+Python Iterators and Generators
+
+** Python @contextmanager and exceptions
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a ~@contextmanager~ generator written as ~setup; yield; cleanup~ (no ~try~), what happens when the ~with~ body raises? What changes if ~yield~ is wrapped in ~try/except ValueError: pass~?
+
+*** Back
+The exception is re-raised at the ~yield~, so the cleanup line is skipped and the exception propagates. Catching it without re-raising suppresses it silently. Correct shape: ~try: yield~ / ~finally: cleanup~.
+
+*** Source
+Python Context Managers
+
+** Python __exit__ return value and failing __enter__
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does the return value of ~__exit__~ control, and is ~__exit__~ called if ~__enter__~ raises?
+
+*** Back
+A truthy return suppresses the exception from the ~with~ body; falsy lets it propagate. If ~__enter__~ raises, ~__exit__~ is not called, so acquire the resource as the last step of ~__enter__~.
+
+*** Source
+Python Context Managers
+
+** Python ExitStack for a variable number of resources
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you open a list of files of unknown length so that, if opening one fails, the already-opened ones are closed? Write the key form.
+
+*** Back
+#+begin_src python
+with ExitStack() as stack:
+    files = [stack.enter_context(open(p)) for p in paths]
+#+end_src
+Exits run in LIFO order; ~stack.pop_all()~ transfers ownership out on success.
+
+*** Source
+Python Context Managers
+
+** Python GIL and thread speedups
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+On standard CPython, which workloads do threads speed up and which not? What changes in the ~python3.14t~ build?
+
+*** Back
+Speed up: I/O-bound work and C code that releases the GIL (~hashlib~ on large data, NumPy). Not: pure-Python CPU work (only one thread runs bytecode at a time; 4 threads were slower than serial). ~3.14t~ is the free-threaded build without a GIL, where pure-Python threads run in parallel (~3x faster in the same test).
+
+*** Source
+Python Threads, Processes and the GIL
+
+** Python executor.map versus submit and as_completed
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~ThreadPoolExecutor~: how do ~ex.map(fn, items)~ and ~submit~ + ~as_completed~ differ in result order and exception handling?
+
+*** Back
+~map~: results in input order; an exception is raised when iteration reaches that result and the remaining results are lost. ~submit~ + ~as_completed~: results in completion order; each future's ~result()~ raises its own exception, so failures are handled per task (and different functions or arguments can be submitted).
+
+*** Source
+Python Threads, Processes and the GIL
+
+** Python 3.14 multiprocessing start method
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What changed in Python 3.14 about how ~multiprocessing~ / ~ProcessPoolExecutor~ start workers on Linux, and what code breaks?
+
+*** Back
+The default start method became ~forkserver~ (was ~fork~). Workers no longer inherit the parent's memory and re-import the main module, so unguarded top-level code runs again and state set in globals isn't inherited. Guard with ~if __name__ == "__main__":~ and pass state explicitly; work must be picklable (no lambdas).
+
+*** Source
+Python Threads, Processes and the GIL
+
+** Python asyncio: calling blocking code
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you call a blocking function (e.g. ~requests.get~) from a coroutine without stalling the event loop? Write the key forms.
+
+*** Back
+~await asyncio.to_thread(fn, *args)~ (default thread pool), or ~await asyncio.get_running_loop().run_in_executor(executor, fn, *args)~ for a specific executor (e.g. a process pool for CPU work).
+
+*** Source
+asyncio
+
+** Python asyncio get_event_loop in 3.14
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Old asyncio code does ~loop = asyncio.get_event_loop(); loop.run_until_complete(main())~. What happens on Python 3.14, and what is the current form?
+
+*** Back
+With no running loop, ~get_event_loop()~ raises ~RuntimeError: There is no current event loop~ instead of creating one. Use ~asyncio.run(main())~; start tasks with ~asyncio.create_task~ or a ~TaskGroup~.
+
+*** Source
+asyncio
+
+** Python custom comparator sort
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Python 3 has no ~sort(cmp=...)~. How do you sort with a two-argument comparison function, e.g. for LeetCode "Largest Number"?
+
+*** Back
+~sorted(strs, key=functools.cmp_to_key(cmp))~, with ~cmp(a, b)~ returning negative / zero / positive. For Largest Number: ~cmp = lambda a, b: (b + a > a + b) - (b + a < a + b)~.
+
+*** Source
+Python Standard Library Toolbox
+
+** Python EAFP 与 LBYL 的竞态
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Python 推荐 EAFP 而不是 LBYL，除风格外的实际原因是什么？举一个例子。
+
+*** Back
+LBYL 在「检查」和「使用」之间有时间窗口（TOCTOU）：多线程下 ~if key in d: return d[key]~ 可能在两步之间被别的线程删掉键而抛 ~KeyError~ ；先 ~os.path.exists()~ 再 ~open()~ 同理。EAFP 直接操作、在 ~except~ 中处理失败，没有这个窗口。
+
+*** Source
+Python Practical Advice

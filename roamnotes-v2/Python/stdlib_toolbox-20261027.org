@@ -1,7 +1,7 @@
 :PROPERTIES:
 :ID:       f3b97038-dc5e-4f69-aa6d-8466b26df753
 :ROAM_ALIASES: "Python 标准库工具箱"
-:VERIFIED_WITH: CPython 3.12 / 3.13 / 3.14.8 (2026-10-27)
+:VERIFIED_WITH: CPython 3.12 / 3.13 / 3.14.8 (2026-10-27); cmp_to_key row 3.14.10 (2026-12-12)
 :END:
 #+title: Python Standard Library Toolbox
 #+filetags: :Python:
@@ -42,6 +42,7 @@ A map of standard-library tools by the problem they solve, so the right one come
 | ~bisect.bisect_left~ / ~bisect_right~ | Binary search in a sorted list: insertion point, count of items below a threshold, range queries |
 | ~bisect.insort~ | Keeping a list sorted while inserting (insertion is still O(n) for the shift) |
 | ~sorted(key=...)~ with ~operator.itemgetter~ / ~attrgetter~ | Multi-key sorts; sorting is stable, so sort by the secondary key first, or return a tuple key |
+| ~functools.cmp_to_key~ | The order is defined by comparing two items, not by a key of one item, e.g. LeetCode "Largest Number": ~sorted(strs, key=cmp_to_key(lambda a, b: (b + a > a + b) - (b + a < a + b)))~ gives =['9', '5', '34', '3', '30']=. Python 2's ~sort(cmp=...)~ no longer exists (~TypeError~) |
 
 * Iteration
 | Tool | Reach for it when |

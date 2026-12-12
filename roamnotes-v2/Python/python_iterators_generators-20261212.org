@@ -1,0 +1,117 @@
+:PROPERTIES:
+:ID:       15739597-05cb-4b56-b09f-b8ac06fe038b
+:ROAM_ALIASES: "Python 迭代器与生成器"
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:END:
+#+title: Python Iterators and Generators
+#+filetags: :Python:
+
+* TOC :TOC_1:
+- [[#mental-model][Mental Model]]
+- [[#minimal-examples][Minimal Examples]]
+- [[#edge-cases][Edge Cases]]
+- [[#version-drift][Version Drift]]
+- [[#when-to-use][When to Use]]
+- [[#pitfalls][Pitfalls]]
+- [[#core-idioms][Core Idioms]]
+
+* Mental Model
+- An *iterable* can produce iterators: ~iter(x)~ calls ~x.__iter__()~ (or falls back to ~__getitem__~ from index 0). An *iterator* produces values with ~__next__~, raises ~StopIteration~ when done, and returns itself from ~__iter__~. Lists, dicts and ranges are iterables that hand out a fresh iterator each time; files, generators, ~map~, ~zip~ and ~enumerate~ objects are iterators, so they can be consumed *once*.
+- A ~for~ loop is ~it = iter(x)~ followed by ~next(it)~ until ~StopIteration~.
+- A *generator function* (a ~def~ containing ~yield~) returns a generator object without running its body. Each ~next()~ runs the body to the next ~yield~ and suspends there with its local state intact. ~return value~ ends it by raising ~StopIteration(value)~.
+- A generator is also a two-way channel: ~g.send(v)~ resumes it and makes the paused ~yield~ expression evaluate to ~v~ (~next(g)~ is ~send(None)~); ~g.throw(exc)~ raises ~exc~ at the paused ~yield~; ~g.close()~ raises ~GeneratorExit~ there. ~finally~ blocks in the generator run on ~close()~ and when it is garbage collected.
+- ~yield from sub~ delegates: values from ~sub~ go straight to the caller, ~send~ and ~throw~ are forwarded to ~sub~, and the expression's value is ~sub~'s return value.
+
+#+begin_src plantuml :file images/python_generator_states.png
+@startuml
+hide empty description
+[*] --> GEN_CREATED : call generator function
+GEN_CREATED --> GEN_RUNNING : next() / send(None)
+GEN_RUNNING --> GEN_SUSPENDED : yield
+GEN_SUSPENDED --> GEN_RUNNING : next() / send(v) / throw(e)
+GEN_RUNNING --> GEN_CLOSED : return / uncaught exception
+GEN_SUSPENDED --> GEN_CLOSED : close()
+GEN_CREATED --> GEN_CLOSED : close()
+GEN_CLOSED --> [*]
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/python_generator_states.png]]
+
+~inspect.getgeneratorstate(g)~ reports these states.
+
+* Minimal Examples
+#+begin_src python
+g = (x for x in range(3))
+list(g), list(g)                # ([0, 1, 2], []): an iterator is used up
+
+g = (x for x in range(5))
+2 in g, list(g)                 # (True, [3, 4]): `in` consumed 0, 1, 2
+
+def gen():
+    try:
+        got = yield 1
+        print("got", got)
+        yield 2
+        return "done"
+    finally:
+        print("finally")
+
+g = gen()
+g.send("x")                     # TypeError: can't send non-None value to a just-started generator
+next(g)                         # 1   (state GEN_SUSPENDED)
+g.send("hello")                 # prints "got hello", returns 2
+next(g)                         # prints "finally", raises StopIteration with .value == "done"
+
+def sub():
+    x = yield "sub-1"
+    return f"sub got {x}"
+
+def delegator():
+    r = yield from sub()
+    yield r
+
+d = delegator()
+next(d)                         # 'sub-1'
+d.send("hi")                    # 'sub got hi'
+#+end_src
+
+* Edge Cases
+- *The outermost iterable of a generator expression is evaluated immediately*: ~(x for x in undefined_name)~ raises ~NameError~ at creation; the rest is evaluated lazily.
+- *~StopIteration~ inside a generator becomes ~RuntimeError~* (PEP 479, default since 3.7), e.g. a bare ~next(it)~ on an exhausted iterator inside a generator. End a generator with ~return~.
+- *A generator that yields in response to ~GeneratorExit~* makes ~close()~ raise ~RuntimeError: generator ignored GeneratorExit~. Clean up in ~finally~ and do not yield there.
+- *~for~ / ~while~ with ~else~*: the ~else~ block runs when the loop finishes without ~break~, which replaces a "found" flag in search loops. ~try~ / ~else~ runs when no exception was raised, keeping code that should not be protected by the ~except~ out of the ~try~ block.
+
+* Version Drift
+| Old (AI or old books may write) | Current |
+|---|---|
+| Python 2 ~it.next()~, ~iteritems()~ | ~next(it)~, ~items()~ (a view) |
+| Generator-based coroutines: ~@asyncio.coroutine~ with ~yield from~ | ~async def~ / ~await~; ~asyncio.coroutine~ was removed in 3.11 (verified absent) |
+| ~g.throw(Type, value, tb)~ | ~g.throw(exc)~; the three-argument form is deprecated since 3.12 (verified ~DeprecationWarning~) |
+| "~@contextmanager~ suppresses exceptions unless you re-raise" | Uncaught exceptions propagate; see [[id:d81e8a53-057f-4f31-a73c-08032c12ab58][Python Context Managers]] |
+
+* When to Use
+- A generator function instead of a class with ~__iter__~ / ~__next__~ whenever the iteration state fits in local variables.
+- A pipeline of generators (read → parse → filter → aggregate) to process files or streams larger than memory; each stage holds one item at a time. ~itertools~ supplies the common stages ([[id:f3b97038-dc5e-4f69-aa6d-8466b26df753][Python Standard Library Toolbox]]).
+- ~send~ / ~throw~ on plain generators are rare in new code: ~async~ / ~await~ replaced them for concurrency, and ~@contextmanager~ is their main remaining user.
+- A list instead of a generator when the result is iterated more than once, indexed, or its length is needed.
+
+* Pitfalls
+- Passing a generator to two consumers, or iterating it twice: the second pass is empty without any error. Materialize with ~list()~ or create a new generator.
+- Checking ~if gen:~ is always true; a generator has no length. Use ~next(gen, sentinel)~ to test for a first item.
+- ~zip~ stops at the shortest input and silently drops the rest; pass ~strict=True~ (3.10+) when lengths must match.
+- Generators hold their frame (and its references, open files) until exhausted, closed or collected; close long-lived ones or use them inside ~with~ / ~contextlib.closing~.
+
+* Core Idioms
+#+begin_src python
+def read_records(path):
+    with open(path) as f:               # file closed when the generator finishes or is closed
+        for line in f:
+            if line.strip():
+                yield parse(line)
+
+first = next((r for r in records if r.ok), None)    # first match or None
+for line in iter(f.readline, ""):                   # call until the sentinel comes back
+    ...
+#+end_src

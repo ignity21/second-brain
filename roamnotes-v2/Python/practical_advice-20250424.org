@@ -202,6 +202,7 @@ def count_digit_revised(fpath):
 
 * 异常
 - Prefer EAFP(easier to ask for forgiveness than permission) over LBYL(look before you leap)
+  - 原因不只是风格：LBYL 在「检查」和「使用」之间有时间窗口。多线程下 ~if key in d: return d[key]~ 可能在两步之间被别的线程删掉键而抛 ~KeyError~ ；先 ~os.path.exists()~ 再 ~open()~ 同理（TOCTOU）。EAFP 直接操作、失败时处理，没有这个窗口。
 - 不带任何参数的 ~raise~ 会重复抛出当前异常
 - "空对象模式"去避免一些针对边界值的错误处理工作
 - 保持异常与接口的抽象层次一致

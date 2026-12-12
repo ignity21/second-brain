@@ -9,3 +9,4 @@
 * [[id:f6ce40bf-224e-42a9-97f7-49cc084e1167][Mixin]]
 * [[id:0c108061-bce6-4dba-b1ce-c610aeecdcc8][MRO]]
 * [[id:d588e609-9006-4532-a187-2c253df73c0a][~__init_subclass__~]]
+* [[id:a3110111-10ce-45d0-8a91-b0f17dfde287][Attribute Lookup and Descriptors]]

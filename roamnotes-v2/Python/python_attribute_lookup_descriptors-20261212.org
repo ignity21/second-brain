@@ -1,0 +1,104 @@
+:PROPERTIES:
+:ID:       a3110111-10ce-45d0-8a91-b0f17dfde287
+:ROAM_ALIASES: "Python 属性查找与描述符"
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:END:
+#+title: Python Attribute Lookup and Descriptors
+#+filetags: :Python:OO:
+
+* Mental Model
+~obj.name~ calls ~type(obj).__getattribute__(obj, "name")~. For ordinary objects (~object.__getattribute__~) it does:
+
+1. Search the class and its bases in MRO order ([[id:0c108061-bce6-4dba-b1ce-c610aeecdcc8][Python Method Resolution Order (MRO)]]) for ~name~. If found and it is a *data descriptor* (its type defines ~__set__~ or ~__delete__~, e.g. ~property~), call its ~__get__~ and stop.
+2. Otherwise, if ~name~ is in the instance's ~__dict__~, return that.
+3. Otherwise, if step 1 found a *non-data descriptor* (only ~__get__~, e.g. a plain function, ~staticmethod~, ~classmethod~), call its ~__get__~; if it found a plain class attribute, return it.
+4. Otherwise raise ~AttributeError~, and if the class defines ~__getattr__~, call that instead.
+
+#+begin_src plantuml :file images/python_attribute_lookup.png
+@startuml
+start
+:obj.name;
+:search type(obj).~__mro~__ for name;
+if (found a data descriptor?) then (yes)
+  :descriptor.~__get~__(obj, type);
+  stop
+elseif (name in obj.~__dict~__?) then (yes)
+  :return obj.~__dict~__[name];
+  stop
+elseif (found a non-data descriptor?) then (yes)
+  :descriptor.~__get~__(obj, type)
+  (functions become bound methods);
+  stop
+elseif (found a plain class attribute?) then (yes)
+  :return it;
+  stop
+elseif (class defines ~__getattr~__?) then (yes)
+  :obj.~__getattr~__(name);
+  stop
+else (no)
+  :raise AttributeError;
+  stop
+endif
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/python_attribute_lookup.png]]
+
+Consequences that follow from the order:
+- *Methods are non-data descriptors.* ~function.__get__(obj, cls)~ returns a bound method, which is why ~self~ is filled in. A new bound method is created on every access: ~b.f is b.f~ is ~False~, ~b.f == b.f~ is ~True~; ~b.f.__self__~ is ~b~ and ~b.f.__func__~ is the function in the class.
+- *~property~ is a data descriptor*, so it wins over an instance attribute of the same name; a method loses to one.
+- ~staticmethod~ and ~classmethod~ are descriptors whose ~__get__~ returns the plain function, or a method bound to the class.
+- *Assignment* ~obj.name = v~ uses a data descriptor's ~__set__~ if the class has one; otherwise it writes the instance ~__dict__~. This is how assigning to an instance /shadows/ a class attribute without changing it.
+
+* Minimal Examples
+#+begin_src python
+class A:
+    items = []                  # one list shared by all instances
+    count = 0
+    @property
+    def p(self): return "property"
+    def f(self): return "method"
+
+a, b = A(), A()
+a.items.append(1)               # mutates the class attribute
+b.items                         # [1]
+a.count = 5                     # creates a.__dict__["count"]; A.count unchanged
+(a.count, b.count, A.count)     # (5, 0, 0)
+
+a.__dict__["p"] = "inst"
+a.__dict__["f"] = lambda: "inst"
+a.p, a.f()                      # ('property', 'inst'): data descriptor wins, method loses
+#+end_src
+
+Special methods are looked up on the type, not the instance, when Python calls them implicitly:
+
+#+begin_src python
+class S: pass
+s = S()
+s.__len__ = lambda: 5
+len(s)                          # TypeError: object of type 'S' has no len()
+S.__len__ = lambda self: 7
+len(s)                          # 7
+#+end_src
+
+* Edge Cases
+- *~__getattr__~ hides bugs in properties.* If a property's code raises ~AttributeError~ (a typo, a missing attribute deeper down), Python treats it as "attribute not found" and calls ~__getattr__~, which returns a value instead of the real error. Verified: a property calling ~[].no_such_method()~ returned the ~__getattr__~ fallback.
+- *~__getattr__~ versus ~__getattribute__~*: ~__getattr__~ is a fallback called only after normal lookup fails; ~__getattribute__~ intercepts every access. Inside ~__getattribute__~, read attributes through ~super().__getattribute__(name)~; ~self.x~ there recurses forever.
+- *Name mangling*: inside a class body, ~self.__x~ becomes ~self._ClassName__x~. Its purpose is to keep a base class's internal attribute from colliding with a subclass's; it is not access control. A base and a subclass that both set ~self.__x~ keep two attributes, ~_Base__x~ and ~_Sub__x~.
+- *~__slots__~* replaces the per-instance ~__dict__~ with fixed slots (which are data descriptors on the class): less memory per instance, and assigning an undeclared attribute raises ~AttributeError~.
+
+* When to Use
+| Need | Choose |
+|---|---|
+| Computed or validated attribute on one class | ~property~ |
+| The same validation or conversion on many attributes or classes | A descriptor class with ~__set_name__~, ~__get__~, ~__set__~ |
+| Value computed once per instance | ~functools.cached_property~ (a non-data descriptor that stores the result in the instance ~__dict__~, so later reads skip it) |
+| Proxy or wrapper forwarding unknown attributes | ~__getattr__~, keeping it narrow and raising ~AttributeError~ for names it does not handle |
+| Instrument every attribute access | ~__getattribute__~; rarely worth it |
+| A method that needs the class but not the instance (alternative constructors) | ~classmethod~ |
+
+* Pitfalls
+- *Mutable class attributes* (~items = []~ in the class body) are shared by all instances; create per-instance state in ~__init__~. ~dataclass~ refuses a mutable default for this reason and asks for ~field(default_factory=list)~.
+- *Monkey-patching a special method on an instance* (~obj.__getitem__ = ...~) has no effect on ~obj[i]~; patch the class.
+- *Class attributes as defaults*: reading ~self.count~ falls back to the class attribute, but ~self.count += 1~ writes a new instance attribute; to update the shared value, write ~type(self).count += 1~.

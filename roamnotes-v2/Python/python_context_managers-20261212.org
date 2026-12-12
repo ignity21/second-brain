@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID:       d81e8a53-057f-4f31-a73c-08032c12ab58
+:ROAM_ALIASES: "Python 上下文管理器"
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:END:
+#+title: Python Context Managers
+#+filetags: :Python:
+
+* TOC :TOC_1:
+- [[#mental-model][Mental Model]]
+- [[#minimal-examples][Minimal Examples]]
+- [[#edge-cases][Edge Cases]]
+- [[#exitstack][~ExitStack~]]
+- [[#capability-map][Capability Map]]
+- [[#when-to-use][When to Use]]
+- [[#pitfalls][Pitfalls]]
+
+* Mental Model
+~with cm as x: body~ is a ~try~ / ~finally~ packaged in an object:
+
+#+begin_src python
+mgr = cm
+x = type(mgr).__enter__(mgr)        # if this raises, __exit__ is NOT called
+try:
+    body
+except BaseException as e:
+    if not type(mgr).__exit__(mgr, type(e), e, e.__traceback__):
+        raise                        # falsy return: exception propagates
+else:
+    type(mgr).__exit__(mgr, None, None, None)
+#+end_src
+
+- ~__exit__~ always runs once ~__enter__~ succeeded; it receives the exception (or three ~None~ s) and returns a truthy value to *suppress* it.
+- ~@contextlib.contextmanager~ turns a generator into this object: ~__enter__~ runs the generator to its single ~yield~ and returns the yielded value; ~__exit__~ resumes it normally, or, if the body raised, re-raises that exception *at the ~yield~* with ~gen.throw()~. So the generator sees the body's exception as if the ~yield~ line raised it.
+- It is the Python form of C++ RAII, but bound to a block rather than to an object's lifetime; Python has no deterministic destructor to rely on.
+
+* Minimal Examples
+#+begin_src python
+from contextlib import contextmanager
+
+@contextmanager
+def no_finally(log):
+    log.append("setup")
+    yield
+    log.append("cleanup")            # skipped when the body raises
+
+log = []
+try:
+    with no_finally(log):
+        raise ValueError
+except ValueError:
+    pass
+log                                  # ['setup']: exception propagated, cleanup never ran
+
+@contextmanager
+def swallow():
+    try:
+        yield
+    except ValueError:
+        pass                         # caught and not re-raised: suppressed
+
+with swallow():
+    raise ValueError                 # nothing escapes
+#+end_src
+
+| Generator body | Result |
+|---|---|
+| Yields twice | ~RuntimeError: generator didn't stop~ |
+| Never yields | ~RuntimeError: generator didn't yield~ |
+| ~try: yield~ / ~finally: cleanup~ | Cleanup runs on success and on error, error propagates (the normal shape) |
+
+* Edge Cases
+- *A failing ~__enter__~ gets no ~__exit__~*: acquire the resource as the last step of ~__enter__~, or release partial work inside it before raising.
+- *Context managers made with ~@contextmanager~ are also decorators*: ~@tag("x")~ on a function wraps each call in a fresh ~with~ block (verified: enter and exit printed around each of two calls).
+- *Several managers in one ~with~* are entered left to right and exited right to left; since 3.10 they can be wrapped in parentheses across lines.
+- ~async with~ uses ~__aenter__~ / ~__aexit__~; ~@asynccontextmanager~ is the generator form.
+
+* ~ExitStack~
+For a number of resources not known until run time, or conditional cleanup:
+
+#+begin_src python
+from contextlib import ExitStack
+
+def open_all(paths):
+    with ExitStack() as stack:
+        files = [stack.enter_context(open(p)) for p in paths]
+        # if opening the third file raises, the first two are closed
+        return stack.pop_all(), files     # success: hand ownership to the caller
+
+stack, files = open_all(["a.txt", "b.txt"])
+with stack:                               # closes them later, in reverse order
+    ...
+#+end_src
+
+Callbacks registered with ~stack.callback(fn, *args)~ run in LIFO order (verified: registering ~a~, ~b~, ~c~ ran ~c~, ~b~, ~a~).
+
+* Capability Map
+| Need | Use |
+|---|---|
+| Ignore one exception type for a statement | ~contextlib.suppress(FileNotFoundError)~ |
+| Close an object that has ~close()~ but is not a context manager | ~contextlib.closing(obj)~ |
+| Temporarily change directory | ~contextlib.chdir(path)~ (3.11+) |
+| Capture what code prints | ~contextlib.redirect_stdout(io.StringIO())~ |
+| Optional context manager in one branch | ~contextlib.nullcontext()~ |
+| Transactions, locks, temporary settings | ~sqlite3~ connection (commit / rollback), ~threading.Lock~, ~decimal.localcontext()~, ~unittest.mock.patch~ |
+
+* When to Use
+- Any acquire / release pair: files, locks, connections, transactions, temporary state changes (patching, environment variables, working directory) that must be undone even on error.
+- ~@contextmanager~ for one-off managers; a class when the manager carries state across uses, needs to be reentrant, or exposes methods besides enter and exit.
+- ~ExitStack~ instead of nested ~with~ blocks whose number varies.
+
+* Pitfalls
+- A ~@contextmanager~ generator without ~try~ / ~finally~ around ~yield~ skips its cleanup whenever the body raises.
+- Catching an exception around ~yield~ (to log it) without ~raise~ suppresses it silently.
+- Returning ~True~ from ~__exit__~ unconditionally swallows every exception, including ~KeyboardInterrupt~; check ~exc_type~ first.

@@ -3,6 +3,16 @@
 :END:
 #+title: asyncio
 
+* TOC :TOC_1:
+- [[#overview][Overview]]
+- [[#asynciorun][~asyncio.run()~]]
+- [[#run-coroutines-concurrently][Run Coroutines Concurrently]]
+- [[#awaitables][Awaitables]]
+- [[#functions][Functions]]
+- [[#calling-blocking-code][Calling Blocking Code]]
+- [[#version-drift][Version Drift]]
+- [[#pitfalls][Pitfalls]]
+
 * Overview
 [[file:images/2025-10-04_10-12-08_screenshot.webp]]
 
@@ -71,3 +81,22 @@ asyncio.run(main())
 
 * Functions
 - ~asyncio.sleep~: Setting the delay to 0 provides an optimized path to allow other tasks to run.
+
+* Calling Blocking Code
+A blocking call (~time.sleep~, ~requests.get~, a slow file read, CPU-heavy work) inside a coroutine stops the whole event loop. Move it off the loop:
+- ~await asyncio.to_thread(fn, *args)~ (3.9+) runs it in the default thread pool.
+- ~await loop.run_in_executor(executor, fn, *args)~, with ~loop = asyncio.get_running_loop()~, when a specific executor is needed, e.g. a ~ProcessPoolExecutor~ for CPU-bound work.
+Threads and processes themselves: [[id:c16cf496-7d28-4fb6-9d54-4ad835bc3dfb][Python Threads, Processes and the GIL]].
+
+* Version Drift
+Verified on CPython 3.14.10 (2026-12-12) unless marked.
+
+| Old (AI or old books may write) | Current |
+|---|---|
+| ~loop = asyncio.get_event_loop(); loop.run_until_complete(main())~ | ~asyncio.run(main())~. In 3.14, ~get_event_loop()~ with no running loop raises =RuntimeError: There is no current event loop= instead of creating one |
+| ~asyncio.ensure_future(coro)~, ~loop.create_task(coro)~ to start a coroutine | ~asyncio.create_task(coro)~, or ~TaskGroup.create_task~ inside a task group |
+| ~asyncio.wait([coro1, coro2])~ | Pass tasks; bare coroutines raise =TypeError: Passing coroutines is forbidden= (since 3.11) |
+| ~asyncio.gather~ for a group of tasks that should fail together | ~asyncio.TaskGroup~ (3.11+): cancels the rest when one fails |
+
+* Pitfalls
+- Keep a reference to tasks from ~create_task~ (or use a ~TaskGroup~): the event loop holds only weak references, so a task nobody references can be garbage collected before it finishes (documented in the ~asyncio.create_task~ docs).

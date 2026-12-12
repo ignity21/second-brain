@@ -9,6 +9,7 @@
 | Need | Tool | How |
 |---|---|---|
 | Stop and inspect at a point | ~pdb~ | ~breakpoint()~ in the code; ~PYTHONBREAKPOINT=0~ disables all of them |
+| Inspect the frames of a crash after it happened (post-mortem) | ~pdb~, IPython | ~python -m pdb script.py~ stops at an uncaught exception; ~pdb.pm()~ in a REPL after a traceback; IPython ~%debug~ after the error, or ~%pdb on~ to enter automatically |
 | Better print debugging: prints the expression and its value, with file and line | icecream | ~from icecream import ic; ic(x, f(y))~ |
 | Log every line a function executes and how local variables change | PySnooper | ~@pysnooper.snoop()~ on the function |
 | Trace calls across modules without editing them, filtered by module or function | hunter | ~hunter.trace(module="posixpath", action=hunter.CallPrinter)~ |

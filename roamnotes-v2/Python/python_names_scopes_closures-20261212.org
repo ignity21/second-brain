@@ -1,0 +1,88 @@
+:PROPERTIES:
+:ID:       4167e25c-8dee-4791-a5be-d05bc707fa03
+:ROAM_ALIASES: "Python 名字绑定、作用域与闭包"
+:VERIFIED_WITH: CPython 3.14.10 (2026-12-12)
+:END:
+#+title: Python Name Binding, Scopes and Closures
+#+filetags: :Python:
+
+* TOC :TOC_1:
+- [[#mental-model][Mental Model]]
+- [[#minimal-examples][Minimal Examples]]
+- [[#edge-cases][Edge Cases]]
+- [[#compared-with-other-languages][Compared with Other Languages]]
+- [[#when-to-use][When to Use]]
+- [[#pitfalls][Pitfalls]]
+
+* Mental Model
+- *Names are references.* Assignment, ~def~, ~class~, ~import~, ~for~ targets and ~except ... as~ all bind a name to an object; none of them copies the object. Mutating an object is visible through every name bound to it; rebinding a name affects only that name.
+- *Calls pass references* ("call by sharing"): the parameter is a new name for the caller's object. The function can mutate a mutable argument, but rebinding the parameter never changes the caller's variable. Neither "pass by value" nor "pass by reference" in the C++ sense describes this.
+- *Scope is decided at compile time.* A name assigned anywhere in a function body (assignment, augmented assignment, ~for~, ~import~, ~def~, ~del~) is local to the whole function unless declared ~global~ or ~nonlocal~. Reads then follow LEGB: Local → Enclosing function scopes → Global (module) → Built-in.
+- *Closures capture variables, not values.* A variable used by an inner function lives in a *cell* object; the outer function and every closure created from it share the cell, so later rebinding is seen by all of them. ~func.__code__.co_cellvars~ lists the outer function's shared variables, ~co_freevars~ the inner one's, and ~func.__closure__~ holds the cells.
+- *Class bodies are not enclosing scopes.* Names defined in a class body are attributes, reached as ~self.x~ or ~Cls.x~; methods and comprehensions inside the class body cannot see them as bare names.
+
+* Minimal Examples
+Each result was produced on CPython 3.14.10.
+
+| Code | Result | Rule it shows |
+|---|---|---|
+| ~d = {"k": 1}; alias = d; d = {}~ | ~alias~ is still ={'k': 1}= | Rebinding touches only the name |
+| ~d = alias; d.clear()~ | ~alias~ is ={}= | Mutation is seen through every name |
+| ~x = y = []; x.append(1)~ | ~y~ is =[1]= | Chained assignment binds one object to both names |
+| ~def add(x, acc=[]): acc.append(x); return acc~, then ~add(1)~, ~add(2)~ | =[1, 2]= both times | Defaults are evaluated once, when ~def~ runs, and stored in ~add.__defaults__~ |
+| ~t = ([1],); t[0] += [2]~ | ~TypeError~, yet ~t~ is =([1, 2],)= | ~+=~ calls ~list.__iadd__~ (mutates in place), then tries to store back into the tuple |
+| ~a = [1]; b = a; del a~ | ~b~ is still =[1]= | ~del~ removes a name, not an object |
+
+#+begin_src python
+n = 0
+def f():
+    print(n)   # UnboundLocalError: cannot access local variable 'n'
+    n = 1      # this assignment makes n local to the whole of f
+#+end_src
+
+#+begin_src python
+def counter():
+    c = 0
+    def inc():
+        nonlocal c          # without this, c += 1 would make c local to inc
+        c += 1
+        return c
+    def get():
+        return c
+    return inc, get
+
+inc, get = counter()
+inc(); inc()
+get()                       # 2: inc and get share one cell
+#+end_src
+
+#+begin_src python
+fs = [lambda: i for i in range(3)]
+[g() for g in fs]                           # [2, 2, 2]: one variable i, read at call time
+[(lambda i=i: i)() for i in range(3)]       # [0, 1, 2]: default captures the value at definition
+#+end_src
+
+* Edge Cases
+- *~except E as e~ deletes ~e~ at the end of the handler* (to break the traceback reference cycle). Using ~e~ after the block raises ~NameError~; assign it to another name inside the handler if it is needed later.
+- *Comprehension variables do not leak* into the surrounding scope (Python 3). Since 3.12 comprehensions are inlined for speed (PEP 709), but the scoping rules are unchanged.
+- *Class body and comprehensions*: in a class body, ~ys = [x for _ in range(2)]~ raises ~NameError~ for the class variable ~x~; if a global ~x~ exists, it silently uses the global instead. The /outermost/ iterable is evaluated in the class scope, so ~[i for i in range(x)]~ works.
+- ~global~ and ~nonlocal~ must appear before the name is used in that function; ~nonlocal~ requires the name to exist in an enclosing /function/ scope (not the module).
+
+* Compared with Other Languages
+- *C++ lambdas*: a capture by value copies at creation; a capture by reference refers to the variable and dangles when it goes out of scope ([[id:76959270-4bbe-4a53-ab41-942a492f734b][C++ Callables]]). A Python closure behaves like capture by reference, but the cell keeps the variable alive, so it never dangles.
+- *SML*: bindings are immutable, so capturing a variable and capturing its value are the same thing; [[id:499faa16-204e-40a9-9792-63107b2cdb08][Function Bindings and Calls in ML]] compares the two languages on default arguments and loop closures.
+
+* When to Use
+| Need | Choose |
+|---|---|
+| A small piece of state carried by a function (counter, cache, configured callback) | Closure with ~nonlocal~ |
+| Several pieces of state or several operations on it | A class; a closure with many ~nonlocal~ variables is a class in disguise |
+| Fixing arguments of an existing function | ~functools.partial~ rather than a wrapping lambda |
+| Writing module-level state from a function | Avoid ~global~; return values or pass an object |
+
+* Pitfalls
+- *Mutable default argument*: use ~None~ as the default and create the list inside the function.
+- *Late binding in loops*: closures and lambdas created in a loop all see the final loop value; bind it with a default argument (~lambda i=i: ...~) or ~functools.partial~.
+- *Reading then assigning a global in one function* raises ~UnboundLocalError~ at the read, even though the read comes first.
+- *Aliasing a nested structure*: ~[[0] * 3] * 3~ is three references to one row; build rows with a comprehension. Copy semantics (~copy~ vs ~deepcopy~) are in [[id:3b513038-1dc5-4cb6-a644-58a5510e46f4][Python Practical Advice]].
+- *~is~ versus ~==~*: ~is~ compares identity. Use it for singletons (~None~, sentinels); use ~==~ for values. Small integers and some strings are cached by CPython, so ~is~ on them happens to work and then fails on other values.

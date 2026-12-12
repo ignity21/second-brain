@@ -1,0 +1,63 @@
+:PROPERTIES:
+:ID:       c16cf496-7d28-4fb6-9d54-4ad835bc3dfb
+:ROAM_ALIASES: "Python 线程、进程与 GIL"
+:VERIFIED_WITH: CPython 3.14.10 and 3.14.10 free-threaded (2026-12-12)
+:END:
+#+title: Python Threads, Processes and the GIL
+#+filetags: :Python:
+
+* Mental Model
+- *The GIL* (global interpreter lock) lets only one thread at a time execute Python bytecode in a process. A thread releases it while blocked in I/O (~socket~, file reads, ~time.sleep~) and while C code that opts out of it runs (~hashlib~ on large inputs, ~zlib~, most NumPy operations). So threads speed up I/O-bound work and work dominated by such C calls, but not pure-Python computation.
+- *Processes* each have their own interpreter and GIL, so they run Python code in parallel. The price: arguments and results are pickled and copied between processes, and starting workers is slow.
+- *Free-threaded CPython* (the ~python3.14t~ build, PEP 703) removes the GIL. It is a separate build, not the default; ~sys._is_gil_enabled()~ reports which one is running.
+- The GIL does not make your code thread-safe: ~x += 1~ is several bytecodes, and a thread switch can happen between them. Shared mutable state still needs a ~threading.Lock~.
+
+Four pure-Python CPU tasks (summing 3 million integers each), measured on this machine (Intel Core Ultra 7 155H):
+
+| Build | Serial | 4 threads |
+|---|---|---|
+| CPython 3.14.10 (GIL) | 0.38 s | 0.47 s (slower: GIL contention) |
+| CPython 3.14.10 free-threaded | 0.40 s | 0.13 s |
+
+Hashing 50 MB four times with ~hashlib.sha256~ on the GIL build: 0.16 s serially, 0.06 s with 4 threads, because ~hashlib~ releases the GIL.
+
+* ~concurrent.futures~
+One interface over threads and processes: ~ThreadPoolExecutor~ and ~ProcessPoolExecutor~.
+
+#+begin_src python
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+with ThreadPoolExecutor(max_workers=8) as ex:      # exiting the block waits for all work
+    results = list(ex.map(fetch, urls))             # results in input order
+
+    futures = {ex.submit(fetch, u): u for u in urls}
+    for fut in as_completed(futures):               # results in completion order
+        url = futures[fut]
+        try:
+            data = fut.result()
+        except Exception as e:
+            print(url, "failed:", e)
+#+end_src
+
+| | ~ex.map(fn, items)~ | ~submit~ + ~as_completed~ |
+|---|---|---|
+| Order of results | Input order (verified: tasks finishing in order 2, 1, 0 still came back as =[0, 1, 2]=) | Completion order |
+| Different functions or arguments per task | No | Yes |
+| An exception in one task | Raised when iteration reaches that result; later results are lost | Raised by that future's ~result()~ only; handle per task |
+| Submission | All items submitted up front; 3.14 adds ~buffersize=~ to bound it for long or infinite inputs | You control it |
+
+* Choosing
+| Workload | Use |
+|---|---|
+| Many network or disk waits, existing blocking libraries | ~ThreadPoolExecutor~ |
+| Many network waits, async libraries available, thousands of connections | asyncio; blocking calls inside it go to a thread with ~asyncio.to_thread~ |
+| Pure-Python CPU work | ~ProcessPoolExecutor~, or the free-threaded build when all dependencies support it |
+| Numeric work on arrays | Vectorized NumPy / Polars first; their C code already releases the GIL or runs in parallel |
+
+How OS processes and threads differ underneath is in [[id:d63d5c4d-c88c-426b-8166-ff39e8bf15d9][Linux Processes vs Threads]].
+
+* Pitfalls
+- *Process pools need picklable work*: a ~lambda~ or a nested function fails with ~PicklingError~; use module-level functions.
+- *The default start method on Linux changed to ~forkserver~ in 3.14* (it was ~fork~). Workers no longer inherit the parent's memory: module-level code is re-executed in the worker process (verified: the script's top-level prints appeared twice), so guard it with ~if __name__ == "__main__":~ and pass state explicitly. AI-written code that relies on fork inheritance of globals breaks.
+- Exceptions in ~submit~-ed tasks are stored in the future; if nobody calls ~result()~, they vanish silently.
+- A thread pool does not speed up CPU-bound Python on the default build; measure before assuming it does.
