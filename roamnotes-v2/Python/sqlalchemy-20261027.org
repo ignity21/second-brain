@@ -1,9 +1,18 @@
 :PROPERTIES:
 :ID:       65ffd859-1077-49ff-b553-11eed302b111
-:VERIFIED_WITH: SQLAlchemy 2.1.6, pandas 3.1.0 (2026-10-27)
+:VERIFIED_WITH: SQLAlchemy 2.1.6, pandas 3.1.0 (2026-10-27); ORM and Alembic sections: SQLAlchemy 2.1.10, Alembic 1.20.1 (2026-12-12)
 :END:
 #+title: SQLAlchemy
 #+filetags: :Python:Database:
+
+* TOC :TOC_1:
+- [[#positioning][Positioning]]
+- [[#mental-model][Mental Model]]
+- [[#core-vocabulary][Core Vocabulary]]
+- [[#orm-model][ORM Model]]
+- [[#relationship-loading][Relationship Loading]]
+- [[#migrations-with-alembic][Migrations with Alembic]]
+- [[#pitfalls][Pitfalls]]
 
 * Positioning
 SQLAlchemy is Python's standard database toolkit, in two layers: *Core* (an engine with connection pooling, and SQL expressions built in Python) and the *ORM* (classes mapped to tables, sessions). For analysis work the common use is Core: connect, run SQL, load results into pandas.
@@ -46,6 +55,57 @@ print("ok")
 
 #+RESULTS:
 : ok
+
+* ORM Model
+The ORM adds a /unit of work/ on top of Core: a ~Session~ tracks mapped objects and turns their changes into SQL.
+
+- *Identity map*: within one session, one database row is one Python object. ~session.get(User, 1)~ and a query that returns the same row give the /same/ object ( ~is~ ), and a second ~get~ does not hit the database.
+- *flush vs commit*: ~flush()~ sends pending INSERT / UPDATE / DELETE statements inside the current transaction (new objects get their primary keys); ~commit()~ flushes and commits; ~rollback()~ discards flushed but uncommitted changes too. The session /autoflushes/ before each query, so a query sees objects added earlier in the same session.
+- *Object states*: transient (not in a session) → pending ( ~add~ ed) → persistent (flushed, has an identity) → detached (its session closed). Lazy loading and refreshing expired attributes need a session, so they fail on detached objects with ~DetachedInstanceError~ .
+- *Expire on commit*: by default ~commit()~ expires every loaded attribute, so the next access reloads from the database (other transactions may have changed it). After the session closes, that reload is impossible: reading ~user.name~ after ~commit()~ and leaving the ~with Session~ block raises ~DetachedInstanceError~ . ~Session(engine, expire_on_commit=False)~ keeps the loaded values (possibly stale); common in web handlers that return objects after committing.
+- *Bulk statements*: ~session.execute(update(User).where(...).values(...))~ runs one UPDATE without loading objects; by default it also updates matching objects already in the identity map.
+
+#+begin_src python
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, Session
+
+class Base(DeclarativeBase): pass
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    posts: Mapped[list["Post"]] = relationship(back_populates="user")
+
+class Post(Base):
+    __tablename__ = "posts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(sa.ForeignKey("users.id"))
+    user: Mapped[User] = relationship(back_populates="posts")
+
+with Session(engine) as session:    # session.begin() as a nested `with` commits on exit
+    session.add(User(name="u0", posts=[Post(), Post()]))
+    session.commit()
+#+end_src
+
+* Relationship Loading
+Default relationships load /lazily/: the first access to ~user.posts~ runs a query. Looping over N users and touching ~posts~ runs 1 + N queries (the N+1 problem). Choose the strategy per query with ~.options(...)~ :
+
+| Strategy | Queries for 3 users with posts | Use when | Catch |
+|---|---|---|---|
+| lazy (default) | 1 + 3 | the relationship is rarely touched | N+1 in loops; fails on detached objects |
+| ~selectinload(User.posts)~ | 2: users, then ~WHERE user_id IN (...)~ | collections (one-to-many, many-to-many) | one extra round trip |
+| ~joinedload(User.posts)~ | 1 with a LEFT OUTER JOIN | many-to-one / one-to-one ( ~Post.user~ ) | for collections, parent rows repeat; ~scalars(...)~ must call ~.unique()~ or it raises ~InvalidRequestError~ |
+| ~raiseload("*")~ | — | prove that a code path does no lazy loading | raises on any unloaded relationship access |
+
+* Migrations with Alembic
+Alembic keeps schema changes as versioned Python scripts ( ~upgrade()~ / ~downgrade()~ ) chained by revision IDs; ~alembic revision --autogenerate~ drafts a script by diffing the models' ~MetaData~ against the live database. The draft must be reviewed:
+
+| Change | What autogenerate produces |
+|---|---|
+| Rename a column or table | drop + add: data loss if applied as is; rewrite with ~op.alter_column(..., new_column_name=...)~ / ~op.rename_table~ |
+| Change a column type | ~modify_type~ ( ~compare_type~ defaults to on since Alembic 1.12; older guides say to enable it) |
+| Data changes (backfills, splitting a column) | nothing; write them by hand in the script |
+| Anonymous constraints, some server defaults, enum values | missed or unreliable; name constraints with a naming convention on ~MetaData~ |
 
 * Pitfalls
 - *Version drift (1.x → 2.0)*: tutorials written for 1.x fail on 2.x.

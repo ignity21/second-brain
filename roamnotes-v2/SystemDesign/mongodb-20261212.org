@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID:       77b5210f-af61-446b-81cf-1c7156254e88
+:ROAM_ALIASES: "MongoDB 文档建模与索引"
+:VERIFIED_WITH: MongoDB 8, mongosh (2026-12-12)
+:END:
+#+title: MongoDB: Document Modeling, Indexing and Transactions
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#positioning][Positioning]]
+- [[#mental-model][Mental Model]]
+- [[#embedding-vs-references][Embedding vs References]]
+- [[#indexing][Indexing]]
+- [[#consistency-knobs][Consistency Knobs]]
+- [[#transactions][Transactions]]
+- [[#version-drift][Version Drift]]
+- [[#capability-map][Capability Map]]
+
+* Positioning
+A document database: JSON-like documents (stored as BSON) in collections, no fixed schema, secondary indexes, replication and sharding built in. It fits tree-shaped records read and written as a whole; it fits poorly when the data is a web of many-to-many relationships that must be joined and kept consistent. The general trade-off against relational databases is in [[id:6de26b38-0e0a-4142-a2ad-5437b2263305][Data Models]].
+
+* Mental Model
+- *The document is the unit of atomicity.* A single-document write is atomic, including all its embedded arrays and subdocuments. Multi-document transactions exist (replica sets since 4.0, sharded clusters since 4.2) but cost more and have limits; a design that needs them on every write is relational data in the wrong store.
+- *Design the documents for the queries*, not for the entities: what is read together is stored together.
+- ~_id~ is the primary key, indexed and unique; the default ~ObjectId~ is 12 bytes: a 4-byte creation timestamp in seconds, a 5-byte random value per process, a 3-byte counter. IDs are therefore roughly time-ordered, and ~ObjectId.getTimestamp()~ recovers the creation time.
+- A document is limited to 16 MB.
+
+* Embedding vs References
+| Embed when | Reference when |
+|---|---|
+| the child is small and read with the parent | the child is large or usually excluded from results |
+| the child belongs to one parent (one-to-few) | it is shared by many parents (many-to-many) or grows without bound (one-to-many-millions) |
+| the data rarely changes, or slightly stale copies are acceptable | it changes often and every reader must see the latest value |
+| reads should be one fetch | writes to the child should not rewrite the parent |
+
+Middle ground patterns (names to search for): /extended reference/ (copy the few fields of the referenced document that are always displayed), /subset/ (embed the latest N items, keep the rest in another collection), /bucket/ (group time-series points into one document per hour), /computed/ (store pre-aggregated values updated on write).
+
+* Indexing
+Compound indexes follow the same ordering logic as B-tree indexes in SQL databases ([[id:175b135d-8290-4b7f-8e27-b397e34ad1eb][SQL Indexes]]), usually stated as the *ESR rule*:
+1. *E*quality fields first,
+2. then *S*ort fields,
+3. then *R*ange fields ( ~$gt~ , ~$lt~ , ~$in~ with many values, regex).
+
+Read ~explain("executionStats")~ :
+
+| Output | Good sign | Bad sign |
+|---|---|---|
+| winning plan stages | ~IXSCAN~ → ~FETCH~ ; ~IXSCAN~ alone (covered) | ~COLLSCAN~ ; a ~SORT~ stage (in-memory sort) |
+| ~totalKeysExamined~ , ~totalDocsExamined~ vs ~nReturned~ | all close | examined ≫ returned: the index does not narrow enough |
+
+Index features worth knowing:
+- *Multikey*: indexing an array field indexes every element. A compound index may contain at most one array field per document.
+- *Unique* indexes treat a missing field as ~null~ , so only one document may lack the field. Combine ~unique~ with a ~partialFilterExpression~ ( ~{email: {$exists: true}}~ ) to enforce uniqueness only where the field exists.
+- *TTL* indexes delete documents a given number of seconds after a date field; deletion runs in the background about once a minute, not at the exact second.
+- *Text*, *2dsphere* (geo), *wildcard* and *hashed* (shard keys) indexes cover the special cases.
+
+Operators that index poorly:
+- ~$ne~ , ~$nin~ , ~$not~ : the complement of a value is most of the index, so they scan widely.
+- ~$or~ : each clause is planned separately and the results merged; for alternatives on /one/ field, ~$in~ is a single index scan.
+- Unanchored or case-insensitive regex: scans the whole index; ~/^abc/~ can use a range.
+
+* Consistency Knobs
+| Knob | Controls | Default |
+|---|---|---|
+| Write concern ~w~ | how many replicas acknowledge a write before it returns | ~majority~ since 5.0 (for most deployments) |
+| Read concern | what a read may see: ~local~ (whatever the node has), ~majority~ (data that cannot be rolled back), ~snapshot~ (transactions) | ~local~ |
+| Read preference | which node serves reads: primary, secondary, nearest | ~primary~ |
+
+A ~w: 1~ write can be acknowledged and later rolled back if the primary fails before replicating it. Reading from secondaries gives stale reads; see [[id:54f046db-4dda-4c76-a56a-299945f8da25][Replication]] for the anomalies.
+
+* Transactions
+Two driver APIs:
+
+| | Callback API ( ~with_transaction~ / ~withTransaction~ ) | Core API ( ~start_transaction~ … ~commit_transaction~ ) |
+|---|---|---|
+| Start / commit | automatic | explicit |
+| Retries | retries the whole callback on ~TransientTransactionError~ and the commit on ~UnknownTransactionCommitResult~ | write the retry loops yourself |
+| Use | default choice | custom error handling |
+
+Because the callback may run more than once, it must not have side effects outside the database. Transactions abort after 60 seconds by default ( ~transactionLifetimeLimitSeconds~ ), and every operation inside must pass the same session.
+
+* Version Drift
+| Old (AI often writes it) | Current |
+|---|---|
+| ~db.c.ensureIndex(...)~ | ~createIndex~ (~ensureIndex~ was removed from mongosh) |
+| ~db.c.count(query)~ | ~countDocuments(query)~ (exact) or ~estimatedDocumentCount()~ (metadata) |
+| ~getLastError~ | removed; write concern is part of each write |
+| ~mapReduce~ | deprecated; aggregation pipeline |
+| ~$out~ to write results | ~$merge~ (4.2+) can upsert into an existing collection |
+| the ~mongo~ shell | ~mongosh~ |
+
+* Capability Map
+- *Aggregation pipeline*: ~$match~ , ~$group~ , ~$lookup~ (left outer join), ~$unwind~ , ~$facet~ ; put ~$match~ / ~$sort~ first so they can use indexes.
+- *Change streams*: subscribe to inserts / updates on a collection, resumable; for event-driven sync.
+- *Capped collections* and *tailable cursors*: fixed-size, insertion-ordered logs that clients can follow.
+- *GridFS*: files larger than 16 MB split into chunks.
+- *Replica sets*: one primary, secondaries, automatic election; managed with ~rs.initiate~ , ~rs.status~ .
+- *Sharding*: data split by a shard key; a poor key (monotonic, low cardinality) creates a hot shard.

@@ -79,6 +79,7 @@
 |---|---|---|
 | 性能剖析（cProfile、line_profiler、py-spy、VizTracer 等） | 能判断 | 能判断哪类剖析器回答哪个问题、测量的坑；各工具的命令行只到「知道」 |
 | 加速路线（NumPy 向量化、numexpr、Numba、Cython、PyPy、ctypes / cffi） | 能判断 | 2026-12-12（~/repos/notes 迁移批次 8）：能选路线、说清原因、认出坑；各工具语法只到「知道」 |
+| SQLAlchemy ORM | 能判断 | 2026-12-12（迁移批次 10）：Session / unit of work、flush 与 commit、懒加载与 N+1、Alembic autogenerate 的边界；API 清单不记 |
 | pytest | 能写（核心） | 2026-12-12（同上）：fixture（yield 清理、scope、conftest）、parametrize、monkeypatch、异步测试能脱手写；插件和命令行选项只到「知道」 |
 
 ## Algorithms
@@ -96,6 +97,8 @@
 | 子领域 | 档位 | 说明 |
 |---|---|---|
 | 可靠性 / 可扩展性、存储引擎、复制与分片、缓存、消息队列 | 能判断 | 面试中能讲清权衡 |
+| 关系数据库：SQL 语义、表设计与范式、索引、MySQL 查询诊断 | 能判断；索引设计和常用 SQL 能写 | 2026-12-12（~/repos/notes 迁移批次 10）：面试 + 工作；能说清索引为何用上 / 用不上、读 `EXPLAIN`；pt-* / sysbench 等工具只到「知道」 |
+| MongoDB 文档建模与索引设计、Elasticsearch 倒排索引 | 能判断 | 同上：内嵌 vs 引用、复合索引顺序能判断；shell、CRUD、聚合、副本集命令只到「知道」；ES 只记倒排索引模型 |
 
 ## Tools
 

@@ -1,0 +1,36 @@
+:PROPERTIES:
+:ID:       590d0dec-d7e4-4b97-b5c0-cd020f198bdd
+:ROAM_ALIASES: "倒排索引与全文检索"
+:END:
+#+title: Inverted Indexes and Full-Text Search (Elasticsearch)
+#+filetags: :SystemDesign:
+
+* Intuition
+A B-tree index maps a /value/ to rows, so it finds ~LIKE 'abc%'~ but not a word in the middle of a text. An inverted index turns the text inside out: it maps each /term/ to the list of documents containing it, like the index at the back of a book. A query for several words intersects or merges those lists.
+
+* Structure
+| Part | Holds | Used for |
+|---|---|---|
+| Term dictionary | every distinct term, sorted | finding a term's postings; prefix and fuzzy lookups. Lucene keeps a compact in-memory term index (a finite state transducer over term prefixes) that points into the on-disk dictionary |
+| Postings list | for each term: the IDs of documents containing it, sorted, compressed | ~AND~ / ~OR~ as list intersection / union |
+| per posting: term frequency | how often the term occurs in the document | relevance scoring |
+| per posting: positions | where in the document the term occurs | phrase queries ( ~"new york"~ ) and proximity |
+| per posting: offsets | character start and end | highlighting |
+
+Terms come from /analysis/: a tokenizer splits text into tokens, filters lowercase them, remove stop words, stem ("running" → "run"), or split CJK text. The same analyzer must run on the query, otherwise "Running" in a query never matches the indexed "run".
+
+* Elasticsearch on Top of Lucene
+- An index is split into shards; each shard is a Lucene index made of immutable /segments/. New documents go to an in-memory buffer and become searchable when a /refresh/ writes a new segment (every second by default): search is /near/ real time. Deletes and updates mark old documents as deleted; background merges reclaim the space.
+- Field types decide indexing: ~text~ is analyzed for full-text search; ~keyword~ is stored as one exact term, for filters, sorting and aggregations. A field often needs both (a ~text~ field with a ~.keyword~ subfield).
+- Scoring defaults to BM25: rare terms count more (inverse document frequency), repeated terms count with diminishing returns, long documents are normalized.
+
+* Pitfalls
+- *Treating the search engine as the system of record*: indexing is asynchronous and the cluster can be rebuilt from the source database; keep the source of truth elsewhere and sync changes into it (change data capture, an outbox, or periodic reindexing).
+- *Searching an exact value in a ~text~ field*: the stored terms are analyzed, so ~term~ queries for "New York" miss; use the ~keyword~ field.
+- *Changing an analyzer or field type*: existing documents were indexed with the old rules; it requires a reindex into a new index (switch with an alias).
+- *Deep pagination* with ~from~ / ~size~ : every shard must produce ~from + size~ hits; use ~search_after~ for deep paging.
+
+* Capability Map
+- PostgreSQL ~tsvector~ + GIN index and MySQL ~FULLTEXT~ : full-text search without a separate system, good enough for modest needs.
+- Elasticsearch / OpenSearch: distributed search and log analytics (ELK stack).
+- Bulk API ( ~_bulk~ ), ~_mget~ , ~_msearch~ : batch writes, reads and searches in one request.

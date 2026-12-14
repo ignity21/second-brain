@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID:       175b135d-8290-4b7f-8e27-b397e34ad1eb
+:ROAM_ALIASES: "SQL 索引"
+:VERIFIED_WITH: MySQL 9.7.4, PostgreSQL 18, SQLite 3.54.1 (2026-12-12)
+:END:
+#+title: SQL Indexes: B+Trees, Composite, Covering and Clustered
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#clustered-and-secondary-indexes-in-innodb][Clustered and Secondary Indexes in InnoDB]]
+- [[#composite-indexes][Composite Indexes]]
+- [[#covering-indexes][Covering Indexes]]
+- [[#why-an-index-is-not-used][Why an Index Is Not Used]]
+- [[#index-types][Index Types]]
+- [[#core-vocabulary][Core Vocabulary]]
+- [[#pitfalls][Pitfalls]]
+
+* Intuition
+An index is a second copy of some columns, kept sorted, with a pointer back to the row. A query can use it only if the rows it wants form a /contiguous range/ of that sort order, or if the index alone holds every column it needs. Almost every rule below follows from that sentence.
+
+The on-disk structure is a B+tree (see [[id:8e0d2181-f0e0-4e39-94ae-94df96168095][Storage Engines]] for B-trees in general): interior pages hold only keys, so the fan-out is high and the tree is three or four levels deep; leaves hold the entries and are linked to their neighbors, so a range scan walks along the leaves without going back up.
+
+* Clustered and Secondary Indexes in InnoDB
+- The table /is/ the primary-key B+tree: its leaves hold the full rows, in primary-key order (a /clustered index/). Without a primary key, InnoDB uses the first ~NOT NULL~ unique key, or a hidden 6-byte row ID.
+- A secondary index's leaves hold the indexed columns plus the /primary key/. A lookup through it finds the primary key, then descends the clustered index again to fetch the row (in Chinese material: 回表).
+
+Consequences:
+- A long primary key is copied into every secondary index.
+- Inserts in primary-key order append to the last page; random keys split pages all over the tree.
+- A secondary index on ~(a)~ is effectively ~(a, pk)~ : ~WHERE a = ? ORDER BY pk~ needs no sort.
+- PostgreSQL is different: tables are unordered heaps, and every index (including the primary key) points to a tuple location. ~CLUSTER~ reorders a table once but is not maintained.
+
+* Composite Indexes
+An index on ~(a, b, c)~ is sorted by ~a~ , then ~b~ within equal ~a~ , then ~c~ . It behaves like a phone book sorted by last name, then first name.
+
+| Predicate | Uses the index to seek? |
+|---|---|
+| ~a = 1~ | yes |
+| ~a = 1 AND b = 2~ | yes |
+| ~a = 1 AND b = 2 AND c > 3~ | yes, all three columns |
+| ~b = 2~ | no: rows with ~b = 2~ are scattered across all values of ~a~ (MySQL 8.0.13+ may use a /skip scan/ when ~a~ has few distinct values) |
+| ~a = 1 AND c = 3~ | seeks on ~a~ only; ~c~ is checked on the index entries (/index condition pushdown/, "Using index condition"), not used to narrow the range |
+| ~a > 1 AND b = 2~ | seeks on ~a~ only: after a range on ~a~ , the ~b~ values are no longer sorted (when the range covers much of the table, a full scan wins) |
+| ~a = 1 ORDER BY b~ | yes, and no sort step |
+| ~a > 1 ORDER BY b~ | range on ~a~ , then a sort ("Using filesort") |
+
+Column order for a composite index, in priority:
+1. Columns compared with ~=~ (or a short ~IN~ list) first.
+2. Then the ~ORDER BY~ / ~GROUP BY~ columns, so the result comes out sorted.
+3. Then the column with the range condition, last; nothing after it helps seeking.
+4. Among equality columns, order does not matter for that query; choose the order that also serves other queries (a column queried alone goes first).
+
+MongoDB's compound indexes follow the same "equality, sort, range" rule.
+
+* Covering Indexes
+If the index contains every column the query reads, the engine never visits the table: ~EXPLAIN~ shows "Using index" (MySQL) or "Index Only Scan" (PostgreSQL). In InnoDB this skips the second B+tree descent per row, so it pays off most for queries returning many rows. PostgreSQL can add non-key payload columns with ~INCLUDE (...)~ ; in MySQL, append them to the key.
+
+* Why an Index Is Not Used
+| Cause | Example | Fix |
+|---|---|---|
+| Function or arithmetic on the column | ~WHERE YEAR(created) = 2026~ , ~WHERE id + 2 = 5~ | isolate the column: ~created >= '2026-01-01' AND created < '2027-01-01'~ ; or an expression index |
+| Implicit type conversion | ~WHERE phone = 13800000000~ on a ~VARCHAR~ column: MySQL converts every row's string to a number | compare with the column's own type ( ~'13800000000'~ ) |
+| Leading wildcard | ~LIKE '%abc'~ | full-text index, or a reversed-string column |
+| Not a leftmost prefix | index ~(a, b)~ , ~WHERE b = 2~ | another index, or reorder |
+| Low selectivity | ~WHERE status = 'active'~ matching most rows | none: a full scan is cheaper than many random lookups, and the optimizer knows it |
+| ~OR~ across different columns | ~WHERE a = 1 OR b = 1~ | separate indexes let MySQL merge them ("index_merge"), PostgreSQL bitmap-OR them; or rewrite as ~UNION ALL~ |
+| Stale statistics | estimates far from reality after bulk loads | ~ANALYZE TABLE~ (MySQL), ~ANALYZE~ (PostgreSQL) |
+
+Selectivity is ~count(DISTINCT col) / count(*)~ : 1.0 for a unique column, near 0 for a flag.
+
+* Index Types
+| Type | Answers | Where |
+|---|---|---|
+| B+tree | equality, ranges, prefix ~LIKE 'abc%'~ , ordering | default everywhere |
+| Hash | equality only | MySQL ~MEMORY~ tables; InnoDB's /adaptive hash index/ builds one automatically over hot B+tree pages (off by default since MySQL 8.4); PostgreSQL ~USING hash~ |
+| Full-text (inverted) | words in text | MySQL ~FULLTEXT~ , PostgreSQL GIN on ~tsvector~ ; see [[id:590d0dec-d7e4-4b97-b5c0-cd020f198bdd][Inverted Indexes]] |
+| Spatial | geometry overlap, nearest | R-tree (MySQL ~SPATIAL~ ), GiST (PostgreSQL) |
+| Expression / functional | an expression's value | PostgreSQL ~CREATE INDEX ON t (lower(email))~ ; MySQL 8.0.13+ ~((lower(email)))~ |
+| Partial | rows matching a ~WHERE~ | PostgreSQL ~CREATE INDEX ... WHERE deleted_at IS NULL~ ; not in MySQL |
+
+* Core Vocabulary
+#+begin_src sql
+CREATE INDEX idx_orders_user_time ON orders (user_id, created_at);  -- equality, then range / sort
+CREATE UNIQUE INDEX uq_users_email ON users (email);
+CREATE INDEX idx_city_prefix ON customers (city(8));               -- MySQL prefix index on a long string
+CREATE INDEX idx_t_desc ON t (a ASC, b DESC);                       -- serves ORDER BY a, b DESC
+EXPLAIN SELECT ...;            -- plan with estimates
+EXPLAIN ANALYZE SELECT ...;    -- runs the query, shows actual rows and time
+#+end_src
+
+* Pitfalls
+- *Every index slows writes*: each insert, delete, and update of an indexed column updates every index; unused and duplicate indexes (an index on ~(a)~ next to one on ~(a, b)~ ) cost writes and memory for nothing. MySQL's ~sys.schema_unused_indexes~ and PostgreSQL's ~pg_stat_user_indexes~ show indexes never read.
+- *One index per column is not a composite index*: for ~WHERE a = 1 AND b = 2~ , separate indexes on ~a~ and ~b~ are much weaker than one on ~(a, b)~ .
+- *Mixed sort directions*: ~ORDER BY a, b DESC~ cannot use an ascending ~(a, b)~ index without a sort. Before MySQL 8.0, ~DESC~ in an index definition was parsed and ignored; now descending indexes are real, so define the index with the same mix of directions (or exactly reversed).
+- *Prefix indexes* save space on long strings but cannot cover a query or provide ~ORDER BY~ / ~GROUP BY~ . Choose a length whose selectivity is close to the full column's.
+- *Long or random primary keys in InnoDB* bloat every secondary index (each stores the primary key) and split pages on insert.

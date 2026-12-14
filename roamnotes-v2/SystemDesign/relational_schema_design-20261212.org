@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID:       f888aa9d-583c-4d55-9f61-8a0e18249513
+:ROAM_ALIASES: "关系数据库表设计与范式"
+:VERIFIED_WITH: MySQL 9.7.4, PostgreSQL 18 (2026-12-12)
+:END:
+#+title: Relational Schema Design and Normalization
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#normal-forms][Normal Forms]]
+- [[#worked-example][Worked Example]]
+- [[#denormalization][Denormalization]]
+- [[#relationship-patterns][Relationship Patterns]]
+- [[#mapping-a-class-hierarchy][Mapping a Class Hierarchy]]
+- [[#constraints-triggers-and-the-application][Constraints, Triggers and the Application]]
+- [[#pitfalls][Pitfalls]]
+
+* Intuition
+Normalization means /every fact is stored once/. When a fact is stored in several rows, the table invites three anomalies:
+
+| Anomaly | Example in ~enrollment(student, course, instructor, instructor_office)~ |
+|---|---|
+| Update | an instructor moves office; every row of their courses must change, and missing one leaves the data contradictory |
+| Insert | a new instructor's office cannot be recorded until a student enrolls |
+| Delete | the last student drops a course, and the instructor's office is lost with the row |
+
+The cure is to split the table so that each table describes one kind of thing, keyed by what identifies it. The price is joins at read time; denormalization buys the joins back by accepting the anomalies in a controlled place.
+
+* Normal Forms
+A /functional dependency/ ~X → Y~ means rows that agree on ~X~ agree on ~Y~ (an instructor determines their office). The normal forms forbid dependencies whose left side is not a key:
+
+| Form | Forbids | Typical violation and fix |
+|---|---|---|
+| 1NF | repeating groups: lists in a cell, or ~student1~ , ~student2~ columns | move the list to a child table, one row per item |
+| 2NF | a non-key column depending on /part/ of a composite key | ~(order_id, product_id) → product_name~ : ~product_name~ depends on ~product_id~ alone; move it to ~product~ |
+| 3NF | a non-key column depending on another non-key column (transitive) | ~employee → dept → dept_name~ ; move ~dept_name~ to ~dept~ |
+| BCNF | /any/ non-trivial dependency whose left side is not a key, even if the right side is part of a key | see the worked example |
+| 4NF | two independent multi-valued facts in one table | ~(course, teacher, textbook)~ where teachers and textbooks vary independently: storing every combination; split into ~(course, teacher)~ and ~(course, textbook)~ |
+
+"Atomic" in 1NF is relative to use: a full address in one column is fine if the application never queries by city.
+
+* Worked Example
+~enrollment(student, course, instructor)~ with dependencies:
+- ~(student, course) → instructor~ : a student takes each course from one instructor;
+- ~instructor → course~ : each instructor teaches one course.
+
+Candidate keys are ~(student, course)~ and ~(student, instructor)~ . Every column is part of some key, so the table is in 3NF; but ~instructor → course~ has a left side that is not a key, so it is not in BCNF, and "Smith teaches Databases" is repeated for every student of Smith.
+
+BCNF decomposition: ~teaches(instructor, course)~ and ~takes(student, instructor)~ . The anomaly is gone, but the dependency ~(student, course) → instructor~ can no longer be checked inside one table (nothing stops a student from taking two instructors of the same course). This is the classic trade-off: 3NF always preserves dependencies; BCNF may not. In practice, schemas aim for 3NF and BCNF where it costs nothing.
+
+* Denormalization
+| Normalized | Denormalized |
+|---|---|
+| Smaller tables, more of the working set fits in memory | Fewer joins on hot read paths |
+| Updates touch one row | Updates must touch every copy (or tolerate staleness) |
+| Fewer ~DISTINCT~ / ~GROUP BY~ to undo duplication | One table can carry an index covering the filter and the sort together, which a join cannot |
+
+Controlled forms of redundancy:
+- *Summary tables*: pre-aggregated ~GROUP BY~ results, refreshed periodically; exact counts can come from the summary plus the rows since the last refresh.
+- *Cache tables*: a copy of columns from several tables shaped for one query (or for a search engine).
+- *Materialized views*: PostgreSQL has ~CREATE MATERIALIZED VIEW~ / ~REFRESH~ ; MySQL has none built in and uses summary tables maintained by jobs or triggers.
+
+Denormalize for a measured read path, and name the component that keeps the copies consistent.
+
+* Relationship Patterns
+| Relationship | Schema |
+|---|---|
+| One-to-many | foreign key on the "many" side |
+| Many-to-many | junction table with two foreign keys; its primary key is the pair (or a surrogate key plus a unique constraint on the pair); attributes of the relationship (enrolled_at, grade) live here |
+| One-to-one | same table, unless there is a reason to split: a large rarely-read column (BLOB, long text), optional data that is mostly absent, or columns with different access permissions |
+
+* Mapping a Class Hierarchy
+Superclass ~S(k, a)~ with subclasses ~S1(b)~ and ~S2(c)~ :
+
+| Design | Tables | Good when | Costs |
+|---|---|---|---|
+| Class table (joined) | ~S(k, a)~ , ~S1(k, b)~ , ~S2(k, c)~ | queries across all of ~S~ ; subclasses overlap | a join to load a full object |
+| Concrete table | ~S1(k, a, b)~ , ~S2(k, a, c)~ | subclasses are disjoint and complete (every object is in exactly one), queried separately | queries across all ~S~ need ~UNION~ ; ~k~ uniqueness across tables is not enforced |
+| Single table | ~S(k, type, a, b, c)~ | heavy overlap, few subclass columns, simple queries | many NULL columns; subclass ~NOT NULL~ rules need ~CHECK~ constraints |
+
+ORMs expose the same three choices (SQLAlchemy: joined, concrete and single-table inheritance).
+
+* Constraints, Triggers and the Application
+| Mechanism | Enforces | Note |
+|---|---|---|
+| ~PRIMARY KEY~ , ~UNIQUE~ , ~NOT NULL~ | identity and presence | ~UNIQUE~ allows several NULLs (they are not equal); PostgreSQL 15+ has ~UNIQUE NULLS NOT DISTINCT~ |
+| ~FOREIGN KEY~ | references exist | the referenced columns must be a primary key or unique; a NULL foreign key is allowed and means "no reference"; choose ~ON DELETE~ behavior deliberately |
+| ~CHECK~ | row-level rules | MySQL ignored ~CHECK~ before 8.0.16; it is enforced now |
+| Trigger | anything, on insert / update / delete | logic hidden from readers of the application code, fires row by row; prefer declarative constraints when they suffice |
+| Application | cross-table, cross-service rules | the only option across services, but every writer must cooperate |
+
+* Pitfalls
+- *Random UUIDs as the clustered primary key*: InnoDB stores rows in primary-key order, so random v4 UUIDs insert into random pages, causing page splits and a cold buffer pool; every secondary index also stores the 16- or 36-byte key. Store UUIDs as ~BINARY(16)~ (MySQL ~UUID_TO_BIN()~ ), not ~CHAR(36)~ , and prefer time-ordered UUIDv7 or an auto-increment key with the UUID as a separate unique column. PostgreSQL 18 has ~uuidv7()~ and a native ~uuid~ type. See [[id:175b135d-8290-4b7f-8e27-b397e34ad1eb][SQL Indexes]] for why the key length matters.
+- *Smallest sufficient type*: smaller rows mean more rows per page and in memory. Use integer and date types rather than strings for numbers and dates, and ~DECIMAL~ for money, never ~FLOAT~ .
+- *MySQL ~utf8~ is three-byte ~utf8mb3~* and cannot store emoji; use ~utf8mb4~ (the default since 8.0).
+- *~ALTER TABLE~ on a large table*: some changes rebuild the whole table. MySQL 8 can add or drop columns with ~ALGORITHM=INSTANT~ (metadata only) and does many others ~INPLACE~ with concurrent DML; request the algorithm explicitly so the statement fails instead of silently copying. For changes that need a copy on a busy table, use an online schema change tool (gh-ost, pt-online-schema-change): build a shadow table, copy rows, keep it in sync, swap with ~RENAME~ .

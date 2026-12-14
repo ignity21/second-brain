@@ -10,3 +10,5 @@
 * [[id:8e0d2181-f0e0-4e39-94ae-94df96168095][Storage Engines]]
 * [[id:54f046db-4dda-4c76-a56a-299945f8da25][Replication]]
 * [[id:3f815adf-8a11-42cd-8eed-94ee7d2b46b9][Sharding and Consistent Hashing]]
+* [[id:f6794c52-2acc-4467-be9a-bde9e0a0628e][Relational Databases]]
+* [[id:55ad7c65-6b86-47f7-bd86-e532e0f6e478][Document Databases and Search Engines]]

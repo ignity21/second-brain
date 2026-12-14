@@ -1,0 +1,11 @@
+:PROPERTIES:
+:ID:       f6794c52-2acc-4467-be9a-bde9e0a0628e
+:ROAM_ALIASES: "关系数据库"
+:END:
+#+title: Relational Databases in System Design
+#+filetags: :SystemDesign:
+
+* [[id:162e5ac1-3330-426d-9fd1-c52f3b51da54][SQL Query Semantics]]
+* [[id:f888aa9d-583c-4d55-9f61-8a0e18249513][Schema Design and Normalization]]
+* [[id:175b135d-8290-4b7f-8e27-b397e34ad1eb][SQL Indexes]]
+* [[id:ddef4274-8ead-48f1-ac07-b69a98af5a0f][MySQL Query Diagnosis]]

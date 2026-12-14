@@ -1,0 +1,110 @@
+:PROPERTIES:
+:ID:       162e5ac1-3330-426d-9fd1-c52f3b51da54
+:ROAM_ALIASES: "SQL 查询语义"
+:VERIFIED_WITH: SQLite 3.54.1, PostgreSQL 18, MySQL 9.7.4 (2026-12-12)
+:END:
+#+title: SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#logical-evaluation-order][Logical Evaluation Order]]
+- [[#core-vocabulary][Core Vocabulary]]
+- [[#null-and-three-valued-logic][NULL and Three-Valued Logic]]
+- [[#distinctions][Distinctions]]
+- [[#pitfalls][Pitfalls]]
+
+* Logical Evaluation Order
+A ~SELECT~ is written in one order and evaluated in another. Most "why can't I use X here" questions follow from this order:
+
+| Step | Clause | Consequence |
+|---|---|---|
+| 1 | ~FROM~ / ~JOIN ... ON~ | builds the row set; ~ON~ conditions apply while joining |
+| 2 | ~WHERE~ | filters single rows; no aggregates yet, no ~SELECT~ aliases |
+| 3 | ~GROUP BY~ | collapses rows into groups |
+| 4 | ~HAVING~ | filters groups; may use aggregates |
+| 5 | window functions | computed over the rows left after ~HAVING~ |
+| 6 | ~SELECT~ / ~DISTINCT~ | computes output columns and aliases |
+| 7 | ~UNION~ / ~INTERSECT~ / ~EXCEPT~ | combines whole query results |
+| 8 | ~ORDER BY~ / ~LIMIT~ | may use ~SELECT~ aliases |
+
+- A window function cannot appear in ~WHERE~: to filter on ~ROW_NUMBER()~ , wrap the query in a subquery or CTE.
+- Engines may physically reorder anything (push filters into joins, use an index to avoid sorting) as long as the result is the same. The logical order says what a query /means/, not how fast it runs.
+
+* Core Vocabulary
+Sample data for the results below: ~emp(id, name, dept, mgr, salary)~ with five rows, one of them with ~dept~ NULL; ~dept(id, dname)~ with departments 1, 2 and an empty department 3.
+
+| Task | SQL |
+|---|---|
+| Rows of A with or without a match in B | ~FROM a LEFT JOIN b ON b.a_id = a.id~ |
+| Rows of A with no match in B (anti-join) | ~WHERE NOT EXISTS (SELECT 1 FROM b WHERE b.a_id = a.id)~ |
+| Count per group, keep big groups | ~GROUP BY dept HAVING count(*) > 1~ |
+| Top row per group | ~ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC)~ in a subquery, then ~WHERE rn = 1~ |
+| Ties included | ~RANK()~ instead of ~ROW_NUMBER()~ |
+| Running total | ~sum(x) OVER (ORDER BY t)~ |
+| Previous row's value | ~lag(x) OVER (ORDER BY t)~ |
+| Named subquery | ~WITH recent AS (SELECT ...) SELECT ... FROM recent~ |
+| Walk a hierarchy | ~WITH RECURSIVE~ (below) |
+| Insert or update | PostgreSQL / SQLite: ~INSERT ... ON CONFLICT (id) DO UPDATE SET x = excluded.x~ ; MySQL: ~INSERT ... ON DUPLICATE KEY UPDATE~ |
+
+#+begin_src sql
+-- Manager chain of employee 4: anchor row, then the recursive step joins back to the CTE.
+WITH RECURSIVE chain(id, depth) AS (
+  SELECT 4, 0
+  UNION ALL
+  SELECT e.mgr, c.depth + 1
+  FROM emp e JOIN chain c ON e.id = c.id
+  WHERE e.mgr IS NOT NULL
+)
+SELECT id, depth FROM chain;   -- (4,0) (2,1) (1,2)
+#+end_src
+
+The recursion stops when the step returns no rows. On data with cycles, ~UNION ALL~ never stops; ~UNION~ stops once no new distinct row appears, or track the visited path and filter on it.
+
+* NULL and Three-Valued Logic
+A comparison with NULL is neither true nor false but /unknown/, and ~WHERE~ keeps only rows where the condition is true.
+
+| Expression | Result |
+|---|---|
+| ~NULL = NULL~ | NULL (unknown) |
+| ~NULL IS NULL~ | true |
+| ~a IS NOT DISTINCT FROM b~ | NULL-safe equality (MySQL: ~a <=> b~ ) |
+| ~count(*)~ / ~count(dept)~ / ~count(DISTINCT dept)~ | 5 / 4 / 2: ~count(col)~ skips NULLs |
+| ~avg(x)~ over 10 and NULL | 10, not 5: aggregates skip NULLs |
+| ~GROUP BY dept~ | all NULLs form /one/ group (three groups here) |
+
+* Distinctions
+** NOT IN vs NOT EXISTS
+Which departments have no employees? Department 3.
+
+| Query | Rows | Why |
+|---|---|---|
+| ~WHERE id NOT IN (SELECT dept FROM emp)~ | 0 | the list contains NULL; ~3 <> NULL~ is unknown, so ~NOT IN~ is never true |
+| ~WHERE NOT EXISTS (SELECT 1 FROM emp e WHERE e.dept = d.id)~ | 1 | only asks whether a matching row exists |
+
+Use ~NOT EXISTS~ (or a ~LEFT JOIN ... WHERE b.id IS NULL~ ) for anti-joins whenever the subquery column is nullable.
+
+** Filter in ON vs WHERE for an Outer Join
+Departments with their employees earning more than 85:
+
+| Query | Rows | Effect |
+|---|---|---|
+| ~LEFT JOIN emp e ON e.dept = d.id WHERE e.salary > 85~ | 3 | the NULL-extended rows fail ~WHERE~ : the outer join silently becomes an inner join |
+| ~LEFT JOIN emp e ON e.dept = d.id AND e.salary > 85~ | 5 | every department is kept; non-matching ones get NULL employee columns |
+
+Rule: conditions on the /optional/ side of an outer join go in ~ON~ ; conditions that should remove rows of the preserved side go in ~WHERE~ .
+
+** WHERE vs HAVING
+~WHERE~ filters rows before grouping and cannot use aggregates; ~HAVING~ filters groups after. A row condition placed in ~HAVING~ still works but filters late, after the grouping work is done.
+
+** UNION vs UNION ALL
+~UNION~ removes duplicates across the whole result, which needs a sort or hash; ~UNION ALL~ concatenates. Use ~UNION ALL~ unless duplicates must go.
+
+** Correlated vs Uncorrelated Subqueries
+An uncorrelated subquery can run once; a correlated one refers to the outer row and, executed literally, runs once per outer row. Modern optimizers rewrite many correlated ~EXISTS~ / ~IN~ subqueries into (semi-/anti-)joins, so "correlated is slow" is not automatic: check the plan.
+
+* Pitfalls
+- *Non-aggregated columns with ~GROUP BY~*: ~SELECT dept, name FROM emp GROUP BY dept~ picks an arbitrary ~name~ in SQLite, and is an error in PostgreSQL and in MySQL (whose default ~sql_mode~ includes ~ONLY_FULL_GROUP_BY~ since 5.7). Old MySQL tutorials that rely on it are wrong on current servers.
+- *~BETWEEN~ is inclusive*: ~salary BETWEEN 80 AND 90~ includes both ends. For timestamps use a half-open range ( ~t >= '2026-01-01' AND t < '2026-02-01'~ ), otherwise rows at midnight of the end day are included or the last day is cut off.
+- *~ROW_NUMBER~ picks arbitrarily among ties*: add a tie-breaking column to ~ORDER BY~ , or use ~RANK~ if ties should all be returned.
+- *~NOT IN~ with a nullable subquery* returns nothing (see above).
+- *Filtering an outer join in ~WHERE~* turns it into an inner join (see above).

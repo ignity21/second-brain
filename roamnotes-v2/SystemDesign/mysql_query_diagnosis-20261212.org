@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID:       ddef4274-8ead-48f1-ac07-b69a98af5a0f
+:ROAM_ALIASES: "MySQL 查询性能诊断"
+:VERIFIED_WITH: MySQL 9.7.4 (2026-12-12)
+:END:
+#+title: MySQL Query Performance Diagnosis
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#workflow][Workflow]]
+- [[#finding-expensive-queries][Finding Expensive Queries]]
+- [[#reading-explain][Reading EXPLAIN]]
+- [[#server-wide-stalls][Server-Wide Stalls]]
+- [[#benchmarking][Benchmarking]]
+- [[#version-drift][Version Drift]]
+- [[#capability-map][Capability Map]]
+
+* Workflow
+First decide which problem it is: /one query is slow/ (its plan or its data) or /everything is slow at times/ (contention, a resource running out, a burst of load). The tools differ.
+
+| Question | Where to look |
+|---|---|
+| Which queries cost the most in total? | slow query log + ~pt-query-digest~ , or ~performance_schema.events_statements_summary_by_digest~ (the ~sys~ views wrap it) |
+| Why is this query slow? | ~EXPLAIN~ , then ~EXPLAIN ANALYZE~ ; handler counters for rows actually read |
+| What is the server doing right now? | ~SHOW PROCESSLIST~ (or ~performance_schema.processlist~ ), grouped by state; ~Threads_running~ |
+| Is it lock waits or deadlocks? | ~SHOW ENGINE INNODB STATUS~ (latest deadlock), ~sys.innodb_lock_waits~ |
+| Is the machine the bottleneck? | Linux tools: ~iostat~ , ~vmstat~ , ~perf~ |
+
+Rank queries by /total/ time (count × average), not by the single slowest run: a 2 ms query run a million times outweighs a 10 s report run once.
+
+* Finding Expensive Queries
+- *Slow query log*: ~slow_query_log = ON~ , ~long_query_time~ (default 10 seconds, so set it low, even 0 for a short capture window). Writing a log line is cheap; with ~long_query_time = 0~ on a busy server, the log volume is the cost.
+- *Statement digests*: performance_schema normalizes each statement (literals replaced by ~?~ ) and keeps counts, total latency, rows examined vs sent, and whether a full scan or temporary table on disk was used. Always on in MySQL 8+, no log files needed.
+- ~pt-query-digest~ aggregates a slow log (or ~tcpdump~ capture) the same way and ranks the fingerprints.
+
+#+begin_src sql
+-- Top statements by total latency (sys schema view over performance_schema)
+SELECT query, exec_count, total_latency, rows_examined_avg, rows_sent_avg
+FROM sys.statement_analysis ORDER BY total_latency DESC LIMIT 10;
+#+end_src
+
+A large ratio of rows examined to rows sent is the usual sign of a missing or unusable index.
+
+* Reading EXPLAIN
+The tabular format ( ~EXPLAIN FORMAT=TRADITIONAL~ ) has one row per table access, in join order. On the 9.7 server checked here, plain ~EXPLAIN~ prints the TREE format by default ( ~explain_format = TREE~ ), so ask for the tabular format explicitly when reading these columns:
+
+| Column | Read it as |
+|---|---|
+| ~type~ | access method, best to worst: ~const~ (one row by primary / unique key) → ~eq_ref~ (one row per joined row) → ~ref~ (non-unique equality) → ~range~ → ~index~ (full scan of an index) → ~ALL~ (full table scan) |
+| ~key~ / ~key_len~ | the index chosen; ~key_len~ shows how many bytes, i.e. how many leading columns of a composite index were used to seek |
+| ~rows~ × ~filtered~ | estimated rows read, and the percentage left after the ~WHERE~ |
+| ~Extra~ | "Using index": covering; "Using index condition": pushed-down filter on index columns; "Using where": filtered after reading rows; "Using filesort": a sort step (in memory or on disk); "Using temporary": an internal temporary table, usually for ~GROUP BY~ / ~DISTINCT~ |
+
+- ~EXPLAIN~ shows estimates; ~EXPLAIN ANALYZE~ (8.0.18+) /executes/ the query and prints the iterator tree with actual rows, loops and time. Do not run it on a slow ~UPDATE~ / ~DELETE~ in production expecting a dry run.
+- The TREE format ( ~EXPLAIN FORMAT=TREE~ ) shows the same iterator tree with estimates only, without running the query.
+- After ~FLUSH STATUS~ , the session's ~Handler_read%~ counters show how many index and row reads one query really did.
+
+Index rules behind these outputs are in [[id:175b135d-8290-4b7f-8e27-b397e34ad1eb][SQL Indexes]].
+
+* Server-Wide Stalls
+- ~Threads_connected~ is how many clients are attached; ~Threads_running~ is how many are working. A spike in ~Threads_running~ with flat throughput means queries are waiting on each other (locks, a mutex) or on I/O.
+- Count processlist states during the stall: hundreds of threads in the same state ("Waiting for table metadata lock", "statistics", "Sending data") point at the cause. A metadata lock pile-up usually means an ~ALTER TABLE~ is waiting behind one long transaction, and every new query queues behind the ~ALTER~ .
+- Stalls are short and hard to catch by hand: ~pt-stalk~ watches a condition (e.g. ~Threads_running > 50~ ) and captures processlist, InnoDB status, and OS stats when it trips.
+
+* Benchmarking
+| Metric | Meaning | Pitfall |
+|---|---|---|
+| Throughput | transactions or queries per second | says nothing about the slowest users |
+| Latency | time per request; report percentiles (p95, p99), not the mean | the mean hides tail spikes |
+| Concurrency | threads /working/ at once, not connections open | 1,000 mostly idle connections are not concurrency 1,000 |
+| Scalability | how throughput and latency change as load or hardware grows | a single-thread benchmark says nothing about contention |
+
+Benchmark with a warmed buffer pool and data larger than one run's cache when production is like that; record configuration and collect server status during the run, so a bad result can be explained afterwards.
+
+* Version Drift
+| Old advice (AI often repeats it) | Current |
+|---|---|
+| ~SET profiling = 1; SHOW PROFILE~ | deprecated (warns on 9.7); use performance_schema stage events, or ~EXPLAIN ANALYZE~ |
+| Query cache ( ~query_cache_size~ ) | removed in 8.0 |
+| ~DESC~ in an index is ignored | descending indexes are real since 8.0 |
+| ~EXPLAIN~ prints a table | 9.7 prints the TREE format by default; ~FORMAT=TRADITIONAL~ for the table |
+| ~mysql_native_password~ | removed in 9.0; ~caching_sha2_password~ is the default, old clients fail to connect |
+| ~information_schema.processlist~ | deprecated in favor of ~performance_schema.processlist~ |
+
+* Capability Map
+- ~pt-query-digest~ : aggregate slow logs or captured traffic by query fingerprint.
+- ~pt-stalk~ / ~pt-sift~ : capture and browse diagnostics when a condition trips.
+- ~pt-online-schema-change~ , ~gh-ost~ : online ~ALTER TABLE~ through a shadow table.
+- ~innotop~ : top-like live view of MySQL and InnoDB.
+- ~sysbench~ : CPU, file I/O and OLTP benchmarks; TPC-C kits (~tpcc-mysql~ , HammerDB) for an order-entry workload.
+- ~mysqladmin extended-status -i1 -r~ : per-second deltas of status counters.

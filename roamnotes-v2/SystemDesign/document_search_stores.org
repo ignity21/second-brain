@@ -1,0 +1,9 @@
+:PROPERTIES:
+:ID:       55ad7c65-6b86-47f7-bd86-e532e0f6e478
+:ROAM_ALIASES: "文档数据库与搜索引擎"
+:END:
+#+title: Document Databases and Search Engines
+#+filetags: :SystemDesign:
+
+* [[id:77b5210f-af61-446b-81cf-1c7156254e88][MongoDB]]
+* [[id:590d0dec-d7e4-4b97-b5c0-cd020f198bdd][Inverted Indexes and Full-Text Search]]

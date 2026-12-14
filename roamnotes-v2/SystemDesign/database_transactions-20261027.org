@@ -34,6 +34,17 @@ Full serializability is expensive, so databases offer weaker levels, each allowi
 
 The names are not consistent across databases: PostgreSQL's "repeatable read" is snapshot isolation; MySQL's repeatable read does not prevent lost updates unless the query uses ~SELECT ... FOR UPDATE~ . Check what a level actually guarantees in the database at hand.
 
+* InnoDB Repeatable Read
+MySQL's default level mixes two kinds of reads in one transaction (checked on MySQL 9.7.4):
+- *Consistent (plain) reads* see the snapshot taken at the transaction's first read: rows another transaction inserts and commits afterwards stay invisible, so plain ~SELECT~ s see no phantoms.
+- *Locking reads and writes* ( ~SELECT ... FOR UPDATE~ , ~UPDATE~ , ~DELETE~ ) read the /latest committed/ rows and lock them, using next-key locks (the index record plus the gap before it) so that no one can insert into a scanned range until commit.
+
+The mix produces a visible anomaly: a transaction counts 2 rows, another transaction inserts a third and commits; the first transaction's plain ~SELECT count(*)~ still says 2, ~SELECT count(*) ... FOR UPDATE~ says 3, its ~UPDATE~ without ~WHERE~ changes 3 rows, and from then on its plain reads also see 3, because it now sees its own write to the new row.
+
+Lost updates are not prevented either: two transactions read the same balance, each writes ~balance + 10~ ; both commit and one increment disappears. PostgreSQL's repeatable read instead aborts the second writer with a serialization error, which the application must retry.
+
+Autocommit (on by default in MySQL) makes every statement its own transaction; ~START TRANSACTION~ / ~BEGIN~ opens an explicit one until ~COMMIT~ or ~ROLLBACK~ . Change the level per session with ~SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED~ .
+
 * Eventual Consistency
 Replicated systems that do not wait for every replica may return stale data: reads can lag behind writes, but if writes stop, all replicas eventually converge. This is a property of replication, not of a single transaction; the anomalies it causes and the guarantees that limit them are in [[id:54f046db-4dda-4c76-a56a-299945f8da25][Database Replication]].
 
