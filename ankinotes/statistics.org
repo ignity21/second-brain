@@ -867,3 +867,31 @@ Strata: internally similar, different from each other, so sampling every stratum
 
 *** Source
 Data Sampling
+
+** KS test with estimated parameters
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You test normality with a Kolmogorov–Smirnov test using the sample's own mean and std. What goes wrong, and what do you use instead?
+
+*** Back
+KS assumes a fully specified distribution; plugging in estimates makes it far too lenient (0.1% false rejections instead of 5%, little power). Use Lilliefors or Shapiro–Wilk, and look at a QQ plot.
+
+*** Source
+Normal Distribution
+
+** Normality tests on large samples
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With 200,000 returns, a normality test gives p ≈ 10^-89. Does that mean normality is a bad assumption for your purpose?
+
+*** Back
+Not necessarily: with large n every test rejects tiny deviations (excess kurtosis 0.25 was enough). Judge the size and location of the deviation on a QQ plot, e.g. whether the tails matter for your use.
+
+*** Source
+Normal Distribution

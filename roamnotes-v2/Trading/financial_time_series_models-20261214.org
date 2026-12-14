@@ -1,0 +1,110 @@
+:PROPERTIES:
+:ID:       eac5469b-751c-4dbd-81f4-20b7deb306b3
+:ROAM_ALIASES: "金融时间序列模型"
+:VERIFIED_WITH: statsmodels 0.15.0, NumPy 2.5.5, Python 3.15.2 (2026-12-14)
+:END:
+#+title: Financial Time Series Models: Stationarity, ARMA and Tests
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#stationarity][Stationarity]]
+- [[#tests][Tests]]
+- [[#ar-ma-and-arma][AR, MA and ARMA]]
+- [[#pitfalls][Pitfalls]]
+- [[#version-drift][Version Drift]]
+- [[#beyond-linear-models][Beyond Linear Models]]
+
+* Intuition
+Statistics estimated from the past only help if the thing being estimated stays the same in the future. For a time series that property is *stationarity*. Prices are not stationary (they wander like a random walk); log returns are close to stationary in their mean but not in their variance. The workflow is therefore:
+
+1. Transform to something stationary: log returns, or the spread of a cointegrated pair.
+2. Ask whether the past predicts the present: autocorrelation plots and the Ljung–Box test.
+3. Fit a small model (AR, MA, ARMA) and check that its residuals are white noise.
+
+* Stationarity
+*Weak stationarity*: constant mean, constant variance, and an autocovariance that depends only on the lag, not on the date.
+
+A series is *integrated of order d*, I(d), if differencing it $d$ times makes it stationary. Log prices are roughly I(1), so log returns (their first difference, see [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns]]) are roughly I(0).
+
+Why it matters:
+- *Spurious regression*: regressing one I(1) series on another finds "significant" relationships that do not exist. For 500 pairs of independent random walks of length 500, OLS rejected β = 0 at the 5% level 87% of the time. [[id:b80406e2-60b3-4607-9dc2-6791405020cc][Correlation]] shows the same effect for the correlation coefficient. Model returns, or test for cointegration, instead of regressing price levels.
+- *Heteroscedasticity*: returns have a fairly stable mean but a variance that changes over time (volatility clustering), so a model with constant variance misstates risk in both calm and turbulent periods.
+
+* Tests
+| Test | H0 | Small p-value means | statsmodels |
+|---|---|---|---|
+| Augmented Dickey–Fuller (ADF) | Unit root (non-stationary) | Stationary | ~adfuller~ |
+| KPSS | Stationary | Non-stationary | ~kpss~ |
+| Ljung–Box | No autocorrelation up to lag m | Some autocorrelation | ~acorr_ljungbox~ |
+| Breusch–Pagan | Residual variance does not depend on the regressors | Heteroscedastic residuals | ~het_breuschpagan~ |
+| Engle–Granger | No cointegration | Cointegrated | ~coint~ |
+
+ADF and KPSS have opposite null hypotheses. ADF has low power, so "ADF does not reject" is weak evidence of a unit root; running both gives a clearer answer. Measured on a random walk of 1,000 steps: ADF p = 0.37 and KPSS p = 0.01 (both say non-stationary); on its increments ADF p ≈ 0 and KPSS p = 0.1 (both say stationary). ~kpss~ reports p-values only within its table, 0.01 to 0.1, and warns when the statistic falls outside it.
+
+Breusch–Pagan regresses the squared residuals of a regression on its regressors; significant coefficients mean the error variance depends on them.
+
+* AR, MA and ARMA
+| Model | Equation | Memory |
+|---|---|---|
+| AR(p) | $y_t = c + \sum_{i=1}^{p}\phi_i y_{t-i} + \varepsilon_t$ | Depends on its own past values; a shock decays gradually |
+| MA(q) | $y_t = \mu + \varepsilon_t + \sum_{j=1}^{q}\theta_j \varepsilon_{t-j}$ | Depends on past shocks; a shock is forgotten after exactly q periods |
+| ARMA(p, q) | Both terms | Fits a mix with fewer parameters than a long AR |
+| ARIMA(p, d, q) | ARMA on the series differenced d times | For an I(d) series |
+
+An AR(1) is stationary only if $|\phi| < 1$; $\phi = 1$ is a random walk.
+
+** Choosing p and q
+| | ACF | PACF |
+|---|---|---|
+| AR(p) | Decays gradually | Cuts off after lag p |
+| MA(q) | Cuts off after lag q | Decays gradually |
+| ARMA | Decays | Decays |
+
+The *partial* autocorrelation at lag k is the correlation with lag k after removing what lags 1 … k−1 already explain. In an AR(1) the lag-2 autocorrelation is $\phi^2$ only because lag 2 drives lag 1; its partial autocorrelation is zero. Measured on 20,000 simulated points:
+- AR(1), φ = 0.5: PACF at lags 1–3 = 0.50, 0.01, −0.01.
+- MA(1), θ = 0.6: ACF at lags 1–3 = 0.43, −0.01, 0.01 (theory: $\theta/(1+\theta^2) = 0.44$ at lag 1).
+
+Use the plots (~plot_acf~, ~plot_pacf~) for a starting order, compare a few small models by AIC / BIC, then check that the residuals pass Ljung–Box.
+
+** Example
+#+begin_src python
+import numpy as np
+from statsmodels.tsa.arima_process import ArmaProcess
+from statsmodels.tsa.arima.model import ARIMA
+from statsmodels.tsa.stattools import adfuller
+from statsmodels.stats.diagnostic import acorr_ljungbox
+
+rng = np.random.default_rng(0)
+# Lag-polynomial convention: ar=[1, -0.5] means y_t = 0.5 * y_{t-1} + e_t
+r = ArmaProcess(ar=[1, -0.5], ma=[1]).generate_sample(2000, distrvs=rng.standard_normal)
+
+print(adfuller(r, result_object=True).pvalue)     # ~0: stationary
+print(acorr_ljungbox(r, lags=[10]))               # DataFrame: lb_stat, lb_pvalue
+res = ARIMA(r, order=(1, 0, 0)).fit()             # ARMA(1, 0)
+print(res.params)                                 # const, ar.L1, sigma2
+print(acorr_ljungbox(res.resid, lags=[10]))       # residuals should look like white noise
+#+end_src
+
+#+begin_example
+ADF p-value 0.0; Ljung–Box on r: p ≈ 0 (autocorrelated)
+params: const ≈ 0, ar.L1 ≈ 0.5, sigma2 ≈ 1
+Ljung–Box on residuals: p > 0.05 (white noise)
+#+end_example
+
+* Pitfalls
+- *Sign convention of ~ArmaProcess~*: it takes lag-polynomial coefficients, so ~ar=[1, -0.5]~ is $\phi = +0.5$ (measured lag-1 autocorrelation 0.50). Writing ~[1, 0.5]~ simulates $\phi = -0.5$.
+- *Over-differencing*: differencing an already stationary series adds an MA(1) term with θ = −1; differenced white noise has lag-1 autocorrelation −0.5 (measured −0.51). Fit ARMA to returns, or ARIMA with d = 1 to log prices, not ARIMA with d = 1 to returns, which differences prices twice.
+- *Significant is not tradable*: daily return autocorrelations are small and unstable. On long samples Ljung–Box flags correlations too small to survive costs.
+- *Returns can be uncorrelated while their squares are not*: in a simulated GARCH series the lag-1 autocorrelation was 0.004 for returns and 0.21 for squared returns. "No autocorrelation" in returns does not mean independent; the dependence is in the variance.
+- *In-sample fit*: fitting the model on the whole sample and judging it on the same data is look-ahead; fit on a rolling or expanding window.
+
+* Version Drift
+| Old (tutorials, course code) | Now |
+|---|---|
+| ~from statsmodels.tsa.arima_model import ARMA, ARIMA~ | Removed; the module still imports in 0.15 but raises ~NotImplementedError~. Use ~statsmodels.tsa.arima.model.ARIMA~, with ~order=(p, 0, q)~ for an ARMA |
+| ~stat, p = acorr_ljungbox(x, lags=10)~ | It returns a DataFrame; tuple unpacking silently yields the two column names ~'lb_stat'~ and ~'lb_pvalue'~. Index the columns |
+| ~adfuller(x)[1]~ | Still works in 0.15 with a ~FutureWarning~: from 0.16 or after July 2027 (whichever is later) it returns an ~ADFullerResult~ by default. Pass ~result_object=True~ and read ~.pvalue~ |
+
+* Beyond Linear Models
+Names to know: the *Kalman filter* (state-space model that updates its estimate at every observation; used for time-varying hedge ratios), *particle filters* (handle non-linear, non-normal state models), and recurrent networks such as *LSTM*. In statsmodels state-space models live in ~statsmodels.tsa.statespace~ (~SARIMAX~, ~UnobservedComponents~). See [[id:ba10e7ca-778d-4e4b-8251-e398cf189a83][statsmodels]] for its regression API.

@@ -5,6 +5,15 @@
 #+title: Quantitative Trading
 #+filetags: :Trading:Quant:
 
+* TOC :TOC_1:
+- [[#research-workflow][Research Workflow]]
+- [[#data][Data]]
+- [[#backtest-pitfalls][Backtest Pitfalls]]
+- [[#log-returns][Log Returns]]
+- [[#python-quant-ecosystem][Python Quant Ecosystem]]
+- [[#financial-time-series-analysis][Financial Time Series Analysis]]
+- [[#factor-investing-and-portfolio-construction][Factor Investing and Portfolio Construction]]
+
 * Research Workflow
 #+begin_src plantuml :file images/quant_research_workflow.png
 @startuml
@@ -38,6 +47,9 @@ stop
 * Data
 - *Tick data* records every trade or quote as it happens, so the time between records varies (heterogeneous). It is needed for microstructure and execution research.
 - *Bars* (minute, daily) are sampled at regular intervals (homogeneous) and summarize ticks into open, high, low, close, volume. They are enough for most signal research.
+- *Corporate actions*: splits and dividends make raw prices jump without any change in value. Adjusted prices divide history by an adjustment factor (for a cash dividend $D$ on a stock priced $S$ at the ex-date, $1 + D/S$). Each new action rescales the whole adjusted history, so store raw prices plus the actions and adjust on read; a signal computed on one vendor's adjusted series cannot be compared with another's.
+- *Outliers*: fat-finger trades, vendor errors (zeros, duplicates, missing days; a day with zero volume is a clue) and real events (earnings, mergers). Cross-check a suspicious value against a second source before changing it: deleting a real crash makes a backtest look safer than reality. For factor values, winsorize each date's cross-section (clip at, say, the 5th and 95th percentiles) or use ranks.
+- *Crisis periods*: keeping them skews the fit toward rare days; dropping them hides how the strategy behaves when it matters most. Keep them in the evaluation and decide stop-loss rules for them explicitly.
 
 * Backtest Pitfalls
 | Pitfall | How it gets in | Guard |
@@ -45,9 +57,12 @@ stop
 | Look-ahead bias | Using data not available at decision time: today's close for today's entry, restated fundamentals, an index's current members | Shift signals by one bar; use point-in-time data |
 | Survivorship bias | Testing only on stocks that still exist; the delisted losers are missing | Include delisted securities |
 | Overfitting | Trying many parameters and keeping the best | Hold out an out-of-sample period; prefer few parameters; walk-forward tests |
+| Reusing the test set | Tuning against the final test period again and again until it looks good | Split chronologically into training, validation and test periods; tune on validation, look at the test period once |
 | Ignoring costs | No commissions, spread, slippage, market impact, or borrow fees | Model costs; a high-turnover edge often disappears after them |
 
 Return statistics are computed on log returns (see below).
 
 * [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns]]
 * [[id:77055920-d7f4-49a5-82b2-23cb35698f0b][Python Quant Ecosystem]]
+* [[id:3afa8551-82d0-4abe-b320-78660d564813][Financial Time Series Analysis]]
+* [[id:dc7fd1ef-6b70-4f75-8954-b6cbc617c95c][Factor Investing and Portfolio Construction]]

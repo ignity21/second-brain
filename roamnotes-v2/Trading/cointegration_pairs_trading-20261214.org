@@ -1,0 +1,115 @@
+:PROPERTIES:
+:ID:       0c11fbfc-5324-4eed-a927-7da93dd62aff
+:ROAM_ALIASES: "协整与配对交易"
+:VERIFIED_WITH: statsmodels 0.15.0, NumPy 2.5.5, Python 3.15.2 (2026-12-14)
+:END:
+#+title: Cointegration and Pairs Trading
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#cointegration-vs-correlation][Cointegration vs Correlation]]
+- [[#workflow][Workflow]]
+- [[#mean-reversion-speed][Mean Reversion Speed]]
+- [[#signals][Signals]]
+- [[#group-variant][Group Variant]]
+- [[#pitfalls][Pitfalls]]
+
+* Intuition
+Two prices can each wander like random walks (I(1)) while a linear combination of them stays stationary, because something economic ties them together: the same supply chain, two share classes of one company, an ETF and its basket. That stationary combination is the *spread*. Pairs trading bets that a stretched spread returns to its mean: short the side that has run ahead, buy the side that lags. It is a mean-reversion strategy built on the stationarity tests in [[id:eac5469b-751c-4dbd-81f4-20b7deb306b3][Time Series Models]].
+
+* Cointegration vs Correlation
+| | Correlation (of returns) | Cointegration (of price levels) |
+|---|---|---|
+| Measures | Whether the two move in the same direction on the same day | Whether the two stay together over the long run |
+| Says nothing about | Whether they drift apart over months | Day-to-day co-movement |
+| Trading use | Hedging, diversification | Mean-reversion of the spread |
+
+The two are independent properties: two stocks can be highly correlated day to day and drift apart for good, or weakly correlated day to day and still be tied in the long run. Test cointegration on price levels (or log prices), not on returns; returns are already stationary.
+
+* Workflow
+#+begin_src plantuml :file images/pairs_trading_workflow.png
+@startuml
+start
+:Candidate pairs from an economic link
+(supply chain, sector, share classes, ETF vs basket);
+:Hedge ratio β from regressing y on x
+(rolling window);
+:Spread = y − βx − α;
+if (Engle–Granger: spread stationary?) then (no)
+  stop
+else (yes)
+endif
+:Estimate half-life of mean reversion;
+:Z-score of spread → entry / exit / stop rules;
+:Backtest with out-of-sample β and costs;
+stop
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/pairs_trading_workflow.png]]
+
+** Finding Pairs
+Start from an economic reason, then test. Testing every pair in a universe is a multiple-testing trap: 500 stocks give $500 \times 499 / 2 = 124{,}750$ pairs, and at the 5% level about 6,000 of them pass by chance even if none is cointegrated. Group by sector or industry, or cluster the price series, to cut the candidates down, and keep a hold-out period.
+
+** Hedge Ratio
+Regress one log price on the other: $y_t = \alpha + \beta x_t + \varepsilon_t$. β is the number of units of x per unit of y. The plain price ratio $y/x$ is the special case with no intercept that uses only today's prices.
+
+The regression is not symmetric: on simulated data with true β = 1.5, regressing y on x gave 1.508 while the reciprocal of regressing x on y gave 1.575. Pick the direction deliberately, or use a symmetric method (total least squares, Johansen).
+
+** Testing the Spread: Engle–Granger
+1. Estimate β by OLS.
+2. Form the spread $z_t = y_t - \beta x_t - \alpha$.
+3. Test $z_t$ for a unit root. H0: no cointegration.
+
+Use ~statsmodels.tsa.stattools.coint~, not ~adfuller~ on the residuals. Because β was fitted to make the spread look as stationary as possible, the ordinary ADF critical values are too lenient. On 400 pairs of independent random walks, ~adfuller~ on the OLS residuals rejected at the 5% level 16% of the time; ~coint~ (MacKinnon critical values) 6%.
+
+#+begin_src python
+import numpy as np
+import statsmodels.api as sm
+from statsmodels.tsa.stattools import coint
+
+rng = np.random.default_rng(0)
+x = np.cumsum(rng.standard_normal(1000)) + 50    # I(1)
+y = 1.5 * x + rng.normal(0, 3, 1000)             # tied to x by an economic link
+
+t_stat, pvalue, crit = coint(y, x)               # H0: no cointegration
+alpha, beta = sm.OLS(y, sm.add_constant(x)).fit().params
+spread = y - beta * x - alpha
+z = (spread - spread.mean()) / spread.std()      # in a backtest: rolling mean and std
+#+end_src
+
+For three or more series the *Johansen test* (~statsmodels.tsa.vector_ar.vecm.coint_johansen~) returns weights $w$ such that $w_1 s_1 + w_2 s_2 + w_3 s_3$ is stationary; the same weights set the share proportions of the basket.
+
+* Mean Reversion Speed
+A mean-reverting spread is modeled as an Ornstein–Uhlenbeck process:
+
+$$dz_t = \theta(\mu - z_t)\,dt + \sigma\,dW_t$$
+
+θ is the speed of reversion toward μ. (The course wrote $dp_t = p_t\mu\,dt + p_t\sigma\epsilon\sqrt{dt}$, which is geometric Brownian motion, the standard model of a stock price; it has drift but no pull toward a mean.)
+
+In discrete time, regress the change on the level: $\Delta z_t = \lambda z_{t-1} + c + \varepsilon_t$. With $\lambda < 0$, the *half-life* is
+
+$$t_{1/2} = -\frac{\ln 2}{\lambda}$$
+
+the expected time for a deviation to shrink by half. Use it to set the z-score lookback and a time stop. The estimate is noisy: on 5,000 simulated days with a true half-life of 13.5 days the regression gave 16.3.
+
+* Signals
+| Spread z-score | Position |
+|---|---|
+| Below −2 (spread cheap) | *Long the spread*: buy y, sell β units of x |
+| Above +2 (spread rich) | *Short the spread*: sell y, buy β units of x |
+| Back near 0 | Exit |
+| Beyond a stop level, or held longer than a few half-lives | Exit: the relationship may have broken |
+
+The thresholds are parameters; choosing them on the backtest period is overfitting.
+
+* Group Variant
+Instead of a single partner, compare each stock with a portfolio of its industry. The industry return is the "expected" move; a stock whose spread to its industry widens is shorted if it ran ahead and bought if it lagged. With Johansen weights across a basket, trade the series that deviated most, sized by the weights.
+
+* Pitfalls
+- *Look-ahead in β*: estimating the hedge ratio on the full sample and backtesting on the same sample. Use a rolling or expanding window, or a Kalman filter for a time-varying β.
+- *Broken relationships*: mergers, regulation, a change in business mix. Past cointegration is not a guarantee; the stop and time stop exist for this.
+- *Costs*: two legs mean double the spread and commissions, plus borrow fees on the short leg; small, frequent mean reversions are often eaten by them.
+- *Prices vs returns*: cointegration is a property of levels. A spread of returns is stationary for almost any pair and means nothing.

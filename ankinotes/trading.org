@@ -433,3 +433,437 @@ AI 或旧教程让你 ~pip install zipline pyfolio alphalens~ 。选型前应先
 
 *** Source
 Python Quant Ecosystem
+
+** Why stationarity matters for regression
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You regress one stock's price level on another's over 500 days and get a highly significant slope. Why should you distrust it, and what do you do instead?
+
+*** Back
+Price levels are I(1) (random-walk-like). Regressing one I(1) series on another gives spurious significance: for independent random walks OLS rejects β = 0 at 5% about 87% of the time. Model returns, or test the pair for cointegration.
+
+*** Source
+Financial Time Series Models: Stationarity, ARMA and Tests
+
+** ADF vs KPSS null hypotheses
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What are the null hypotheses of the ADF test and the KPSS test, and why run both?
+
+*** Back
+ADF: H0 = unit root (non-stationary); a small p means stationary. KPSS: H0 = stationary; a small p means non-stationary. ADF has low power, so "ADF does not reject" is weak evidence; agreement of the two gives a clearer answer.
+
+*** Source
+Financial Time Series Models: Stationarity, ARMA and Tests
+
+** ACF and PACF signatures of AR and MA
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do the ACF and PACF plots identify an AR(p) versus an MA(q) process?
+
+*** Back
+AR(p): ACF decays gradually, PACF cuts off after lag p. MA(q): ACF cuts off after lag q, PACF decays. ARMA: both decay.
+
+*** Source
+Financial Time Series Models: Stationarity, ARMA and Tests
+
+** Over-differencing returns
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Someone fits ~ARIMA(p, 1, q)~ to daily log returns. What is wrong, and what symptom shows up?
+
+*** Back
+Returns are already the first difference of log prices, so d = 1 differences prices twice. Over-differencing adds an MA(1) term with θ = −1: lag-1 autocorrelation near −0.5. Fit ARMA to returns, or ARIMA with d = 1 to log prices.
+
+*** Source
+Financial Time Series Models: Stationarity, ARMA and Tests
+
+** Uncorrelated returns are not independent
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Daily returns show no significant autocorrelation. Does that mean they are independent? What should you check?
+
+*** Back
+No. The dependence is in the variance: squared (or absolute) returns are clearly autocorrelated because volatility clusters (in a GARCH simulation lag-1 ACF was 0.004 for returns, 0.21 for squared returns). Check the ACF of squared returns or fit GARCH.
+
+*** Source
+Financial Time Series Models: Stationarity, ARMA and Tests
+
+** Ljung-Box tuple unpacking
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An old tutorial writes ~stat, p = acorr_ljungbox(x, lags=10)~. What happens with current statsmodels (0.15)?
+
+*** Back
+It returns a DataFrame, so unpacking silently gives the two column names ~'lb_stat'~ and ~'lb_pvalue'~ instead of numbers. Index the ~lb_pvalue~ column.
+
+*** Source
+Financial Time Series Models: Stationarity, ARMA and Tests
+
+** Square-root-of-time annualization
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When does $\sigma_{year} = \sqrt{252}\,\sigma_{day}$ hold, and how does it fail for positively autocorrelated returns?
+
+*** Back
+It assumes independent daily returns, so variances add. With positive autocorrelation the covariances add too and the rule understates long-horizon volatility (AR(1) φ = 0.2: √20·σ_day = 4.56 vs actual 20-day σ 5.50). Negative autocorrelation makes it overstate.
+
+*** Source
+Volatility Estimation and Forecasting in Quant Finance
+
+** EWMA vs GARCH forecasts
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do EWMA and GARCH(1,1) volatility forecasts differ for horizons beyond tomorrow, and why?
+
+*** Back
+GARCH forecasts revert toward the long-run variance $\omega/(1-\alpha-\beta)$ at a speed set by the persistence α + β. EWMA is GARCH with ω = 0 and α + β = 1, so its forecast stays flat at today's level forever.
+
+*** Source
+Volatility Estimation and Forecasting in Quant Finance
+
+** Volatility drag
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Two strategies have the same average daily simple return; one is three times as volatile. Which compounds faster, and by roughly how much less per period?
+
+*** Back
+The less volatile one. Geometric mean ≈ arithmetic mean − σ²/2, so higher variance lowers compound growth; at 0.05%/day mean, σ = 3% gave a negative geometric mean while σ = 1% gave 0.042%.
+
+*** Source
+Volatility Estimation and Forecasting in Quant Finance
+
+** What the VIX measures
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does the VIX measure, and how does it differ from historical volatility?
+
+*** Back
+The market's expected (implied) volatility of the S&P 500 over the next 30 days, computed from SPX option prices, annualized, in percentage points. Historical volatility is computed from past returns; the VIX is forward-looking and includes a risk premium.
+
+*** Source
+Volatility Estimation and Forecasting in Quant Finance
+
+** Cointegration vs correlation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Two stocks have highly correlated daily returns. Can they still be a bad pairs-trading candidate? What property do you need instead?
+
+*** Back
+Yes: return correlation only says they move the same way on the same day; their prices can still drift apart for good. Pairs trading needs cointegration: a linear combination of the price levels (the spread) is stationary.
+
+*** Source
+Cointegration and Pairs Trading
+
+** Engle-Granger: coint vs adfuller on residuals
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+After estimating the hedge ratio by OLS, why not just run ~adfuller~ on the residual spread to test cointegration?
+
+*** Back
+β was fitted to make the spread look as stationary as possible, so the ordinary ADF critical values are too lenient (16% false positives at 5% on independent random walks). Use ~coint~, which applies Engle–Granger (MacKinnon) critical values (≈6%).
+
+*** Source
+Cointegration and Pairs Trading
+
+** Half-life of mean reversion
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you estimate the half-life of a mean-reverting spread, and what is it used for?
+
+*** Back
+Regress $\Delta z_t$ on $z_{t-1}$: $\Delta z_t = \lambda z_{t-1} + c$; half-life $= -\ln 2 / \lambda$ (λ < 0). Use it to set the z-score lookback and a time stop. The estimate is noisy.
+
+*** Source
+Cointegration and Pairs Trading
+
+** Long the spread
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Spread $= y - \beta x$ has z-score −2.3. What position do you take, and when do you exit?
+
+*** Back
+Long the spread: buy y and sell β units of x, betting the spread rises back to its mean. Exit near z = 0; also exit at a stop level or after a few half-lives in case the relationship broke.
+
+*** Source
+Cointegration and Pairs Trading
+
+** Look-ahead in the hedge ratio
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A pairs backtest estimates the hedge ratio once on the full sample. What is wrong, and what is the fix?
+
+*** Back
+Look-ahead bias: the hedge ratio uses future prices, so the spread looks more stationary than it would have in real time. Estimate β on a rolling or expanding window (or with a Kalman filter).
+
+*** Source
+Cointegration and Pairs Trading
+
+** Why factor risk models
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why not use the sample covariance matrix of 3,000 stocks estimated from 2 years of daily returns as a risk model?
+
+*** Back
+It has about 4.5 million parameters, and with fewer observations (~500) than stocks it is singular, so some portfolios look riskless in-sample. A factor model $\Sigma = BFB^T + S$ needs only $nk + k(k+1)/2 + n$ parameters and is invertible.
+
+*** Source
+Factor Risk Models for Equity Portfolios
+
+** Portfolio variance in a factor model
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With weights $\mathbf{x}$ and risk model $\Sigma = BFB^T + S$, split the portfolio variance into its two parts. Which part diversifies away?
+
+*** Back
+$\sigma_P^2 = (B^T\mathbf{x})^T F (B^T\mathbf{x}) + \mathbf{x}^T S\mathbf{x}$: factor risk plus specific risk. Specific risk diversifies away over many positions; factor risk does not, so it must be constrained or hedged.
+
+*** Source
+Factor Risk Models for Equity Portfolios
+
+** Time-series vs cross-sectional risk models
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a time-series factor model and in a cross-sectional factor model, what is known in advance and what is estimated?
+
+*** Back
+Time-series (CAPM, Fama–French): factor returns known; each stock's exposures estimated by regressing its returns over time. Cross-sectional (Barra-style): exposures known (sector, size, value characteristics); factor returns estimated by regressing all stocks' returns on exposures each date. PCA estimates both.
+
+*** Source
+Factor Risk Models for Equity Portfolios
+
+** Fama-French SMB and HML
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What do the Fama–French SMB and HML factors measure?
+
+*** Back
+SMB (small minus big): return of small-cap stocks minus large-cap stocks. HML (high minus low): return of high book-to-market (value) stocks minus low book-to-market (growth) stocks. With the market excess return they form the three-factor model.
+
+*** Source
+Factor Risk Models for Equity Portfolios
+
+** Alpha factors out of the risk model
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why should your alpha factor not be one of the columns of the risk model's exposure matrix B?
+
+*** Back
+The optimizer constrains or penalizes exposure to risk factors. If the alpha is in B, it is treated as risk and neutralized away; alpha belongs in the objective, risk factors in the constraints.
+
+*** Source
+Factor Risk Models for Equity Portfolios
+
+** Standardizing an alpha vector
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What two steps turn raw alpha values into portfolio weights that are dollar neutral with leverage 1? Apply them to 3, 1, 0, −4.
+
+*** Back
+De-mean (weights sum to 0) and divide by the sum of absolute values (sum |w| = 1). 3, 1, 0, −4 → 0.375, 0.125, 0, −0.5.
+
+*** Source
+Alpha Factor Research for Equity Portfolios
+
+** Rank IC
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the rank IC of an alpha factor, and what alignment mistake inflates it?
+
+*** Back
+The Spearman correlation, per date, between the alpha vector and the following period's returns. Pairing the alpha with returns from the same period it was computed on (instead of t → t+1) is look-ahead and inflates it.
+
+*** Source
+Alpha Factor Research for Equity Portfolios
+
+** Fundamental law of active management
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+State the fundamental law of active management. Why is long 30 oil stocks / short 30 semiconductor stocks not 60 bets?
+
+*** Back
+$IR \approx IC \times \sqrt{\text{breadth}}$, breadth = independent bets per year. The 60 positions are driven by the same two sector factors, so they are closer to one bet; neutralizing risk factors raises breadth.
+
+*** Source
+Alpha Factor Research for Equity Portfolios
+
+** Factor rank autocorrelation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An alpha factor has a good Sharpe ratio but its rank autocorrelation is near zero. What is the risk?
+
+*** Back
+The ranking reshuffles every day, so turnover is high and trading costs may eat the whole edge. Check returns after costs, or smooth the factor (at the cost of delay).
+
+*** Source
+Alpha Factor Research for Equity Portfolios
+
+** E/P instead of P/E
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why do factor researchers use E/P (earnings yield) rather than P/E?
+
+*** Back
+P/E explodes as earnings approach zero and flips meaning when earnings are negative, so it ranks badly. E/P stays small and ordered: EPS 0.01, 2.5, −1 on a $50 stock gives E/P 0.0002, 0.05, −0.02.
+
+*** Source
+Alpha Factor Research for Equity Portfolios
+
+** Normal VaR with fat tails
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Returns are fat-tailed. Does a normal (mean, std) VaR overstate or understate the historical VaR at 99% and at 95%?
+
+*** Back
+It understates at 99% (t(3): 4.01% vs 4.57%) and overstates at 95% (2.84% vs 2.37%): the large tail moves inflate the std but the normal tail is still too thin. VaR also says nothing about losses beyond it; use expected shortfall.
+
+*** Source
+Portfolio Performance and Risk Metrics
+
+** Information ratio vs Sharpe ratio
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do the Sharpe ratio and the information ratio differ?
+
+*** Back
+Sharpe: mean excess return over the risk-free rate / its std (total volatility). IR: mean active return over a benchmark / tracking error. Both are annualized by √252 for daily data, assuming independent returns.
+
+*** Source
+Portfolio Performance and Risk Metrics
+
+** CML vs SML
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is on the x-axis of the capital market line and of the security market line, and what lies on each?
+
+*** Back
+CML: total volatility σ; efficient portfolios (cash mixed with the market portfolio), slope = market Sharpe ratio. SML: beta; any asset in CAPM equilibrium, slope = market risk premium. A point above the SML has positive alpha.
+
+*** Source
+Portfolio Performance and Risk Metrics
+
+** Optimizer maximizes estimation error
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does a minimum-variance portfolio built from a sample covariance of 100 assets over 120 days disappoint out of sample, and what helps?
+
+*** Back
+The optimizer loads on whatever the noisy estimates make look safest; its in-sample risk (0.22%) was far below its true risk (1.07%, vs optimum 0.49%). Use shrinkage (Ledoit–Wolf) or a factor covariance, position limits, an L2 penalty, and a turnover penalty.
+
+*** Source
+Mean-Variance Portfolio Optimization
+
+** cvxpy infeasible problem
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A cvxpy portfolio problem has contradictory constraints. What does ~problem.solve()~ do, and what should your code check?
+
+*** Back
+It does not raise: ~problem.status~ is ~"infeasible"~, ~problem.value~ is ~inf~ and the variable's ~.value~ is ~None~. Check ~problem.status~ before reading the weights.
+
+*** Source
+Mean-Variance Portfolio Optimization
+
+** ETF creation and redemption
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An ETF trades at a premium to its NAV. How does an authorized participant's arbitrage close the gap, and when does it fail?
+
+*** Back
+The AP buys the underlying stocks, exchanges them with the sponsor for new ETF shares, and sells those shares, pushing the price down (redemption reverses this at a discount). It fails when the underlying cannot be traded at the same time: closed foreign markets, illiquid bonds.
+
+*** Source
+Securities and Exchange Mechanics

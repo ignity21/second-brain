@@ -10,6 +10,16 @@ A trading strategy is a set of rules that turns input data into entry and exit s
 
 An *alpha-seeking* strategy aims for returns that do not depend on the overall market direction. Returns that just come from being long in a rising market are beta, which an index fund gives you more cheaply.
 
+* Strategy Families by Number of Assets
+| Family | Trades | Example | Note |
+|---|---|---|---|
+| Single asset | One instrument's own history | Breakout on rolling highs, Bollinger mean reversion | Small capacity; easy to test, easy to overfit |
+| Pairwise | The spread between two related assets | [[id:0c11fbfc-5324-4eed-a927-7da93dd62aff][Pairs trading]] on a cointegrated pair | Market neutral if the hedge ratio holds |
+| Cross-sectional | Rank a whole universe each period, long the top, short the bottom | Top-n momentum; see [[id:e19f9059-c27e-42db-b0f7-782a3e3cb76b][Alpha Factor Research]] | Also called statistical arbitrage; high capacity, which is why large funds favor it |
+| Alternative data | Signals from data few others use | Satellite images, card transactions, app usage | The edge is in acquiring and cleaning the data |
+
+*Smart beta* sits between active and passive: a rules-based index-like portfolio that tilts toward factors believed to earn a premium (momentum, low volatility, quality, dividends) instead of weighting by market cap. It rebalances rarely and is sold as a cheap ETF; what was once alpha becomes a product.
+
 * Momentum vs Mean Reversion
 | | Momentum | Mean reversion |
 |---|---|---|

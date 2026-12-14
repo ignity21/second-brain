@@ -1,0 +1,10 @@
+:PROPERTIES:
+:ID:       3afa8551-82d0-4abe-b320-78660d564813
+:ROAM_ALIASES: "金融时间序列分析"
+:END:
+#+title: Financial Time Series Analysis
+#+filetags: :Trading:Quant:
+
+* [[id:eac5469b-751c-4dbd-81f4-20b7deb306b3][Time Series Models]]
+* [[id:c2b289cf-3c4f-412a-b1eb-6617d4e8eb1f][Volatility]]
+* [[id:0c11fbfc-5324-4eed-a927-7da93dd62aff][Cointegration and Pairs Trading]]

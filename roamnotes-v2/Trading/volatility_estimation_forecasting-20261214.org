@@ -1,0 +1,99 @@
+:PROPERTIES:
+:ID:       c2b289cf-3c4f-412a-b1eb-6617d4e8eb1f
+:ROAM_ALIASES: "波动率估计与预测"
+:VERIFIED_WITH: arch 9.0.0, pandas 3.1.2, NumPy 2.5.5, Python 3.15.2 (2026-12-14)
+:END:
+#+title: Volatility Estimation and Forecasting in Quant Finance
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#uses][Uses]]
+- [[#annualization][Annualization]]
+- [[#estimators][Estimators]]
+- [[#volatility-drag][Volatility Drag]]
+- [[#vix][VIX]]
+- [[#pitfalls][Pitfalls]]
+
+* Intuition
+Volatility is the standard deviation of log returns. Unlike a price it is never observed directly; it has to be estimated, and every estimator is a choice of how much weight recent returns get. Because volatility clusters (calm and turbulent periods come in runs), recent returns deserve more weight, which is what EWMA and GARCH do. The returns themselves look almost unpredictable while their size is quite predictable; [[id:eac5469b-751c-4dbd-81f4-20b7deb306b3][Time Series Models]] shows the measured difference between the autocorrelation of returns and of squared returns.
+
+* Uses
+| Use | How |
+|---|---|
+| Measure risk | Input to VaR, tracking error and the covariance matrix |
+| Size positions | Smaller positions when volatility is high, so each position contributes a similar P&L swing; a portfolio-level version of the stop-based sizing in [[id:a8be299b-df31-4034-9332-355601045101][Position Sizing and Risk per Trade]] |
+| Normalize signals | Divide a momentum signal by volatility so a 5% move in a quiet stock counts more than in a wild one |
+| Filter the universe | Some strategies only work on volatile names; low-volatility stocks have historically had better risk-adjusted returns than high-volatility ones (the low-volatility anomaly, packaged in ETFs such as USMV and SPLV) |
+| Price options, trade volatility | Implied volatility and the VIX |
+
+* Annualization
+If daily returns are independent, variances add over time:
+
+$$\text{Var}(r_1 + \dots + r_n) = n\,\sigma_{day}^2 \quad\Rightarrow\quad \sigma_{year} = \sqrt{252}\,\sigma_{day},\qquad \sigma_{year} = \sqrt{12}\,\sigma_{month}$$
+
+252 is the usual number of trading days. The square-root rule rests on independence. With positively autocorrelated returns the covariances add to the sum: for a simulated AR(1) with φ = 0.2, $\sqrt{20}\,\sigma_{day} = 4.56$ while the actual 20-day standard deviation was 5.50. Negative autocorrelation (mean reversion) makes the rule overstate long-horizon risk.
+
+* Estimators
+| Estimator | Idea | Trade-off |
+|---|---|---|
+| Rolling standard deviation | Equal weight on the last N returns | Short window is noisy, long window is slow; a large shock affects the estimate for exactly N days and then drops out abruptly |
+| EWMA | Weights decay by λ per day | One parameter, smooth, no abrupt drop-out; no mean reversion in forecasts |
+| GARCH(1,1) | EWMA plus a pull toward a long-run level | Forecasts revert to the long-run variance; needs fitting |
+| Implied volatility | Backed out of option prices | Forward-looking, includes a risk premium; only exists where options trade |
+| Range-based (Parkinson, Garman–Klass) | Use high / low / open as well as the close | More efficient than close-to-close; know the names |
+
+The daily mean return is tiny next to its standard deviation, so estimators usually set it to zero and average squared returns.
+
+** EWMA
+$$\sigma_t^2 = \lambda\,\sigma_{t-1}^2 + (1-\lambda)\,r_{t-1}^2$$
+
+Unrolled, the weight on $r_{t-i}^2$ is proportional to $\lambda^{i-1}$. RiskMetrics uses λ = 0.94 for daily data.
+
+#+begin_src python
+import numpy as np
+import pandas as pd
+
+def ewma_vol(prices: pd.Series, lam: float = 0.94) -> pd.Series:
+    log_ret = np.log(prices / prices.shift(1))
+    return np.sqrt((log_ret**2).ewm(alpha=1 - lam).mean())
+#+end_src
+
+The value at date t uses the return of date t, so it is the forecast for t + 1. Shift it by one before comparing it with $r_{t+1}$ or using it in a backtest.
+
+** GARCH(1,1)
+$$\sigma_t^2 = \omega + \alpha\,r_{t-1}^2 + \beta\,\sigma_{t-1}^2$$
+
+- ARCH(m) makes today's variance a function of the last m squared returns and needs many lags; GARCH replaces them with yesterday's variance estimate.
+- *Persistence* $\alpha + \beta$ (must be below 1): how slowly a shock fades.
+- *Long-run variance* $\omega / (1 - \alpha - \beta)$: where forecasts converge.
+- EWMA is GARCH with $\omega = 0$ and $\alpha + \beta = 1$, so its forecast stays flat at today's level forever.
+
+Measured: simulated with ω = 0.02, α = 0.08, β = 0.90 (long-run variance 1.0), 5,000 points; the fit gave 0.021, 0.083, 0.897, and the 1- to 5-day variance forecasts from a high-volatility day were 1.197, 1.194, 1.190, 1.187, 1.183, decaying toward 1.0.
+
+#+begin_src python
+from arch import arch_model
+
+# Returns in percent: the optimizer is tuned for values around 1
+res = arch_model(100 * log_ret.dropna(), mean="Zero", vol="GARCH", p=1, q=1).fit(disp="off")
+print(res.params)                               # omega, alpha[1], beta[1]
+print(res.forecast(horizon=5).variance.iloc[-1])
+#+end_src
+
+Raw daily returns (values around 0.01) trigger a ~DataScaleWarning~ that the data is poorly scaled; multiply by 100.
+
+* Volatility Drag
+For the same average simple return, higher volatility gives lower compound growth:
+
+$$\text{geometric mean} \approx \text{arithmetic mean} - \frac{\sigma^2}{2}$$
+
+Measured over 100,800 simulated days with arithmetic mean 0.05% per day: σ = 1% gave a geometric mean of 0.042% per day; σ = 3% gave −0.007%, a strategy whose average day is positive but which loses money. This is the general form of the +50% / −50% example in [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns]].
+
+* VIX
+The VIX is the market's expected volatility of the S&P 500 over the next 30 days, computed from SPX option prices and quoted in annualized percentage points. It is implied, not historical. It tends to rise when the market falls, hence its use as a fear gauge. VVIX is the same calculation on VIX options.
+
+* Pitfalls
+- ~ddof~: pandas ~std()~ defaults to ~ddof=1~, NumPy ~np.std~ to ~ddof=0~. The difference is negligible for a year of data and noticeable in a 10-day window.
+- Compute volatility of returns, never of price levels.
+- Close-to-close volatility misses intraday moves and treats an overnight gap like any other move.
+- Volatility estimated in a calm period understates the next crisis; the square-root rule and normal quantiles both understate tail risk (see [[id:77e0de90-5926-4f97-9784-83abe7e6dba8][Portfolio Performance and Risk Metrics]]).

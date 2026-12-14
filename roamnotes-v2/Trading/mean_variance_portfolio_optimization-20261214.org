@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID:       afbd9698-f91d-448c-aa67-2b331aa3bc81
+:ROAM_ALIASES: "均值方差组合优化"
+:VERIFIED_WITH: cvxpy 1.9.4, scikit-learn (LedoitWolf), NumPy 2.5.5, Python 3.15.2 (2026-12-14)
+:END:
+#+title: Mean-Variance Portfolio Optimization
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#two-assets][Two Assets]]
+- [[#efficient-frontier-and-tangency-portfolio][Efficient Frontier and Tangency Portfolio]]
+- [[#formulations][Formulations]]
+- [[#constraints][Constraints]]
+- [[#cvxpy][cvxpy]]
+- [[#estimation-error][Estimation Error]]
+- [[#rebalancing][Rebalancing]]
+
+* Intuition
+Portfolio return is linear in the weights and portfolio variance is quadratic:
+
+$$\mu_P = \mathbf{w}^T\boldsymbol{\mu}, \qquad \sigma_P^2 = \sum_i\sum_j w_i w_j\,\text{Cov}(r_i, r_j) = \mathbf{w}^T\Sigma\,\mathbf{w}$$
+
+Because the covariance terms can be small or negative, combining assets lowers variance faster than it lowers return: diversification. Mean-variance optimization picks the weights that make the best of this trade-off under constraints. It is convex, so a solver finds the global optimum, but it optimizes /estimates/, and that is where it goes wrong.
+
+* Two Assets
+Minimize $\sigma_P^2 = w_A^2\sigma_A^2 + w_B^2\sigma_B^2 + 2w_Aw_B\sigma_A\sigma_B\rho$ subject to $w_A + w_B = 1$. Substituting $w_B = 1 - w_A$ and setting the derivative to zero:
+
+$$w_A = \frac{\sigma_B^2 - \sigma_A\sigma_B\rho}{\sigma_A^2 + \sigma_B^2 - 2\sigma_A\sigma_B\rho}$$
+
+Example: $\sigma_A = 0.2$, $\sigma_B = 0.3$, $\rho = 0.25$ gives $w_A = 0.75$; cvxpy returns the same (code below).
+
+* Efficient Frontier and Tangency Portfolio
+Plotting every portfolio's (σ, μ) gives a region whose upper-left edge is the *efficient frontier*: maximum return for each level of risk. Adding a risk-free asset, every investor's best choice is a mix of cash and the one frontier portfolio with the highest Sharpe ratio, the *tangency portfolio*; the mixes lie on the capital market line (see [[id:77e0de90-5926-4f97-9784-83abe7e6dba8][Portfolio Performance and Risk Metrics]]). Risk appetite only changes how much cash is held, not which risky portfolio.
+
+* Formulations
+| Goal | Objective (minimize) | Key constraint |
+|---|---|---|
+| Minimum variance | $\mathbf{w}^T\Sigma\mathbf{w}$ | $\sum w_i = 1$ |
+| Maximum return at a risk budget | $-\mathbf{w}^T\boldsymbol{\mu}$ | $\mathbf{w}^T\Sigma\mathbf{w} \le \sigma^2_{max}$ |
+| Return–risk trade-off | $-\mathbf{w}^T\boldsymbol{\mu} + \gamma\,\mathbf{w}^T\Sigma\mathbf{w}$ | γ = risk aversion |
+| Track an index | $\mathbf{w}^T\Sigma\mathbf{w} + \lambda\lVert\mathbf{w} - \mathbf{q}\rVert_2$ | q = index weights |
+| Stay close to target weights | $\lVert\mathbf{w} - \mathbf{w}^*\rVert_2$ | w* = for example a scaled alpha vector |
+| Alpha with a factor risk model | $-\boldsymbol{\alpha}^T\mathbf{w} + \lambda\lVert\mathbf{w}\rVert_2$ | $\mathbf{w}^T(BFB^T + S)\mathbf{w} \le c$, exposure limits on $B^T\mathbf{w}$ |
+
+In the last line, the alpha model supplies the objective and the [[id:da58fc01-618a-4fef-9e85-76ae35b48dc4][factor risk model]] the constraints; the $\lambda\lVert\mathbf{w}\rVert_2$ term spreads weight across names instead of piling into the top few.
+
+* Constraints
+| Constraint | Expression |
+|---|---|
+| Long only | $w_i \ge 0$ |
+| Fully invested | $\sum w_i = 1$ |
+| Market (dollar) neutral | $\sum w_i = 0$ |
+| Leverage | $\sum\lvert w_i\rvert \le L$ |
+| Sector cap | sum of weights in the sector ≤ M |
+| Factor exposure | $k_{min} \le B^T\mathbf{w} \le k_{max}$ |
+| Position limits | $u_{min} \le w_i \le u_{max}$ |
+| Minimum expected return | $\mathbf{w}^T\boldsymbol{\mu} \ge r_{min}$ |
+
+All of these are convex. cvxpy enforces this (disciplined convex programming) and refuses a problem it cannot prove convex, such as maximizing variance.
+
+* cvxpy
+#+begin_src python
+import cvxpy as cp
+import numpy as np
+
+sa, sb, rho = 0.2, 0.3, 0.25
+cov = np.array([[sa**2, rho * sa * sb], [rho * sa * sb, sb**2]])
+
+w = cp.Variable(2)
+problem = cp.Problem(cp.Minimize(cp.quad_form(w, cov)), [cp.sum(w) == 1])
+problem.solve()
+print(problem.status, w.value)            # optimal [0.75 0.25]
+
+# Index tracking, long only
+# cp.Minimize(cp.quad_form(x, cov) + lam * cp.norm(x - index_weights, 2)), [x >= 0, cp.sum(x) == 1]
+#+end_src
+
+- ~cp.quad_form(w, P)~ is $\mathbf{w}^TP\mathbf{w}$; ~cp.norm(w - b, 2)~ is the L2 distance.
+- Always check ~problem.status~. An infeasible problem does not raise: measured, ~status~ was ~"infeasible"~, ~problem.value~ was ~inf~ and ~w.value~ was ~None~, so code that reads the weights fails later and far from the cause.
+- If cvxpy rejects an estimated covariance matrix as not positive semidefinite (tiny negative eigenvalues from rounding), wrap it with ~cp.psd_wrap(cov)~.
+
+* Estimation Error
+The optimizer treats estimates as truth and puts weight exactly where they are most wrong: assets whose return is overestimated or whose risk is underestimated. Expected returns are far noisier than covariances, so the return inputs do the most damage.
+
+Measured with 100 assets whose true covariance has one market factor; minimum-variance weights computed from T days of simulated data, then evaluated under the true covariance (daily volatility):
+
+| T (days) | Sample covariance: true risk | Its in-sample claim | Ledoit–Wolf shrinkage: true risk | True optimum |
+|---|---|---|---|---|
+| 120 | 1.07% | 0.22% | 0.67% | 0.49% |
+| 500 | 0.55% | 0.43% | 0.54% | 0.49% |
+| 2000 | 0.50% | 0.45% | 0.50% | 0.49% |
+
+With 60 days for 100 assets the sample covariance is singular (rank 59). The optimizer then finds a portfolio with in-sample variance $2.5 \times 10^{-18}$ whose true variance was 0.023, more than twice that of simply holding all 100 equally (0.01).
+
+Remedies:
+- Use a factor-model covariance or a shrinkage estimator (Ledoit–Wolf, ~sklearn.covariance.LedoitWolf~) instead of the sample covariance.
+- Use ranks or a scaled alpha vector instead of raw expected-return estimates.
+- Add position limits and an L2 penalty on the weights.
+- Penalize turnover, so noise in the estimates does not translate into trades.
+- Robust optimization uses confidence intervals of the estimates; know the name.
+
+Other limits of the classical setup: variance treats upside and downside alike, the problem is single-period, and transaction costs are ignored unless added.
+
+* Rebalancing
+Turnover is $\sum_i\lvert w_{i,t} - w_{i,t-1}\rvert$, the total change in weights. Each rebalance costs commissions, spread and market impact, taxes on realized gains, and time.
+
+| Strategy | Rebalance when | Trade-off |
+|---|---|---|
+| Calendar | Every month, quarter… | Simple; trades even when nothing changed |
+| Threshold | Total weight drift exceeds a limit | Trades only when it matters; needs monitoring |
+| Cost-aware optimization | Turnover penalty in the objective | Trades only if the expected gain beats the cost |

@@ -1,0 +1,91 @@
+:PROPERTIES:
+:ID:       77e0de90-5926-4f97-9784-83abe7e6dba8
+:ROAM_ALIASES: "组合绩效与风险指标"
+:VERIFIED_WITH: pandas 3.1.2, SciPy 1.18.1, NumPy 2.5.5, Python 3.15.2 (2026-12-14)
+:END:
+#+title: Portfolio Performance and Risk Metrics
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#which-return-to-measure-against][Which Return to Measure Against]]
+- [[#risk-adjusted-return][Risk-Adjusted Return]]
+- [[#capm-and-beta][CAPM and Beta]]
+- [[#downside-and-tail-risk][Downside and Tail Risk]]
+- [[#code][Code]]
+
+* Which Return to Measure Against
+| Return | Definition | Used for |
+|---|---|---|
+| Absolute | Portfolio return, compared with cash (T-bills) | Hedge funds, which promise returns regardless of the market |
+| Active (relative) | Portfolio return − benchmark return | Active funds that try to beat an index |
+| Tracking error | Standard deviation of active return | Passive funds: how closely they follow the index; active funds: how far they stray |
+
+Cumulative returns compound simple returns (~(1 + r).cumprod()~) or sum log returns; [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns]] explains when to use which.
+
+* Risk-Adjusted Return
+| Metric | Formula (daily data, annualized) | Measures |
+|---|---|---|
+| Sharpe ratio | $\sqrt{252}\;\dfrac{\text{mean}(r_P - r_f)}{\text{std}(r_P - r_f)}$ | Excess return per unit of total volatility |
+| Information ratio | $\sqrt{252}\;\dfrac{\text{mean}(r_P - r_B)}{\text{std}(r_P - r_B)}$ | Active return per unit of tracking error |
+| Tracking error | $\sqrt{252}\;\text{std}(r_P - r_B)$ | Risk taken relative to the benchmark |
+
+- Subtract the risk-free rate per period, using the same frequency as the returns (an annual 3% is about 0.012% per trading day).
+- Annualizing by $\sqrt{252}$ assumes independent daily returns, like annualizing volatility. Autocorrelated returns, typical of strategies holding illiquid or smoothed-price assets, make the annualized Sharpe misleading.
+- The Sharpe ratio is the slope of the capital market line (below): the best Sharpe is the best trade-off available when you can mix the portfolio with cash.
+
+* CAPM and Beta
+$$E[r_i] = r_f + \beta_i\,(E[r_m] - r_f), \qquad \beta_i = \frac{\text{Cov}(r_i, r_m)}{\text{Var}(r_m)}$$
+
+Investors are paid for the time value of money ($r_f$) and for exposure to market risk ($\beta_i$ times the market risk premium), not for specific risk, which diversification removes. Example: $r_f = 2\%$, $\beta = 1.2$, $E[r_m] = 10\%$ gives $2\% + 1.2 \times 8\% = 11.6\%$.
+
+- β > 1 amplifies the market's moves; β < 0 moves against it. A portfolio's beta is the weighted sum of its stocks' betas.
+- *Jensen's alpha* is the actual return minus the CAPM expected return: return not explained by market exposure.
+- CAPM is the single-factor case of a factor risk model; see [[id:da58fc01-618a-4fef-9e85-76ae35b48dc4][Factor Risk Models]] for the multi-factor versions.
+
+| | Capital market line (CML) | Security market line (SML) |
+|---|---|---|
+| x-axis | Total volatility σ | Beta β |
+| Contains | Efficient portfolios: mixes of cash and the market portfolio | Any asset or portfolio, in equilibrium |
+| Slope | Market Sharpe ratio $(E[r_m] - r_f)/\sigma_m$ | Market risk premium $E[r_m] - r_f$ |
+| A point above it means | Not possible for a mix of cash and the market | Positive alpha: underpriced |
+
+* Downside and Tail Risk
+| Measure | Definition | Note |
+|---|---|---|
+| Semi-deviation | $\sqrt{\frac{1}{n}\sum_{r_t<\bar{r}}(r_t - \bar{r})^2}$ | Only counts returns below the mean; upside swings are not risk |
+| Value at Risk (VaR) | The loss not exceeded with confidence c over a horizon: 95% 1-month VaR of $1M means a 5% chance of losing $1M or more | Says nothing about /how much/ is lost beyond it |
+| Expected shortfall (CVaR) | Mean loss in the cases worse than VaR | Captures the tail; preferred by regulators (Basel FRTB) |
+| Maximum drawdown | Largest peak-to-trough fall of cumulative wealth | What an investor actually lives through; path-dependent |
+
+*Normal VaR misjudges fat tails.* On 200,000 draws of Student-t (3 degrees of freedom) returns scaled to 1%:
+
+| Level | Historical VaR | Normal VaR (mean, std) | Expected shortfall |
+|---|---|---|---|
+| 99% | 4.57% | 4.01% | 6.87% |
+| 95% | 2.37% | 2.84% | |
+
+The normal model understates the far tail and overstates the moderate one, because the large tail moves inflate the standard deviation. Historical VaR in turn only knows the crashes in its sample window.
+
+* Code
+#+begin_src python
+import numpy as np
+import pandas as pd
+
+# port, bench: daily simple returns (pd.Series, same index); rf: annual rate
+def metrics(port: pd.Series, bench: pd.Series, rf: float = 0.03) -> dict:
+    excess = port - rf / 252
+    active = port - bench
+    wealth = (1 + port).cumprod()
+    var_95 = -port.quantile(0.05)
+    return {
+        "sharpe": np.sqrt(252) * excess.mean() / excess.std(),
+        "tracking_error": np.sqrt(252) * active.std(),
+        "info_ratio": np.sqrt(252) * active.mean() / active.std(),
+        "beta": port.cov(bench) / bench.var(),
+        "max_drawdown": (wealth / wealth.cummax() - 1).min(),
+        "var_95": var_95,
+        "es_95": -port[port <= -var_95].mean(),
+    }
+#+end_src
+
+Checked on a simulated portfolio built as 1.2 × market + noise: the estimated beta was 1.22.

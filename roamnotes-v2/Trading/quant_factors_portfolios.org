@@ -1,0 +1,11 @@
+:PROPERTIES:
+:ID:       dc7fd1ef-6b70-4f75-8954-b6cbc617c95c
+:ROAM_ALIASES: "因子投资与组合构建"
+:END:
+#+title: Factor Investing and Portfolio Construction
+#+filetags: :Trading:Quant:
+
+* [[id:da58fc01-618a-4fef-9e85-76ae35b48dc4][Factor Risk Models]]
+* [[id:e19f9059-c27e-42db-b0f7-782a3e3cb76b][Alpha Factor Research]]
+* [[id:77e0de90-5926-4f97-9784-83abe7e6dba8][Performance and Risk Metrics]]
+* [[id:afbd9698-f91d-448c-aa67-2b331aa3bc81][Mean-Variance Optimization]]

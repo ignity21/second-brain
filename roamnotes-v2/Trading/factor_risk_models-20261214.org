@@ -1,0 +1,89 @@
+:PROPERTIES:
+:ID:       da58fc01-618a-4fef-9e85-76ae35b48dc4
+:ROAM_ALIASES: "因子风险模型"
+:END:
+#+title: Factor Risk Models for Equity Portfolios
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#the-model][The Model]]
+- [[#three-ways-to-build-one][Three Ways to Build One]]
+- [[#capm-and-famafrench][CAPM and Fama–French]]
+- [[#risk-factors-vs-alpha-factors][Risk Factors vs Alpha Factors]]
+- [[#assumptions-and-pitfalls][Assumptions and Pitfalls]]
+
+* Intuition
+A portfolio's risk is $\mathbf{x}^T\Sigma\mathbf{x}$, so everything depends on the covariance matrix Σ of asset returns. Estimating Σ directly does not work for a realistic universe:
+- n stocks need $n(n+1)/2$ variances and covariances: about 40.5 million for 9,000 stocks.
+- With fewer observations than stocks the sample covariance matrix is singular: for 100 assets and 60 days the measured rank was 59, so some portfolios look riskless in-sample.
+
+A factor model assumes stocks move together only because they share exposure to a few common factors (the market, sectors, size, value…), plus a part specific to each stock. That cuts the parameters to $nk + k(k+1)/2 + n$ and gives a stable, invertible Σ. The same model also tells you /where/ the risk comes from, which is what lets a portfolio be neutralized against it.
+
+* The Model
+$$\mathbf{r} = B\mathbf{f} + \mathbf{s}$$
+
+| Symbol | Shape | Meaning | Other names |
+|---|---|---|---|
+| $\mathbf{r}$ | n × 1 | Asset returns | |
+| $B$ | n × k | Exposures of each asset to each factor | Loadings, betas, sensitivities, style |
+| $\mathbf{f}$ | k × 1 | Factor returns | |
+| $\mathbf{s}$ | n × 1 | Specific returns | Idiosyncratic, residual, non-factor return |
+| $F$ | k × k | Covariance matrix of the factor returns | |
+| $S$ | n × n, diagonal | Variances of the specific returns | |
+
+** Derivation
+Assumptions: specific returns are uncorrelated with the factors, $\text{Cov}(\mathbf{f}, \mathbf{s}) = 0$, and with each other, $\text{Cov}(s_i, s_j) = 0$ for $i \neq j$. Then
+
+$$\Sigma = \text{Var}(B\mathbf{f} + \mathbf{s}) = B\,\text{Var}(\mathbf{f})\,B^T + \text{Var}(\mathbf{s}) = BFB^T + S$$
+
+The cross terms vanish by the first assumption; $S$ is diagonal by the second.
+
+For one stock with two factors this reads
+
+$$\text{Var}(r_i) = \underbrace{\beta_{i1}^2\text{Var}(f_1) + \beta_{i2}^2\text{Var}(f_2) + 2\beta_{i1}\beta_{i2}\text{Cov}(f_1, f_2)}_{\text{systematic}} + \underbrace{\text{Var}(s_i)}_{\text{specific}}$$
+
+and two stocks covary only through the factors: $\text{Cov}(r_i, r_j) = \sum_{a,b}\beta_{ia}\beta_{jb}\text{Cov}(f_a, f_b)$.
+
+** Portfolio Risk
+With weights $\mathbf{x}$, the portfolio's factor exposures are $B^T\mathbf{x}$ (each a weighted sum of the stocks' exposures), and
+
+$$\sigma_P^2 = \mathbf{x}^T(BFB^T + S)\mathbf{x} = (B^T\mathbf{x})^T F\,(B^T\mathbf{x}) + \mathbf{x}^T S\,\mathbf{x}$$
+
+The first term is factor risk, the second specific risk. Specific risk diversifies away as positions are spread over many stocks; factor risk does not, which is why it has to be constrained or hedged. The course's constraint written as $\mathbf{x}^T(B^TFB + S)\mathbf{x}$ has the order wrong for an n × k matrix B; it is $BFB^T$.
+
+* Three Ways to Build One
+| Type | Known in advance | Estimated | Example |
+|---|---|---|---|
+| Time-series | Factor returns (market, SMB, HML series) | Each stock's exposures, by regressing its returns on the factor returns over time | CAPM, Fama–French |
+| Cross-sectional | Exposures (sector membership, size, book-to-price of each stock) | Factor returns, by regressing all stocks' returns on their exposures, one date at a time | Commercial risk models such as MSCI Barra and Axioma |
+| Statistical (PCA) | Nothing | Both, from the return matrix alone | Principal components of the return covariance |
+
+** Statistical Risk Model (PCA)
+[[id:cc4b1014-d178-4065-a2d6-1738068f5d25][PCA]] on mean-centered returns finds orthogonal directions of maximum variance; the top k eigenvectors of the return covariance serve as exposures and the projections of returns onto them as factor returns. The first component is usually the market: in a simulated one-factor universe of 100 stocks, PC1 had the same sign for every stock, correlated 0.99 with the true betas, and explained 28% of the variance. The factors have no names, and their order and sign can flip between estimation windows.
+
+* CAPM and Fama–French
+- *CAPM*, one factor: $r_i - r_f = \beta_i(r_m - r_f) + \varepsilon_i$. The market excess return explains most of a stock's systematic risk.
+- *Fama–French three-factor*: market, plus
+  - *SMB* (small minus big): the return of small-cap stocks minus large-cap stocks.
+  - *HML* (high minus low): the return of high book-to-market (value) stocks minus low book-to-market (growth) stocks.
+  Both are built from a 2 × 3 sort by size and book-to-market: SMB is the average of the three small portfolios minus the average of the three big ones; HML is the average of the two value portfolios minus the average of the two growth ones.
+- Later extensions: Carhart adds momentum (UMD); the Fama–French five-factor model adds profitability (RMW) and investment (CMA). The factor return series are published free in Kenneth French's data library.
+
+* Risk Factors vs Alpha Factors
+| | Risk factor | Alpha factor |
+|---|---|---|
+| Predicts | Variance (what moves together) | Mean (what will outperform) |
+| Widely known | Yes; any mispricing is traded away | No; proprietary |
+| In the optimizer | Constraint or penalty: neutralize the exposure | Objective: maximize the exposure |
+| Share of return | Large share of total variance | Small share of total return |
+
+The same characteristic can be either. Size and value were published as return anomalies and are now standard risk factors. Two practical consequences:
+- A "new" alpha that is mostly exposure to known risk factors is not alpha. Regress it on the risk factors and look at what is left.
+- Keep alpha factors out of the risk model's $B$. Otherwise the optimizer treats your signal as risk and neutralizes it away.
+
+* Assumptions and Pitfalls
+- Uncorrelated specific returns is only approximately true; a missing factor (for example no industry factor) leaves correlated residuals and understated risk.
+- Exposures drift: a stock's beta, size and sector change; time-series betas estimated over years lag.
+- Estimating exposures and specific variances is "not settled science": window length, weighting and outlier treatment all change the result.
+- More factors are not automatically better: each adds estimation noise.

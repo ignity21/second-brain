@@ -68,3 +68,20 @@ An Exchange-Traded Fund (ETF) is a fund that trades like a stock. Sector ETFs se
 
 - USO holds front-month oil *futures*, not oil and not oil companies. Rolling the futures each month loses money when later contracts are more expensive (contango), so over months USO can fall while spot oil is flat. It tracks oil well intraday, poorly over long holds.
 - Finviz has an ETF screener.
+
+** Fund Structures
+| | Open-end mutual fund | Closed-end fund | ETF |
+|---|---|---|---|
+| Buy and sell | With the fund, at end-of-day NAV | On the exchange, from other investors | On the exchange, all day |
+| Share count | Changes with every subscription and redemption | Fixed after launch | Changes through creation and redemption by APs |
+| Price vs NAV | Always NAV | Can sit at a persistent premium or discount | Kept close to NAV by arbitrage |
+| Cash buffer | Must hold cash for redemptions | Not needed | Not needed (redemption is in kind) |
+
+NAV (net asset value) per share = (assets − liabilities, including accrued expenses) / shares outstanding. Hedge funds differ from all three: open to institutions and wealthy individuals only, free to short and use derivatives, and money is locked up for a period.
+
+** Creation and Redemption
+Large dealers called *authorized participants* (APs) keep an ETF's price near its NAV:
+- *Premium* (ETF price > NAV): the AP buys the underlying stocks, delivers them to the ETF sponsor for new ETF shares (creation), and sells those shares on the exchange. The extra supply pushes the price down.
+- *Discount* (ETF price < NAV): the AP buys ETF shares on the exchange, hands them to the sponsor for the underlying stocks (redemption), and sells the stocks.
+
+The arbitrage only works when the underlying assets can be traded at the same time. Premiums and discounts widen when the underlying market is closed (an Asian-stock ETF trading during US hours) or illiquid (bond ETFs in March 2020); the ETF price is then often the better estimate of value than the stale NAV.
