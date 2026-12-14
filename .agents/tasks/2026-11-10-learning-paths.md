@@ -27,5 +27,5 @@ Status: In progress — 两条路径已发布，用户在手机上试用；之�
 - [x] `scripts/check_notes.py`：替代 AGENTS 中的行内标记正则和手工结构检查；在库副本中注入错误验证能检出各类问题
 - [x] AGENTS.md 精简（121 → 约 94 行）；README 补检查脚本、skill 列表、Anki 推送
 - [x] `anki-cards` 加「推送到 Anki」（`anki-editor-push-notes` 经 `cc-sync` daemon）；已在未改动的 `statistics.org` 上验证无改动
-- [ ] `roamnotes/` 清理后删除 `note-migration` skill 及 AGENTS、README 中的提及（时间由用户定）
+- [x] 删除 `note-migration` skill 及 AGENTS、README 中的提及（2026-12-14 用户决定，`~/repos/notes` 迁完后；`roamnotes/` 备份仍由用户自行处理）
 - [ ] 全库检查的既有问题（2026-11-10）：11 篇缺 TOC，4 处正文链接指向索引（Pandas、Cost Function），`Personal/` 等处行内标记；`ankinotes/datascience.org` 18 张、`elisp.org` 2 张卡有 `ANKI_FAILURE_REASON`

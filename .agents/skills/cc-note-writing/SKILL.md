@@ -1,6 +1,6 @@
 ---
 name: cc-note-writing
-description: Decide what an org-roam note in roamnotes-v2/ should contain, by note type (library/tool, language feature, algorithm, theory, practice, experience, misconception/decision). Use when writing a new note, organizing the user's key points or drafts into a note, or rewriting/slimming an existing note's content. Also used by note-migration when writing migrated notes; legacy migration itself starts from note-migration. Not for Anki cards (anki-cards).
+description: Decide what an org-roam note in roamnotes-v2/ should contain, by note type (library/tool, language feature, algorithm, theory, practice, experience, misconception/decision). Use when writing a new note, organizing the user's key points or drafts into a note, or rewriting/slimming an existing note's content. Also for rewriting old notes or early excerpts into the library. Not for Anki cards (anki-cards).
 ---
 
 # 笔记写作
@@ -11,7 +11,7 @@ description: Decide what an org-roam note in roamnotes-v2/ should contain, by no
 
 ## 流程
 
-0. **先找落点，能并入就不新建**：在 `roamnotes-v2/` 里用 grep 搜关键词（英文术语加中文别名，范围含 `#+title`、`:ROAM_ALIASES:` 和各级标题），再读命中笔记所在的中间索引，看相邻节点；只看文件名会漏掉章节级的落点。内容属于某篇现有笔记的主题、能放进其已有章节或自然新增一节（类型模板相符）时，直接写进去，沿用原 ID，不建文件。以下情况才新建：主题独立到可被单独链接和检索、类型与现有笔记不同、并入会让现有笔记失焦。并入时不动 `:mine:` 内容，并按 AGENTS.md 检查受影响笔记的 TOC。
+0. **先找落点，能并入就不新建**：在 `roamnotes-v2/` 里用 grep 搜关键词（英文术语加中文别名，范围含 `#+title`、`:ROAM_ALIASES:` 和各级标题），再读命中笔记所在的中间索引，看相邻节点；只看文件名会漏掉章节级的落点。内容属于某篇现有笔记的主题、能放进其已有章节或自然新增一节（类型模板相符）时，直接写进去，沿用原 ID，不建文件。以下情况才新建：主题独立到可被单独链接和检索、类型与现有笔记不同、并入会让现有笔记失焦。并入时不动 `:mine:` 内容，并按 AGENTS.md 检查受影响笔记的 TOC。合并两篇已有笔记时，以有更多外部入链的一篇为主笔记、保留其 ID；被并入的笔记仍有入链时，把它的 ID 放到承接其内容的标题上（标题级节点），否则废弃该 ID 并把入链改指新位置。
 1. **判定类型**：每篇笔记选一个主类型，读取对应模板。混合内容按读者用途归类，例如「Python 刷题常用标准库」是库类笔记，目标档位为「能写」。
 
    | 类型 | 例子 | 模板 |
@@ -53,7 +53,7 @@ description: Decide what an org-roam note in roamnotes-v2/ should contain, by no
 | 能判断 | 能审查 AI 的代码、做选型、接手调试 | 核心模型、对比、坑 | 笔记 + 概念类 Anki |
 | 能写 | 脱手写出来 | 核心词汇、模板代码 | 写代码类 Anki + 练习 |
 
-档位由章节位置表达，不给单条内容打标签。各类型的默认档位见其模板；用户为领域或子领域设定的档位记录在 [`.agents/learning-goals.md`](../../learning-goals.md)，有记录时优先于模板默认。面试准备是一个单独目标，需要时把相关笔记的核心词汇汇总冲刺，不按面试标准要求所有笔记。
+档位由章节位置表达，不给单条内容打标签。各类型的默认档位见其模板；用户为领域或子领域设定的档位记录在 [`.agents/learning-goals.md`](../../learning-goals.md)，有记录时优先于模板默认。领域还没有记录、而这次要写多篇或要制卡时，先问用户档位，答后写入该文件。面试准备是一个单独目标，需要时把相关笔记的核心词汇汇总冲刺，不按面试标准要求所有笔记。
 
 本 skill 不直接创建卡片；用户要求制卡时交给 `anki-cards` skill。
 
@@ -73,6 +73,7 @@ description: Decide what an org-roam note in roamnotes-v2/ should contain, by no
 
 - **API 导向的课程**（例如 DataCamp）：不照搬章节结构。把 API 压缩成按任务组织的核心词汇；从官方文档补上课程缺失的核心模型；保留并强化课程里区分相似选项的部分。
 - **书籍和长视频**：以用户的关键点为主线，AI 补全概念、纠正错误，不复述资料。作者的框架本身就是模型时才沿用。
+- **旧笔记和早期摘抄**（如 `roamnotes/` 旧库、整本书的摘抄文件）：按书籍资料处理，不当作必须保全信息的用户草稿，摘抄过准入测试才留；明显是用户自己的判断、经历或环境的段落才归 `My Take :mine:`，拿不准时问用户。一个大文件通常拆成若干主题笔记或并入现有笔记，不按源文件一对一建笔记。写于多年前的 API、默认值和结论按「核对」重新验证，过时说法写进坑或版本漂移表。图片只带走保留内容真正需要的，能用表格或 PlantUML 表达时不迁图片。
 
 ## 写法
 

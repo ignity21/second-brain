@@ -2,7 +2,7 @@
 
 ## 仓库结构
 
-- `roamnotes-v2/`：org-roam 笔记库；`roamnotes/`：旧版迁移来源。
+- `roamnotes-v2/`：org-roam 笔记库；`roamnotes/`：旧版库，已全部迁入 v2，仅作备份。
 - `ankinotes/`：Anki 卡片。
 - `projects/`：配合笔记的简单示例代码（如 C++ 多线程、zmq 客户端 + 服务端），每个示例一个子目录并自带依赖说明，由对应笔记链接。
 - `scripts/`：笔记维护脚本；`publish/`：笔记站导出与构建脚本。
@@ -30,7 +30,7 @@
   ```sh
   rg -n '^Status:' .agents/tasks/ | rg -v 'Status: Complete'
   ```
-- 仓库级 skills 放 `.agents/skills/<name>/SKILL.md`。撰写、整理或改写笔记内容时用 `cc-note-writing` skill；迁移旧笔记时用 `note-migration` skill；创建或修改 Anki 卡片时用 `anki-cards` skill；用户说「处理收件箱」或要从 `inbox/` 材料提取笔记时用 `inbox-processing` skill；建或改学习路径、用户在本库里学习或复习（「继续 <主题> 路径」「考我」）时用 `learning-path` skill；改笔记站前端、发布脚本或工作流，以及推送后确认部署时用 `notes-site` skill；修改 `AGENTS.md`、`CLAUDE.md` 或 `.agents/skills/` 下的指导内容时用 `cc-agent-instructions` skill（用户级）。
+- 仓库级 skills 放 `.agents/skills/<name>/SKILL.md`。撰写、整理或改写笔记内容时用 `cc-note-writing` skill；创建或修改 Anki 卡片时用 `anki-cards` skill；用户说「处理收件箱」或要从 `inbox/` 材料提取笔记时用 `inbox-processing` skill；建或改学习路径、用户在本库里学习或复习（「继续 <主题> 路径」「考我」）时用 `learning-path` skill；改笔记站前端、发布脚本或工作流，以及推送后确认部署时用 `notes-site` skill；修改 `AGENTS.md`、`CLAUDE.md` 或 `.agents/skills/` 下的指导内容时用 `cc-agent-instructions` skill（用户级）。
 
 ## 入库原则
 

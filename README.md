@@ -38,7 +38,6 @@
 | 检查笔记 | 「检查笔记」，或自己跑 `python3 scripts/check_notes.py` | 检查笔记 |
 | 改笔记站 | 「改笔记站的 X」 | — |
 | 找回没做完的事 | 「还有什么没做」「接着之前的 X」 | 找回没做完的事 |
-| 迁移旧笔记 | 「迁移 X 笔记」；`~/repos/notes` 已于 2026-12-14 迁完，旧路径到新笔记的对应表见 `.agents/tasks/2026-12-14-legacy-notes-mapping.md` | — |
 | 直接问问题 | 直接问 | 在库里直接提问 |
 
 ## 常用工作流
@@ -113,7 +112,6 @@ agent 按需加载的工作流，在 `.agents/skills/`（`.claude/skills/` 中�
 | `cc-note-writing` | 写新笔记、整理或改写笔记内容 |
 | `anki-cards` | 做卡、改卡、推送到 Anki |
 | `notes-site` | 改笔记站前端或发布流程，推送后确认部署 |
-| `note-migration` | 从旧库 `roamnotes/` 或 `~/repos/notes` 迁移；两处都迁完后删除 |
 
 ## 相关仓库
 
