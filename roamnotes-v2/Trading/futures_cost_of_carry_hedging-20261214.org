@@ -1,0 +1,97 @@
+:PROPERTIES:
+:ID:       2b1f5e41-7015-45c3-841b-01f1fdecb516
+:ROAM_ALIASES: "期货定价、基差与套期保值"
+:END:
+#+title: Futures Pricing, Basis and Hedging
+#+filetags: :Trading:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#forwards-vs-futures][Forwards vs Futures]]
+- [[#cost-of-carry][Cost of Carry]]
+- [[#basis][Basis]]
+- [[#hedging][Hedging]]
+- [[#spread-trading][Spread Trading]]
+- [[#same-logic-for-options-put-call-parity][Same Logic for Options: Put-Call Parity]]
+- [[#gold-and-silver-price-drivers][Gold and Silver Price Drivers]]
+
+* Intuition
+A futures or forward price is not a forecast of the future spot price. It is pinned by arbitrage to /today's/ spot price plus the net cost of holding the asset until delivery: buying now and storing must cost the same as agreeing now to buy later. Deviations from that relation are what arbitrageurs, hedgers and spread traders act on.
+
+* Forwards vs Futures
+| | Forward | Futures |
+|---|---|---|
+| Where | Over the counter, bilateral | Exchange, standardized contracts |
+| Counterparty risk | On the other party | On the clearing house |
+| Settlement | Once, at maturity | Daily mark-to-market through margin accounts |
+| Exit before maturity | Hard: needs the counterparty's agreement | Close out with an offsetting trade |
+
+Pricing is the same to first order; daily settlement only matters when rates move with the underlying.
+
+* Cost of Carry
+** Derivation
+Cash-and-carry: borrow $S$ at rate $r$, buy the asset, store it (cost rate $s$), collect any income (yield $y$, e.g. dividends), and sell it forward at $F$. The position is riskless, so its profit must be zero:
+
+$$F = S\,(1 + (r + s - y)\,T) \qquad\text{or, continuously,}\qquad F = S\,e^{(r + s - y)T}$$
+
+If $F$ is above this, sell the futures and carry the asset; if below, do the reverse (needs the asset to be borrowable or already held).
+
+| Underlying | Carry terms | Fair value |
+|---|---|---|
+| Stock index | Financing $r$, dividend yield $y$ | $F = S(1 + (r - y)T)$ |
+| Storable commodity (gold, oil) | Financing $r$, storage $s$, convenience yield $c$ | $F = S(1 + (r + s - c)T)$ |
+| Currency (covered interest parity) | Two interest rates | $F = S\,\frac{1 + r_{quote}T}{1 + r_{base}T}$ |
+
+Index example: S&P 500 at 5,000, $r = 5\%$, $y = 1.5\%$, three months: $F = 5000 \times (1 + 0.035 \times 0.25) = 5043.75$ (continuous compounding gives 5043.94).
+
+** Contango and Backwardation
+- *Contango*: futures above spot, later months above earlier ones. The normal state for storable commodities with ample inventory: you pay to carry.
+- *Backwardation*: futures below spot. Happens when the physical commodity is scarce: holders value having it now (the *convenience yield* $c$), and nobody can arbitrage by carrying inventory that does not exist. The carry formula becomes an upper bound, not an equality.
+- *Roll yield*: a fund that holds futures and rolls them before expiry sells the cheap near month and buys the dearer next month in contango, losing money even if spot stays flat. Commodity ETFs can therefore lag the spot price badly; in backwardation the roll earns instead.
+
+* Basis
+$$\text{Basis} = \text{Spot} - \text{Futures}$$
+
+Basis converges to zero at delivery, because at that moment the futures contract /is/ the spot asset. Before that it moves with carry costs, local supply and demand, and grade or location differences. A hedger swaps price risk for *basis risk*: the hedge is perfect only if the basis at the moment of closing equals what was expected.
+
+* Hedging
+| Who | Exposure | Hedge |
+|---|---|---|
+| Producer (a farm, a miner) | Will sell output later; hurt by a price fall | Short hedge: sell futures now |
+| Consumer or processor (a refinery buying crude) | Will buy input later; hurt by a price rise | Long hedge: buy futures now |
+| Processor with both | Buys input, sells output | Long input futures, short output futures; locks the margin |
+
+Points of judgment:
+- Size the hedge to the actual exposure (matching quantity); over-hedging is a speculative position in the other direction.
+- A hedge removes upside as well as downside: a hedged producer does not profit from a price spike.
+- Delivery month rarely matches the cash transaction; the mismatch is basis risk, often larger when hedging with a related but different contract (cross hedge).
+- Margin calls on the futures leg arrive daily while the offsetting gain on the physical position is only realized later, so a correct hedge can still cause a cash crunch.
+
+* Spread Trading
+| Spread | Long / short | Driven by | Bound |
+|---|---|---|---|
+| Calendar (intra-commodity) | Two delivery months of one commodity | Carry costs, expected tightness | Full carry: the far month cannot exceed near + carry for long (cash-and-carry arbitrage) |
+| Inter-commodity | Related commodities, or input vs product (crack spread: crude vs gasoline; crush: soybeans vs meal and oil) | Substitution, processing margins | Processing cost |
+| Inter-market | Same commodity on two exchanges | Transport, tariffs, FX, delivery grade differences | Cost of moving the goods |
+
+Inter-market arbitrage only opens when the price gap exceeds the full cost of moving the goods. For an import: (foreign price + freight) × (1 + tariff) × (1 + VAT) × FX rate + fees. Margin, commissions, FX moves during shipping and grade differences eat into the gap.
+
+Spreads have lower margin and less outright price risk than single legs, but they are not riskless: in a squeeze the near month can rise far beyond carry relationships (backwardation has no arbitrage bound).
+
+* Same Logic for Options: Put-Call Parity
+A European call minus a European put with the same strike $K$ and expiry has the payoff $S_T - K$, the same as a forward. No arbitrage gives:
+
+$$C - P = S - K e^{-rT} - \text{PV(dividends)}$$
+
+Checked with Black–Scholes ($S = K = 100$, $r = 5\%$, $\sigma = 20\%$, $T = 1$): $C = 10.451$, $P = 5.574$, $C - P = 4.877 = 100 - 100e^{-0.05}$. Parity holds whatever volatility is assumed; it is a no-arbitrage identity, not a model. It does not hold exactly for American options, which can be exercised early.
+
+* Gold and Silver Price Drivers
+| Driver | Effect |
+|---|---|
+| Real interest rates | Gold pays no income, so higher real rates raise the cost of holding it; the strongest long-run link |
+| US dollar | Priced in dollars: a stronger dollar usually means lower gold prices |
+| Risk-off events, inflation fears | Safe-haven and inflation-hedge demand |
+| Central bank buying and selling | Reserve changes move large quantities |
+| Industrial demand | Matters much more for silver (electronics, solar) than for gold (mostly jewelry and investment) |
+
+Silver tracks gold over the long run but swings more, because its industrial demand ties it to the economic cycle; the gold–silver ratio is the usual way to compare them. Main markets: LBMA (London OTC spot), COMEX (CME futures).

@@ -92,6 +92,7 @@ $P_0$ is the stock's value today, $D_0$ the dividend just paid.
 
 - *Sensitivity*: the value depends on $r - g$. With $D_1 = 1$, $r = 8\%$: $g = 5\% \Rightarrow P_0 = 33$; $g = 6\% \Rightarrow P_0 = 50$. One percentage point of assumed growth changes the value by half, so the output is only as good as the growth guess.
 - *Assumptions*: constant growth forever, $g < r$, and dividends that reflect earnings. It does not fit companies that pay no dividends or grow fast for a few years; those need a multi-stage model or a cash-flow model.
+- *P/E from the model*: if a fraction $b$ of next year's earnings $E_1$ is paid out, $D_1 = bE_1$ and $P_0/E_1 = b/(r-g)$. A low P/E therefore means either low expected growth or high risk (high $r$); value investing bets that the market is too pessimistic about one of them.
 - Lower interest rates lower $r$ and raise $P_0$, which is the link from [[id:916f4d11-e91d-4574-bfa2-befca1493e58][monetary policy]] to stock prices.
 
 * Using the Ratios

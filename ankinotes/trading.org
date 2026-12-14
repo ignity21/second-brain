@@ -867,3 +867,395 @@ The AP buys the underlying stocks, exchanges them with the sponsor for new ETF s
 
 *** Source
 Securities and Exchange Mechanics
+
+** Market impact vs timing risk in execution
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Executing a large order, what two costs does the speed of trading trade off against each other?
+
+*** Back
+Trading fast raises *market impact* (paying for immediacy, revealing intent); trading slowly raises *timing risk* (the price moves while the rest is unfilled, and part may never fill). Total cost is minimized at some intermediate speed, which is what implementation shortfall algorithms try to find.
+
+*** Source
+Execution Algorithms and Transaction Cost Analysis
+
+** Implementation shortfall components
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Implementation shortfall is measured against which price, and into which components does it split?
+
+*** Back
+Against the *decision price* (a paper portfolio traded instantly). Components: delay cost (decision → order sent), market impact (temporary: immediacy; permanent: information leakage), timing cost (price trend while working), opportunity cost (the unfilled part), plus explicit costs (commissions, fees).
+
+*** Source
+Execution Algorithms and Transaction Cost Analysis
+
+** Why beating VWAP can still be a bad execution
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A large buy order beat the day's VWAP. Why is that weak evidence of a good execution?
+
+*** Back
+VWAP is measured during the order and includes the order's own impact: the buying raised the VWAP itself. On a trending day the order can track VWAP perfectly and still lose a lot against the decision or arrival price, which is why those replaced VWAP as the main benchmark.
+
+*** Source
+Execution Algorithms and Transaction Cost Analysis
+
+** Effective vs realized spread
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the difference between effective and realized spread, and what does their gap measure?
+
+*** Back
+Effective spread compares the trade price with the midquote at order arrival: what the order paid. Realized spread compares it with the midquote some minutes later: what the liquidity provider kept. The gap is the price move after the trade, i.e. adverse selection from informed flow.
+
+*** Source
+Execution Algorithms and Transaction Cost Analysis
+
+** Choosing TWAP, VWAP, POV or IS
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When would you pick VWAP, POV, or an implementation shortfall algorithm for an order?
+
+*** Back
+VWAP: order small relative to volume, no urgency, today's volume like history. POV: follow live volume when the volume profile is uncertain, accepting an unknown finish time. IS: strong short-term alpha or high volatility, where waiting costs more than impact, so it front-loads.
+
+*** Source
+Execution Algorithms and Transaction Cost Analysis
+
+** POV participation adjustment
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A POV algorithm targets 20% of total volume. Others trade 1,000 shares. How many should it trade, and why not 200?
+
+*** Back
+250 shares: $q = \frac{p}{1-p}V = 0.25 \times 1000$. Total volume includes our own trades, so 200 would give $200/1200 = 16.7\%$; 250 gives $250/1250 = 20\%$.
+
+*** Source
+Execution Algorithms and Transaction Cost Analysis
+
+** Bond price vs coupon and yield
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A bond trades below face value. How does its yield to maturity compare with its coupon rate, and why?
+
+*** Back
+YTM > coupon rate. The coupon pays less than the market rate, so the price gain from the discount up to par makes up the difference. At par YTM = coupon; above par YTM < coupon.
+
+*** Source
+Bond Pricing, Yields and Interest Rate Risk
+
+** Duration and maturity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does a 30-year bond lose more than a 2-year bond when yields rise 1 point, and what measures this?
+
+*** Back
+More of its value sits in distant cash flows, which are discounted over more periods. *Modified duration* measures it: $\Delta P/P \approx -D_{mod}\,\Delta r$ (a 5% 30-year par bond loses about 13.8%, a 2-year about 1.8%). A zero-coupon bond's duration equals its maturity.
+
+*** Source
+Bond Pricing, Yields and Interest Rate Risk
+
+** Bond convexity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+For a plain bond, does a 1-point fall in yield gain as much as a 1-point rise loses? What breaks this for callable bonds?
+
+*** Back
+No: the price–yield curve is convex, so the gain is larger (10-year 5% bond: +8.1% vs −7.4%). Duration alone overstates losses and understates gains. Callable bonds and MBS have negative convexity: when rates fall borrowers refinance, capping the gain.
+
+*** Source
+Bond Pricing, Yields and Interest Rate Risk
+
+** Forward rate from spot rates
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you get the one-year rate one year ahead from 1- and 2-year spot rates, and what principle justifies it?
+
+*** Back
+$(1+r_2)^2 = (1+r_1)(1+f_{1\to2})$: investing for two years must equal investing for one and rolling over, otherwise one is an arbitrage. With 4% and 5%: $f = 1.05^2/1.04 - 1 \approx 6.0\%$.
+
+*** Source
+Bond Pricing, Yields and Interest Rate Risk
+
+** YTM is not the holding return
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You buy a Treasury at a 4% YTM and sell it a year later. Can your return be negative?
+
+*** Back
+Yes. YTM is the return only if held to maturity (with coupons reinvested at the YTM). If rates rise, the capital loss can exceed the coupon. Default-free does not mean free of interest-rate risk.
+
+*** Source
+Bond Pricing, Yields and Interest Rate Risk
+
+** Cost of carry
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What determines a futures price on a storable asset, and why is it not a forecast of the future spot price?
+
+*** Back
+No-arbitrage cash-and-carry: $F = S(1 + (r + s - y)T)$, with financing $r$, storage $s$, income or convenience yield $y$. Buying now and carrying must cost the same as buying forward, so $F$ is pinned to today's spot plus carry, not to expectations.
+
+*** Source
+Futures Pricing, Basis and Hedging
+
+** Backwardation and convenience yield
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why can a commodity's futures trade below spot (backwardation) without arbitrage?
+
+*** Back
+When the physical commodity is scarce, holders value having it now (convenience yield), and nobody can sell spot and buy futures to arbitrage with inventory they do not have. The carry formula is then only an upper bound on the futures price.
+
+*** Source
+Futures Pricing, Basis and Hedging
+
+** Roll yield in contango
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why can a commodity ETF holding futures lose money while the spot price stays flat?
+
+*** Back
+In contango it repeatedly sells the cheaper expiring contract and buys the dearer next one; each roll loses the difference (negative roll yield). In backwardation rolling earns instead.
+
+*** Source
+Futures Pricing, Basis and Hedging
+
+** Basis risk in hedging
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A producer shorts futures to hedge output. What risk remains, and what else can hurt even if the hedge is correct?
+
+*** Back
+Basis risk: spot − futures at the moment of closing may differ from what was expected (delivery month, grade or location mismatch, cross hedges). And daily margin calls on the futures leg can drain cash before the gain on the physical sale is realized.
+
+*** Source
+Futures Pricing, Basis and Hedging
+
+** Put-call parity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does put-call parity say, and does it depend on the volatility assumption?
+
+*** Back
+$C - P = S - Ke^{-rT} - \text{PV(dividends)}$ for European options with the same strike and expiry, because call minus put pays $S_T - K$ like a forward. It is a no-arbitrage identity, independent of any volatility model; it does not hold exactly for American options.
+
+*** Source
+Futures Pricing, Basis and Hedging
+
+** Prospect theory value function
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Name the three properties of the prospect theory value function and the behavior each explains.
+
+*** Back
+Reference dependence: gains and losses are judged from a reference point (often the purchase price). Loss aversion: losses weigh about 2.25× gains, so even-odds bets are refused. Diminishing sensitivity: concave for gains, convex for losses, so people are risk averse in gains and risk seeking in losses (reflection effect).
+
+*** Source
+Behavioral Finance: Prospect Theory and Trading Biases
+
+** Disposition effect from prospect theory
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why do traders sell winners too early and hold losers too long, and why is it costly?
+
+*** Back
+Above the reference point the value function is concave (risk averse → lock in the gain); below it is convex (risk seeking → gamble to get back to breakeven), and selling would admit the mistake. Costly because of momentum: winners tend to keep winning and losers keep losing. Guard: set the exit before entry.
+
+*** Source
+Behavioral Finance: Prospect Theory and Trading Biases
+
+** Probability weighting
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How does prospect theory's weighting function distort probabilities, and what market behavior does that explain?
+
+*** Back
+It overweights small probabilities and underweights large ones (certainty effect: 99% → 100% is worth far more than 50% → 51%). It explains buying lotteries and insurance together, and overpaying for far out-of-the-money options.
+
+*** Source
+Behavioral Finance: Prospect Theory and Trading Biases
+
+** Weak vs semi-strong EMH
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does each of the weak and semi-strong forms of the efficient market hypothesis rule out?
+
+*** Back
+Weak: prices reflect all past prices and volume, so technical analysis cannot earn excess returns. Semi-strong: prices also reflect all public information instantly, so fundamental analysis cannot either. (Strong adds private information.)
+
+*** Source
+Behavioral Finance: Prospect Theory and Trading Biases
+
+** Why biases do not guarantee an edge
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+If investors are systematically biased, why can mispricing persist instead of being arbitraged away?
+
+*** Back
+Limits to arbitrage: shorting costs, limited capital, and the risk that the mispricing widens before it closes. An edge must also explain who is on the other side; bias-based edges shrink as more capital trades them.
+
+*** Source
+Behavioral Finance: Prospect Theory and Trading Biases
+
+** Detecting look-ahead bias
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How can you test a backtest's code for look-ahead bias without reading it?
+
+*** Back
+Generate positions on the full history, then on the history with the last N days removed. Positions on the common dates must match; any difference means the code used future data.
+
+*** Source
+Quantitative Trading
+
+** Data needed per strategy parameter
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A rule of thumb for how much data a parameter fit needs, and what it implies for strategy design?
+
+*** Back
+About 252 data points per free parameter: a daily model with 3 parameters needs at least 3 years of data. Fewer independent observations → fewer parameters; durable strategies are usually simple, and an improvement must help both training and test periods.
+
+*** Source
+Quantitative Trading
+
+** Stop losses in mean reversion
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why can a stop loss hurt a mean-reversion strategy more than a momentum strategy?
+
+*** Back
+It exits when the price has moved further from the mean, which is exactly when the reversion bet is most attractive, unless the regime has changed. In momentum a stop cuts a failed trend and fits the logic.
+
+*** Source
+Trading Strategy Types
+
+** Sharpe without the risk-free rate
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When should a strategy's Sharpe ratio not subtract the risk-free rate?
+
+*** Back
+When the strategy ties up no capital that could earn it: a dollar-neutral long-short book financed by its short proceeds, or an intraday strategy with no overnight positions.
+
+*** Source
+Portfolio Performance and Risk Metrics
+
+** MAE and MFE
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What do maximum adverse and favorable excursion tell you about a trading system?
+
+*** Back
+MAE (worst unrealized loss per trade) shows where stops can go: if winners rarely dip below −1R, a 1R stop costs little. MFE (best unrealized gain) shows whether exits leave money on the table. Their balance right after entry measures the entry signal's edge.
+
+*** Source
+Portfolio Performance and Risk Metrics
+
+** P/E from the dividend discount model
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Using the dividend discount model, what does a low P/E imply?
+
+*** Back
+$P_0/E_1 = b/(r-g)$ with payout ratio $b$: a low P/E means either low expected growth $g$ or high risk (high required return $r$). Value investing bets the market is too pessimistic about one of them.
+
+*** Source
+Fundamental Analysis of Stocks
+
+** CPI vs PCE
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do CPI and the PCE price index differ, and which does the Fed target?
+
+*** Back
+CPI prices a fixed basket bought by urban households; PCE covers all personal consumption with weights updated as spending shifts (it captures substitution, so it usually runs a bit lower). The Fed's 2% target is defined on PCE.
+
+*** Source
+Macroeconomic Drivers of Markets

@@ -11,6 +11,7 @@
 - [[#bollinger-bands][Bollinger Bands]]
 - [[#rsi][RSI]]
 - [[#atr][ATR]]
+- [[#donchian-channels][Donchian Channels]]
 - [[#vwap][VWAP]]
 - [[#chart-patterns][Chart Patterns]]
 
@@ -64,6 +65,11 @@ $$TR = \max(H - L,\ |H - C_{prev}|,\ |L - C_{prev}|)$$
 The previous close is included so that overnight gaps count.
 - ATR is in currency units: an ATR of 1.20 means the stock typically moves $1.20 a day. It measures volatility, not direction or trend strength.
 - Use it to place a stop-loss or take-profit outside normal noise, for example 1.5–2 ATR from entry. A fixed percentage stop is too tight on a volatile stock and too loose on a quiet one.
+
+* Donchian Channels
+The upper band is the highest high and the lower band the lowest low over the last N periods (often 20 or 55); the midline is their average.
+- A close above the upper band is a breakout: the price has done something it has not done in N periods. The original trend-following "turtle" rules entered on 20- or 55-day breakouts and exited on a shorter opposite breakout, sizing each position by ATR.
+- It only uses extremes, so it reacts to a single spike and says nothing about volume. Most breakouts fail; trend-following lives on a few large winners and many small losses, which takes strict risk per trade and the patience to sit through losing streaks.
 
 * VWAP
 $$VWAP = \frac{\sum_i p_i v_i}{\sum_i v_i} \quad \text{from the session open}$$

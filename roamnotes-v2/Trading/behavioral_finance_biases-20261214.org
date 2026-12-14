@@ -1,0 +1,94 @@
+:PROPERTIES:
+:ID:       3cb2fb12-2e34-436a-8bdc-15a1589d3080
+:ROAM_ALIASES: "行为金融与交易偏差"
+:END:
+#+title: Behavioral Finance: Prospect Theory and Trading Biases
+#+filetags: :Trading:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#expected-utility-vs-prospect-theory][Expected Utility vs Prospect Theory]]
+- [[#deriving-the-disposition-effect][Deriving the Disposition Effect]]
+- [[#bias-map][Bias Map]]
+- [[#efficient-markets-and-their-limits][Efficient Markets and Their Limits]]
+
+* Intuition
+Classical finance assumes investors weigh final wealth by its expected utility. People instead judge *changes* relative to a reference point (usually the purchase price), feel losses about twice as strongly as gains, and misjudge probabilities. Prospect theory (Kahneman and Tversky, 1979; cumulative version 1992) turns these observations into a model, and most trading biases follow from it. The practical use: recognize the bias in your own decisions and in the crowd's, and write rules that take the decision away from the moment of temptation.
+
+* Expected Utility vs Prospect Theory
+| | Expected utility | Prospect theory |
+|---|---|---|
+| Evaluates | Final wealth | Gains and losses relative to a reference point |
+| Risk attitude | Risk averse everywhere (concave utility: each extra dollar is worth less to a richer person) | Risk averse for gains, risk seeking for losses |
+| Probabilities | Used as they are | Distorted by a weighting function |
+| Loss vs gain of equal size | Nearly symmetric for small amounts | Loss hurts about 2.25× as much |
+
+A prospect with outcomes $x_i$ and probabilities $p_i$ is valued as
+
+$$V = \sum_i w(p_i)\,v(x_i)$$
+
+** Value Function
+$$v(x) = \begin{cases} x^{\alpha} & x \ge 0 \\ -\lambda(-x)^{\alpha} & x < 0 \end{cases} \qquad \alpha \approx 0.88,\ \lambda \approx 2.25 \text{ (Tversky–Kahneman 1992 estimates)}$$
+
+#+begin_src plantuml :file images/prospect_theory_value_function.png
+@startchart
+scale 800 width
+title Prospect theory value function v(x)
+h-axis [-100, " ", " ", " ", " ", -50, " ", " ", " ", " ", 0, " ", " ", " ", " ", 50, " ", " ", " ", " ", 100]
+v-axis -140 --> 70
+line "v(x)" [-129.5, -118.0, -106.4, -94.6, -82.6, -70.4, -57.8, -44.9, -31.4, -17.1, 0.0, 7.6, 14.0, 19.9, 25.7, 31.3, 36.7, 42.0, 47.3, 52.4, 57.5] #2563eb
+legend top
+@endchart
+#+end_src
+
+#+RESULTS:
+[[file:images/prospect_theory_value_function.png]]
+
+Three properties, each a source of biases:
+- *Reference dependence*: the kink at 0 sits at the reference point, which is often the purchase price; the same final wealth can feel like a gain or a loss.
+- *Loss aversion*: the curve is steeper below 0 ($\lambda > 1$).
+- *Diminishing sensitivity*: concave for gains, convex for losses. Going from −100 to −110 hurts less than going from 0 to −10.
+
+** Probability Weighting
+$w(p)$ overweights small probabilities and underweights moderate-to-large ones. With the 1992 estimate for gains ($\gamma = 0.61$): $w(0.01) = 0.055$, $w(0.5) = 0.42$, $w(0.99) = 0.91$.
+
+- *Certainty effect*: the step from 99% to 100% is worth far more than from 50% to 51%, so people pay a lot to remove the last bit of risk.
+- Overweighting rare outcomes explains buying lottery tickets and insurance at the same time, and paying up for far out-of-the-money options.
+
+** Worked Example
+A 50/50 bet to win or lose 100. Expected value 0; prospect value $0.5 \times 57.5 + 0.5 \times (-129.5) = -36$ (ignoring weighting). Most people refuse it, and typically need the win to be about twice the loss before they accept.
+
+* Deriving the Disposition Effect
+The *disposition effect* is selling winners too early and holding losers too long. It follows from the value function's shape:
+
+- A stock is up: you are in the concave gain region, risk averse, so locking in the gain is attractive.
+- A stock is down: you are in the convex loss region, risk seeking, so you hold on and gamble on getting back to the reference point.
+
+Selling the loser would also turn a "paper loss" into a realized one and admit the decision was wrong, which cognitive dissonance makes painful. The bias is costly because of momentum: past winners tend to keep winning and losers keep losing over months, the opposite of what the disposition effect does. The guard is to decide the exit (stop and target) before entry; see [[id:a8be299b-df31-4034-9332-355601045101][Position Sizing]].
+
+* Bias Map
+| Bias | In trading | Guard |
+|---|---|---|
+| Loss aversion | Moving or removing a stop to avoid realizing a loss | Stops set at entry and never widened |
+| Sunk cost effect | Averaging down because of what was already spent | Judge a position only on its future: would you buy it today? |
+| Anchoring | Treating the purchase price, a past high or an analyst target as "fair" value | Value from current information; record why you entered |
+| Recency bias | Extrapolating the last few weeks; abandoning a strategy after a short losing streak | Evaluate over a full sample of trades |
+| Representativeness / law of small numbers | Seeing a pattern in a random walk; trusting a backtest with 20 trades | Require enough independent trades; test out of sample |
+| Outcome bias | Judging a decision by its result rather than by the information available then | Review process, not P&L of single trades |
+| Overconfidence | Trading too much, sizing too large after a run of wins | Fixed risk per trade; track realized hit rate vs expectation |
+| Cognitive dissonance | Ignoring evidence that the thesis is wrong | Write down in advance what would prove it wrong |
+| Mental accounting | Treating "house money" profits more loosely; judging each position alone instead of the portfolio | Measure risk at the portfolio level |
+| Framing | Reacting differently to "90% survive" and "10% die" | Restate a choice in the opposite frame before deciding |
+| Disjunction effect | Waiting for news (an election, an earnings report) even when every outcome leads to the same decision | Ask whether the news would change the decision |
+| Attention anomalies, herding, social contagion | Buying what everyone is talking about; crowded trades | Treat popularity as a risk factor, not a signal |
+
+Market-level consequences: support and resistance form at levels that serve as anchors (recent highs and lows, round numbers), reinforced by recency and the disposition effect (holders who were underwater sell when they get back to breakeven). Momentum is partly explained by slow reaction to news and herding. Technical breakout rules such as Donchian channels exploit these effects (see [[id:ede0aad7-a06d-4c84-9081-1c8f40f122da][Technical Analysis]]).
+
+* Efficient Markets and Their Limits
+| EMH form | Prices reflect | Rules out profit from |
+|---|---|---|
+| Weak | All past prices and volume | Technical analysis |
+| Semi-strong | All public information, adjusted instantly | Technical and fundamental analysis |
+| Strong | All information, including private | Even insider information |
+
+The weak and semi-strong forms are the useful null hypothesis: an edge must explain who is on the other side and why they keep losing. Behavioral finance supplies one answer (systematic biases), but biases alone do not make mispricing exploitable. *Limits to arbitrage* (short-sale costs, capital limits, the risk that the mispricing grows before it closes) let it persist. Edges based on biases shrink as more capital trades them.

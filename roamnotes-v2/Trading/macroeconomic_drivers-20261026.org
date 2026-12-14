@@ -5,6 +5,14 @@
 #+title: Macroeconomic Drivers of Markets
 #+filetags: :Trading:
 
+* TOC :TOC_1:
+- [[#economic-cycle][Economic Cycle]]
+- [[#measuring-output-prices-and-money][Measuring Output, Prices and Money]]
+- [[#monetary-policy][Monetary Policy]]
+- [[#fiscal-policy][Fiscal Policy]]
+- [[#scheduled-reports][Scheduled Reports]]
+- [[#composite-indexes][Composite Indexes]]
+
 * Economic Cycle
 Expansion → peak → contraction → trough → expansion. A strong economy shows:
 - rising output (GDP);
@@ -14,6 +22,18 @@ Expansion → peak → contraction → trough → expansion. A strong economy sh
 - political stability, which lets businesses plan and invest.
 
 Markets price the *expected* cycle, so stocks usually turn before the economy does. That is why the S&P 500 is itself a leading indicator (see [[*Composite Indexes][Composite Indexes]]).
+
+* Measuring Output, Prices and Money
+| Measure | Definition | Note |
+|---|---|---|
+| Nominal GDP | Market value of all final goods and services in a year, at current prices | Rises with inflation even if nothing more is produced |
+| Real GDP | The same quantities valued at a base year's prices | Measures actual output growth |
+| GDP deflator | Nominal GDP / real GDP | Price level of everything produced |
+| CPI | Price of a fixed basket bought by urban households | The headline inflation number; fixed basket overstates the cost of living when people substitute |
+| PCE price index | Prices of personal consumption expenditures, weights updated as spending shifts | The Fed's 2% target is defined on PCE, not CPI |
+| M1 / M2 | Money supply: M1 is currency and checkable deposits; M2 adds savings deposits, small time deposits and retail money funds | Fed definitions changed in 2020 (savings deposits moved into M1) |
+
+Output equals income for the economy as a whole: what is paid for final goods flows back to the owners of labor and capital.
 
 * Monetary Policy
 The central bank controls the money supply and short-term interest rates.

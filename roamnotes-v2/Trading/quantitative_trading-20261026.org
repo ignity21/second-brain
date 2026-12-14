@@ -48,7 +48,8 @@ stop
 - *Tick data* records every trade or quote as it happens, so the time between records varies (heterogeneous). It is needed for microstructure and execution research.
 - *Bars* (minute, daily) are sampled at regular intervals (homogeneous) and summarize ticks into open, high, low, close, volume. They are enough for most signal research.
 - *Corporate actions*: splits and dividends make raw prices jump without any change in value. Adjusted prices divide history by an adjustment factor (for a cash dividend $D$ on a stock priced $S$ at the ex-date, $1 + D/S$). Each new action rescales the whole adjusted history, so store raw prices plus the actions and adjust on read; a signal computed on one vendor's adjusted series cannot be compared with another's.
-- *Outliers*: fat-finger trades, vendor errors (zeros, duplicates, missing days; a day with zero volume is a clue) and real events (earnings, mergers). Cross-check a suspicious value against a second source before changing it: deleting a real crash makes a backtest look safer than reality. For factor values, winsorize each date's cross-section (clip at, say, the 5th and 95th percentiles) or use ranks.
+- *Outliers*: fat-finger trades, vendor errors (zeros, duplicates, missing days; a day with zero volume is a clue) and real events (earnings, mergers). Cross-check a suspicious value against a second source before changing it: deleting a real crash makes a backtest look safer than reality. For factor values, winsorize each date's cross-section (clip at, say, the 5th and 95th percentiles) or use ranks. A quick screen for price data: flag daily returns more than about 4 standard deviations from the mean, then check whether news or an index move explains them; also compute returns between mixed fields (yesterday's high to today's close), which catches a single bad high or low that close-to-close returns miss.
+- *Which price to backtest on*: highs and lows are much noisier than opens and closes (a single odd print sets them), so daily strategies usually trade on the close, or the next open.
 - *Crisis periods*: keeping them skews the fit toward rare days; dropping them hides how the strategy behaves when it matters most. Keep them in the evaluation and decide stop-loss rules for them explicitly.
 
 * Backtest Pitfalls
@@ -59,6 +60,14 @@ stop
 | Overfitting | Trying many parameters and keeping the best | Hold out an out-of-sample period; prefer few parameters; walk-forward tests |
 | Reusing the test set | Tuning against the final test period again and again until it looks good | Split chronologically into training, validation and test periods; tune on validation, look at the test period once |
 | Ignoring costs | No commissions, spread, slippage, market impact, or borrow fees | Model costs; a high-turnover edge often disappears after them |
+| Ignoring capacity | Assuming any size fills at the backtest price | Cap each order at a small share of average daily volume (1% is a common rule of thumb); slicing to reduce impact adds slippage, see [[id:618cee56-05e9-41a3-a4e5-ffe31fb81054][Execution Algorithms]] |
+| Regime change | Fitting on a period whose market structure no longer exists (decimalization, a new rule, a crisis) | Weight recent data; test whether the edge survives in each sub-period |
+
+Checks and rules of thumb:
+- *Detecting look-ahead*: generate positions on the full history, then again on the history with the last N days removed. The positions on the common dates must be identical; any difference means the code used future data.
+- *Data needed per parameter*: a rule of thumb (Ernest Chan, /Quantitative Trading/) asks for about 252 data points per free parameter: a daily model with three parameters (entry and exit thresholds, holding period) needs at least three years of data. Fewer independent observations means fewer parameters; strategies that last are usually simple.
+- *Out-of-sample size*: split chronologically into roughly equal halves; with little data keep at least a third for testing. Parameters fitted on the first part must give at least reasonable results on the second, otherwise reduce parameters rather than re-tune. A moving-window (walk-forward) fit adapts parameters over time.
+- *Improving a strategy*: a change is only an improvement if it helps both the training and the test period; improving one alone is data snooping.
 
 Return statistics are computed on log returns (see below).
 

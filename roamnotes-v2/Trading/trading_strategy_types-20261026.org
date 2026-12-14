@@ -5,6 +5,14 @@
 #+title: Trading Strategy Types
 #+filetags: :Trading:Quant:
 
+* TOC :TOC_1:
+- [[#what-a-strategy-is][What a Strategy Is]]
+- [[#strategy-families-by-number-of-assets][Strategy Families by Number of Assets]]
+- [[#momentum-vs-mean-reversion][Momentum vs Mean Reversion]]
+- [[#exit-rules][Exit Rules]]
+- [[#which-stocks-suit-which][Which Stocks Suit Which]]
+- [[#idea-sector-laggards][Idea: Sector Laggards]]
+
 * What a Strategy Is
 A trading strategy is a set of rules that turns input data into entry and exit signals. It is only a strategy if the rules are written down precisely enough to backtest (see [[id:6e4ae290-6a89-4208-8559-a97fd08e356e][Quantitative Trading]]).
 
@@ -29,7 +37,23 @@ An *alpha-seeking* strategy aims for returns that do not depend on the overall m
 | Wins in | Trending markets | Range-bound markets |
 | Fails in | Choppy markets: repeated false breakouts | Strong trends: keeps fading a move that keeps going |
 
-The same stock can switch between regimes, so a strategy needs a rule for when it stays out.
+The same stock can switch between regimes, so a strategy needs a rule for when it stays out. Prices can be mean-reverting on one time scale and trending on another, so the real question is always: under which conditions and over which horizon?
+
+Where each comes from:
+- *Mean reversion* rests on stationarity or cointegration; the holding period can be estimated from the half-life of an Ornstein–Uhlenbeck fit (see [[id:0c11fbfc-5324-4eed-a927-7da93dd62aff][Pairs trading]]). More competitors trading the same reversion shrink the opportunity.
+- *Momentum* comes from slow diffusion of information, large orders being split and executed over days, and herding. Its best holding period shrinks as information spreads faster and more traders run similar strategies, and the length of a trending regime is hard to predict; event-driven momentum has no reliable way to set the holding period.
+
+Regime switching (bull / bear, high / low volatility, trending / mean-reverting) can be modeled with a Markov regime-switching or hidden Markov model fitted by maximum likelihood. Its fixed transition probabilities make it poor at timing a switch; turning-point models instead feed candidate predictors (current volatility, recent returns, sentiment, macro changes) into a classifier.
+
+* Exit Rules
+Entry logic is specific to each strategy; exits come from a short list:
+
+| Exit | Suits | Risk |
+|---|---|---|
+| Fixed holding period | Momentum, event-driven; period from backtest or half-life | Ignores what the price did |
+| Profit target | Mean reversion: exit at the mean | Caps winners in a trend |
+| Opposite or refreshed signal | Any signal-driven strategy | Can hold through a large adverse move |
+| Stop loss | Momentum; any strategy as a disaster limit | In mean reversion, stops out exactly when the bet is most attractive, unless the regime has changed |
 
 * Which Stocks Suit Which
 | Factor | Momentum | Mean reversion |

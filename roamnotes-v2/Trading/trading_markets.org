@@ -8,3 +8,5 @@
 * [[id:09ea9033-4067-4a2f-b442-b7da136fa5be][Securities and Exchange Mechanics]]
 * [[id:167c14ef-51ed-4a7c-9cb6-b6906fee366d][Money Market Instruments]]
 * [[id:7fdff970-42aa-4d49-975e-cff07eead309][Market Microstructure]]
+* [[id:25b6c188-f572-46b5-addf-2d831b1fb2ad][Bonds and Yields]]
+* [[id:2b1f5e41-7015-45c3-841b-01f1fdecb516][Futures and Hedging]]

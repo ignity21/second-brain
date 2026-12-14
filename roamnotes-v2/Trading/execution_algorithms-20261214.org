@@ -1,0 +1,121 @@
+:PROPERTIES:
+:ID:       618cee56-05e9-41a3-a4e5-ffe31fb81054
+:ROAM_ALIASES: "执行算法与交易成本"
+:END:
+#+title: Execution Algorithms and Transaction Cost Analysis
+#+filetags: :Trading:Quant:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#measuring-cost][Measuring Cost]]
+- [[#algorithm-families][Algorithm Families]]
+- [[#mechanics-worth-knowing][Mechanics Worth Knowing]]
+- [[#orders-and-instructions][Orders and Instructions]]
+- [[#pitfalls][Pitfalls]]
+
+* Intuition
+An execution algorithm works a large parent order as many small child orders. It does not decide /what/ to trade, only /how/: when, how fast, at what price, on which venue. Every choice trades off two costs:
+
+- *Market impact*: trading fast demands liquidity, pushes the price against you and reveals your intention.
+- *Timing risk*: trading slowly leaves the unfilled part exposed to price moves, and some of it may never fill.
+
+Each algorithm family is a different answer to that trade-off, judged against a different benchmark.
+
+* Measuring Cost
+** Implementation Shortfall
+Implementation shortfall (IS) is the gap between a /paper/ portfolio traded instantly at the decision price and what was actually achieved. It is the total cost of turning an idea into a position, and splits into parts that point to different fixes:
+
+| Component | Cause | Fix |
+|---|---|---|
+| Delay cost | Price moves between the decision and sending the order | Faster hand-off from portfolio manager to trader |
+| Market impact, temporary | Paying for immediacy: crossing the spread, eating through the book; fades after the trade | Trade slower, use passive orders |
+| Market impact, permanent | The market learns from your trade and reprices; information leakage | Hide size: dark pools, randomization |
+| Timing cost | Price trends while the order is being worked (buying into a rising market) | Trade faster |
+| Opportunity cost | The part never filled, valued at the move that followed | Must-be-filled constraints, wider limits |
+| Explicit costs | Commissions, fees, taxes | Venue and broker choice |
+
+Impact falls and timing cost rises as you slow down, so the minimum total cost sits at some intermediate speed. That is the problem IS algorithms solve.
+
+** Spread Measures
+| Measure | Definition | Tells you |
+|---|---|---|
+| Quoted spread | Best ask − best bid | Market quality: what a small market order would pay |
+| Effective spread | $2D\,(P - m_0)$: $P$ trade price, $m_0$ midquote at order arrival | What /this/ order actually paid, including price improvement or walking the book |
+| Realized spread | $2D\,(P - m_{\Delta})$: midquote some minutes later (e.g. 5) | What the liquidity provider kept after the price moved; the rest went to adverse selection |
+
+$D = +1$ for a buy, $-1$ for a sell, so a positive value is a cost to the order.
+
+Why market makers quote a spread at all: to cover fixed costs and to protect against *adverse selection*, the risk that the counterparty knows something they do not. Effective spread − realized spread ≈ the price move caused by informed flow.
+
+** Benchmarks
+| When fixed | Benchmark | Measures |
+|---|---|---|
+| Pre-trade | Decision price, arrival price, previous close, open | Full cost including delay and impact; the honest one |
+| Intraday | VWAP, TWAP | How the order compares with the day's average trader; easy to "beat" by doing nothing smart |
+| Post-trade | Close | Whether you tracked a close-based fund valuation |
+
+A benchmark measured /during/ the order includes the order's own impact: a large buy raises the day's VWAP, so beating VWAP can still mean a poor execution. VWAP was replaced by decision / arrival price as the main benchmark for this reason.
+
+* Algorithm Families
+| Algorithm | Family | Follows | Strength | Weakness |
+|---|---|---|---|---|
+| TWAP | Impact-driven (schedule) | Equal slices over time | Simple; no volume forecast needed | Predictable; ignores when liquidity is actually there |
+| VWAP | Impact-driven (schedule) | Historical intraday volume profile | Trades when the market trades, so lower impact | Fails when today's volume differs from history (news days) |
+| POV (participation, volume inline) | Impact-driven (dynamic) | A fixed share of /live/ volume | Adapts to real volume | Finish time and fill are unknown; chases volume spikes |
+| Minimal impact | Impact-driven | Nothing; minimize footprint | Dark pools, hidden orders, low signalling | Low fill probability, slow |
+| Implementation shortfall | Cost-driven | Decision / arrival price | Balances impact against timing risk; front-loads when risk is high | Needs cost and volatility models |
+| Market on close | Cost-driven | Closing price | Targets the close for funds valued at close | Concentrates risk near the auction |
+| Price inline, liquidity seeking, pairs | Opportunistic | Price, available liquidity, a spread | Trades harder when conditions are favorable | Uncertain completion |
+
+Generations: TWAP, then VWAP (first generation); POV responding to live volume; IS algorithms after transaction cost analysis (TCA) showed that the decision price, not VWAP, measures real cost; then liquidity-seeking algorithms that scan many venues' books (see [[id:7fdff970-42aa-4d49-975e-cff07eead309][Market Microstructure]] for venues, dark pools and smart order routing).
+
+Choosing:
+- Small order relative to volume, no urgency → VWAP or a passive POV.
+- Order large relative to average daily volume → minimal impact, POV with a low rate, possibly over several days.
+- Strong short-term alpha or high volatility → IS, which trades early because waiting costs more than impact.
+- Benchmarked to the close → MOC.
+
+* Mechanics Worth Knowing
+** TWAP and VWAP Variants
+- *Randomization* of slice size and timing reduces signalling (other participants can otherwise spot a clockwork pattern) at the price of tracking the benchmark less tightly.
+- *Aggressive vs passive tilt*: trading more early reduces timing risk; trading passively reduces impact.
+- *Tracking limit*: how far ahead of or behind schedule the algorithm may run, as a percentage or cash amount.
+- *Price adaptive*: speed up when the price is favorable, slow down when not; this is a simple price-inline behavior grafted onto a schedule.
+- A modern VWAP blends the historical profile with the volume observed so far today and decides how to catch up when behind.
+
+** POV Participation Adjustment
+The target is our share of /total/ volume, and total volume includes our own trades. If 1,000 shares print from others and we add 20% of that (200), our share is $200 / 1200 = 16.7\%$, below target. To hold share $p$ we must trade $q$ per unit of others' volume $V$:
+
+$$\frac{q}{V + q} = p \quad\Rightarrow\quad q = \frac{p}{1-p}\,V$$
+
+For $p = 20\%$: $q = 0.25\,V$, so 250 shares on 1,000 gives $250 / 1250 = 20\%$.
+
+POV pitfalls:
+- Two POV algorithms competing in an illiquid name can drive each other: each one's prints count as volume for the other. Set a limit price.
+- A volume spike (a block trade) makes a naive POV chase it; use a volume filter or cap each child at a fraction of displayed book size.
+- Sending a child after every print is predictable; trade on a timer or in randomized chunks instead.
+
+** Common Parameters
+Start / end time, limit price, must-be-filled (switch to aggressive near the end), execution style (passive / aggressive), volume limits (max participation, min / max child size), and whether to take part in opening and closing auctions.
+
+* Orders and Instructions
+Child orders are built from a few order types plus instructions. The names are queryable; what matters is which problem each solves:
+
+| Problem | Order type or instruction |
+|---|---|
+| Guarantee a price, not a fill | Limit order |
+| Guarantee a fill, not a price | Market order; market-to-limit (the unfilled rest becomes a limit at the first fill price) |
+| Act only after a price is reached | Stop, trailing stop |
+| Hide size | Iceberg (shows only a slice), hidden orders, dark pools |
+| Track the quote automatically | Pegged orders (to the bid, ask or midpoint) |
+| Take liquidity now without leaving a resting order | Immediate-or-cancel (IOC); fill-or-kill (FOK) for all-or-nothing |
+| Trade in an auction | Market-on-open / close (MOO / MOC), limit-on-open / close |
+| Control lifetime | Day, good-till-cancelled (GTC), good-till-date |
+| Combine orders | One-cancels-other (OCO), one-triggers-other (OTO) |
+| Control routing | Do-not-route; inter-market sweep (ISO): the sender takes responsibility for Reg NMS order protection |
+
+* Pitfalls
+- Judging an algorithm by its VWAP slippage alone: a VWAP algorithm can track VWAP perfectly and still lose a lot against the decision price on a trending day.
+- Ignoring opportunity cost: a passive algorithm that fills 60% at a great price looks cheap in TCA if the unfilled 40% is left out.
+- Over-randomizing: noise in a schedule hides the pattern but raises tracking error; the right amount depends on order size relative to volume.
+- Treating the historical volume profile as stable around events: index rebalances, option expiries and earnings change the intraday curve.

@@ -6,7 +6,7 @@
 #+filetags: :Trading:Crypto:
 
 * 核心模型
-普通期货有到期日，到期交割迫使期货价格收敛到现货。永续合约（perpetual futures）没有到期日，就用资金费用（funding fee）把合约价格拉向现货：多空双方按期互相支付，不经过交易所。
+普通期货有到期日，到期交割迫使期货价格收敛到现货（基差归零，见 [[id:2b1f5e41-7015-45c3-841b-01f1fdecb516][Futures Pricing, Basis and Hedging]]）。永续合约（perpetual futures）没有到期日，就用资金费用（funding fee）把合约价格拉向现货：多空双方按期互相支付，不经过交易所。
 
 | 情况 | 谁付给谁 | 效果 |
 |---|---|---|

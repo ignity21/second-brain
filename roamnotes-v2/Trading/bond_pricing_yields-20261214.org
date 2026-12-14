@@ -1,0 +1,80 @@
+:PROPERTIES:
+:ID:       25b6c188-f572-46b5-addf-2d831b1fb2ad
+:ROAM_ALIASES: "债券定价与收益率"
+:END:
+#+title: Bond Pricing, Yields and Interest Rate Risk
+#+filetags: :Trading:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#present-value-and-yield-to-maturity][Present Value and Yield to Maturity]]
+- [[#price-coupon-and-yield][Price, Coupon and Yield]]
+- [[#interest-rate-risk-and-duration][Interest Rate Risk and Duration]]
+- [[#spot-forward-and-real-rates][Spot, Forward and Real Rates]]
+- [[#assumptions-and-pitfalls][Assumptions and Pitfalls]]
+
+* Intuition
+A bond is a fixed list of future cash flows. Its price is those cash flows discounted at the market's current rate, so when rates rise, the same cash flows are worth less today. Everything else follows: the inverse price–yield relation, why long bonds are riskier, and why stock valuations also fall when rates rise.
+
+* Present Value and Yield to Maturity
+With coupon $C$ per period, face value $M$, $T$ periods and discount rate $r$:
+
+$$P = \sum_{t=1}^{T}\frac{C}{(1+r)^t} + \frac{M}{(1+r)^T} = \frac{C}{r}\Big(1 - \frac{1}{(1+r)^T}\Big) + \frac{M}{(1+r)^T}$$
+
+The closed form is the finite geometric series with ratio $\frac{1}{1+r}$. US bonds pay semiannually: replace $r$ by $r/2$, $T$ by $2T$ and $C$ by the half-year coupon.
+
+*Yield to maturity* (YTM) is the single $r$ that makes this equation match the market price. It is the bond's internal rate of return, quoted as an annual rate, and assumes the bond is held to maturity and coupons are reinvested at the same rate.
+
+Special cases:
+
+| Bond | Price | Note |
+|---|---|---|
+| Zero-coupon (discount) | $P = M/(1+r)^T$ | Sold below face; all return is the price rising to $M$ |
+| Perpetuity (consol) | $P = C/r$ | Limit of the formula as $T \to \infty$ |
+| Growing perpetuity | $P = C_1/(r-g)$, needs $g < r$ | Same series as the [[id:f31358d3-84a6-48c8-97a1-2847d65b48c4][dividend discount model]] for stocks |
+| Continuous compounding | $P = M e^{-rT}$ | Used in derivatives pricing; see [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns]] |
+
+* Price, Coupon and Yield
+Three facts read straight off the formula:
+
+| Price vs face value | YTM vs coupon rate | Why |
+|---|---|---|
+| At par | YTM = coupon rate | Coupons alone pay the market rate |
+| Below par (discount) | YTM > coupon rate | The coupon is below market; the price gain to par makes up the gap |
+| Above par (premium) | YTM < coupon rate | The coupon is above market; the price loss to par gives the excess back |
+
+Holding-period return over one period is coupon yield plus capital gain, $R = \frac{C}{P_t} + \frac{P_{t+1} - P_t}{P_t}$. YTM is /not/ the return you get if you sell before maturity: if rates rise, the capital loss can outweigh the coupon and the return is negative even on a default-free bond.
+
+* Interest Rate Risk and Duration
+Longer bonds move more for the same rate change, because more of their value sits in distant cash flows. Checked numerically for a 5% annual coupon bond priced at par, when the yield rises to 6%:
+
+| Maturity | Price at 5% | Price at 6% | Change | Modified duration |
+|---|---|---|---|---|
+| 2 years | 100.00 | 98.17 | −1.83% | 1.86 |
+| 10 years | 100.00 | 92.64 | −7.36% | 7.72 |
+| 30 years | 100.00 | 86.24 | −13.76% | 15.37 |
+| 10-year zero-coupon | 61.39 | 55.84 | −9.04% | 9.52 |
+
+- *Macaulay duration* is the present-value-weighted average time of the cash flows. *Modified duration* = Macaulay / (1 + r) and gives the first-order price sensitivity: $\frac{\Delta P}{P} \approx -D_{mod}\,\Delta r$.
+- A zero-coupon bond's duration equals its maturity; coupons pull duration below maturity because some money comes back early.
+- *Convexity*: the price–yield curve bends upward, so a rate fall helps more than an equal rise hurts. The 10-year bond above gains 8.11% if the yield falls to 4% but loses 7.36% if it rises to 6%. Duration alone overstates the loss and understates the gain for large moves.
+- Rate risk is not default risk. Treasuries have no default risk but a 30-year Treasury can lose more in a rate shock than a short corporate bond.
+
+* Spot, Forward and Real Rates
+*Forward rates* are implied by spot rates of different maturities. Investing for $k$ periods at once must earn the same as investing for $k-1$ periods and rolling over at the forward rate, otherwise one of them is an arbitrage:
+
+$$(1+r_k)^k = (1+r_{k-1})^{k-1}(1+f_{k-1\to k})$$
+
+Example: 1-year spot 4%, 2-year spot 5% gives a 1-year rate one year from now of $1.05^2/1.04 - 1 = 6.01\%$. An upward-sloping yield curve therefore implies forward rates above spot. Whether that forecasts rising rates or just pays a term premium for holding longer bonds is the open question that yield-curve theories argue about.
+
+*Real rate* (Fisher relation), with inflation $i$:
+
+$$1 + r_{nominal} = (1 + r_{real})(1 + i), \qquad r_{real} \approx r_{nominal} - i$$
+
+A 5% nominal yield with 3% inflation is a 1.94% real return. Inflation-indexed bonds (US TIPS, UK index-linked gilts) pay a real yield; the gap between a nominal and an indexed bond of the same maturity is the market's *breakeven inflation*.
+
+* Assumptions and Pitfalls
+- YTM assumes coupons are reinvested at the YTM itself; with falling rates realized return is lower.
+- A flat discount rate for all maturities is a simplification; precise pricing discounts each cash flow at its own spot rate.
+- Duration is a linear approximation valid for small rate moves and parallel shifts of the curve. Callable bonds and mortgage-backed securities have /negative/ convexity: when rates fall, borrowers refinance and the price gain is capped.
+- Bond prices are quoted "clean" (without accrued interest); the buyer pays the "dirty" price, clean plus coupon accrued since the last payment.

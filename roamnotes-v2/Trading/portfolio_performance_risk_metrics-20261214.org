@@ -28,8 +28,14 @@ Cumulative returns compound simple returns (~(1 + r).cumprod()~) or sum log retu
 | Sharpe ratio | $\sqrt{252}\;\dfrac{\text{mean}(r_P - r_f)}{\text{std}(r_P - r_f)}$ | Excess return per unit of total volatility |
 | Information ratio | $\sqrt{252}\;\dfrac{\text{mean}(r_P - r_B)}{\text{std}(r_P - r_B)}$ | Active return per unit of tracking error |
 | Tracking error | $\sqrt{252}\;\text{std}(r_P - r_B)$ | Risk taken relative to the benchmark |
+| Sortino ratio | $\sqrt{252}\;\dfrac{\text{mean}(r_P - r_f)}{\text{downside deviation}}$ | Like Sharpe, but only below-target returns count as risk |
+| MAR / Calmar ratio | Annual (compound) return / maximum drawdown | Return per unit of the worst loss actually lived through; popular with trend followers |
 
 - Subtract the risk-free rate per period, using the same frequency as the returns (an annual 3% is about 0.012% per trading day).
+- Subtract $r_f$ only when the strategy ties up capital that could earn it. A dollar-neutral long-short book finances its longs with the short proceeds, and an intraday strategy holds no overnight positions, so their Sharpe uses raw returns.
+- Scale by the number of periods per year: hourly returns of a strategy that only holds positions during the 6.5-hour NYSE session annualize with $\sqrt{252 \times 6.5}$.
+- Check the denominator behind any return figure: one side's capital or both for a long-short book; account equity (levered return) or position market value (unlevered return).
+- Sharpe treats upside swings as risk; that is why Sortino and MAR exist.
 - Annualizing by $\sqrt{252}$ assumes independent daily returns, like annualizing volatility. Autocorrelated returns, typical of strategies holding illiquid or smoothed-price assets, make the annualized Sharpe misleading.
 - The Sharpe ratio is the slope of the capital market line (below): the best Sharpe is the best trade-off available when you can mix the portfolio with cash.
 
@@ -56,6 +62,7 @@ Investors are paid for the time value of money ($r_f$) and for exposure to marke
 | Value at Risk (VaR) | The loss not exceeded with confidence c over a horizon: 95% 1-month VaR of $1M means a 5% chance of losing $1M or more | Says nothing about /how much/ is lost beyond it |
 | Expected shortfall (CVaR) | Mean loss in the cases worse than VaR | Captures the tail; preferred by regulators (Basel FRTB) |
 | Maximum drawdown | Largest peak-to-trough fall of cumulative wealth | What an investor actually lives through; path-dependent |
+| Drawdown duration | Longest time from a peak until wealth regains it | How long investors must wait; long durations make people abandon a strategy |
 
 *Normal VaR misjudges fat tails.* On 200,000 draws of Student-t (3 degrees of freedom) returns scaled to 1%:
 
@@ -65,6 +72,11 @@ Investors are paid for the time value of money ($r_f$) and for exposure to marke
 | 95% | 2.37% | 2.84% | |
 
 The normal model understates the far tail and overstates the moderate one, because the large tail moves inflate the standard deviation. Historical VaR in turn only knows the crashes in its sample window.
+
+* Trade-Level Measures
+Portfolio metrics judge the equity curve; these judge individual trades and the entry signal:
+- *R-multiple*: profit of a trade divided by the risk planned at entry (entry − stop). A +3R trade made three times what was risked. Expectancy in R (average R per trade) compares systems independent of position size.
+- *MAE / MFE* (maximum adverse / favorable excursion): the worst and best unrealized P&L during each trade. If winning trades rarely go below −1R before working, a stop at 1R costs little; if MFE is often far above the realized exit, the exit leaves money on the table. Comparing MFE against MAE right after entry measures how much edge the entry signal has.
 
 * Code
 #+begin_src python

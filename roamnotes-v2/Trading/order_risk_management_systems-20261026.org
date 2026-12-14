@@ -31,7 +31,7 @@ end
 * Order Management System
 The Order Management System (OMS) owns every order's life cycle: new → acknowledged → partially filled → filled, cancelled, or rejected. It is the source of truth for what is working in the market.
 - *Routing*: it hosts one *adapter* per destination, which sends orders and receives execution reports in that venue's protocol, so strategies do not care where an order goes.
-- *Execution strategies*: it can work a large parent order as many child orders over time, for example VWAP (follow the day's volume profile) or TWAP (equal slices over time), to reduce market impact. Venue choice and slicing are where [[id:7fdff970-42aa-4d49-975e-cff07eead309][Market Microstructure]] matters.
+- *Execution strategies*: it can work a large parent order as many child orders over time, for example VWAP (follow the day's volume profile) or TWAP (equal slices over time), to reduce market impact; [[id:618cee56-05e9-41a3-a4e5-ffe31fb81054][Execution Algorithms]] compares them and how their cost is measured. Venue choice and slicing are where [[id:7fdff970-42aa-4d49-975e-cff07eead309][Market Microstructure]] matters.
 
 * Risk Management System
 The Risk Management System (RMS) is a critical component: a bug or a bad parameter can send thousands of wrong orders in seconds. Knight Capital lost about $440M in 45 minutes in 2012 to a faulty deployment of its order router. US rules (SEC Rule 15c3-5) require brokers with market access to have pre-trade risk controls.

@@ -46,3 +46,4 @@ The *tick-to-trade* latency, from a market data packet arriving to the resulting
 
 * [[id:dbc6bea0-6803-45f0-8fa1-1f3aefc1731b][Low Latency Design]]
 * [[id:b5b5401b-b2aa-4366-8a62-cffc07279893][Order and Risk Management]]
+* [[id:618cee56-05e9-41a3-a4e5-ffe31fb81054][Execution Algorithms]]

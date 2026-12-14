@@ -7,3 +7,4 @@
 
 * [[id:fac02460-82e1-4da3-9ea7-702c25095669][Strategy Types]]
 * [[id:a8be299b-df31-4034-9332-355601045101][Position Sizing]]
+* [[id:3cb2fb12-2e34-436a-8bdc-15a1589d3080][Behavioral Biases]]
