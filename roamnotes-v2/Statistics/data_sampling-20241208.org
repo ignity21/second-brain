@@ -108,6 +108,11 @@ df_cluster['category'] = df_cluster['category'].cat.remove_unused_categories()
 
 df_cluster.groupby('category').sample(n=len(df_pop)//4) # 25% of the population
 #+end_src
+*** How to Form the Groups
+The two designs want opposite groupings:
+- Strata should be internally *similar* and differ from each other (e.g. by country); sampling every stratum then removes between-stratum variation from the estimate, so it is more precise than simple random sampling.
+- Clusters should each look like a *miniature population* (internally varied, similar to each other); if clusters differ systematically, the few picked ones misrepresent the rest and the estimate's variance grows.
+
 ** Examples
 *** 4 Dice
 #+begin_src python

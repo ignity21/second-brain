@@ -24,49 +24,46 @@ Each step has one core question. Move on when you can answer it in your own word
   - To fix: Population and sample variance notation is mixed up (samples also use \(\mu\) and \(\sigma\)). Move the discussion of skewness here from Discrete Distributions.
 - [ ] [[id:b80406e2-60b3-4607-9dc2-6791405020cc][Correlation]]: Does zero correlation imply that two variables are unrelated? Why does correlation not imply causation?
 
-Anki: Mean or median for skewed data; IQR outlier rule; Zero correlation; Confounders and spurious correlation.
+Anki: Mean or median for skewed data; IQR outlier rule; Zero correlation; Confounders and spurious correlation; NumPy vs pandas ddof; Correlating trending series; Pearson vs Spearman; Correlation, slope and r squared.
 
-* 2. Describe randomness: probability distributions [0/5]
-- [ ] [[id:0cd40c78-f1e1-4408-962c-f54770bf0606][Probability]]: What are the PMF, PDF, and CDF? Why is the probability of a continuous variable taking one exact value zero?
+* 2. Describe randomness: probability distributions [0/6]
+- [ ] [[id:0cd40c78-f1e1-4408-962c-f54770bf0606][Probability Rules and Random Variables]]: What are the PMF, PDF, and CDF? Why is the probability of a continuous variable taking one exact value zero? Why can mutually exclusive events not be independent, and when do variances add?
 - [ ] [[id:408f940c-5870-4c00-b54c-6d4aea4809d6][Discrete Uniform Distribution]] and [[id:0a97c486-67fb-40a4-b1ff-e1229a387064][Binomial Distribution]]: What assumptions does the binomial distribution require?
 - [ ] [[id:85ef2d1a-c912-46c7-a4b1-3af274c4fd4c][Poisson Process]] → [[id:5233b01c-750c-481c-a853-b61b48eac54c][Poisson Distribution]] → [[id:6b3723fd-b1c2-432e-9176-feaec1d9b8b5][Exponential Distribution]]: In the same Poisson process, which distribution describes the number of events per time interval, and which describes the waiting time between events? Read these together.
 - [ ] [[id:41fc96ca-d4b5-44fc-ad46-c8783a7253ff][Continuous Uniform Distribution]] and [[id:6ec38f0c-dde2-44f7-94b2-b5a7d4096a06][Normal Distribution]]: How do you derive the 68-95-99.7 rule using the CDF?
 - [ ] [[id:9a78a66a-28e8-4a94-8297-7ef16b48f72d][Log-normal Distribution]]: What kinds of quantities follow a log-normal distribution? Connect this to log returns in trading.
   - To fix: The note has examples but lacks the underlying mechanism: accumulated multiplicative factors.
+- [ ] [[id:bc49b23f-4467-484b-9e5e-462dec43d774][Choosing Probability Distributions and Their Relationships]]: Which distribution answers which question, and how do they derive from each other? Which ones are memoryless?
 
-Anki: PMF, PDF and CDF; Binomial distribution assumption; Poisson vs exponential; Exponential waiting time; 68-95-99.7 rule.
+Anki: PMF, PDF and CDF; Binomial distribution assumption; Poisson vs exponential; Exponential waiting time; 68-95-99.7 rule; Base-rate trap in Bayes' rule; Mutually exclusive vs independent events; Conditional independence vs independence; Variance of a difference; Sum of n bets vs n times one bet; Excess kurtosis default; Memoryless distributions; Poisson overdispersion; SciPy rate vs scale; SciPy negative binomial; Continuity correction.
 
 * 3. From samples to populations [0/6]
 - [ ] [[id:889cc76c-cbfa-4f3a-b4c7-7ba4acaaf8e6][Statistic Experiments]]: Why do randomized controlled experiments support causal conclusions, whereas observational studies alone generally establish associations?
 - [ ] [[id:2be62d58-9f1c-4c6e-a20e-5722a4e0c4e7][Data Sampling]] and [[id:0afb7034-f053-47d7-aea2-8d71eb45c627][Relative Error]]: When should you use stratified or cluster sampling? How does error change as sample size grows?
 - [ ] [[id:bc202bb0-0793-4e92-8316-1186e5525c97][Inferential Statistics]]: Distinguish population parameters from sample statistics and their notation; every later step relies on this.
 - [ ] [[id:4514ee9e-86ef-4f32-bfc3-151320f23d97][Sampling Distribution]] → [[id:193270c8-6738-48fb-b728-8462f10de3c5][Central Limit Theorem]]: What is the sampling distribution of the sample mean? Why is its standard deviation (the standard error) \(\sigma/\sqrt{n}\) for independent observations with common variance? This is the key step in the path.
-  - To fix: The CLT note says the sample mean has a normal distribution. State that for sufficiently large n, its distribution is approximately normal regardless of the population shape, under the usual independent, identically distributed sampling assumptions with finite variance.
-  - To fix: The Sampling Distribution table uses \(n\) for the number of samples, conflicting with its use for sample size in the standard error formula.
 - [ ] [[id:a200c616-3de2-4340-bb77-8bb77ff2980c][Bootstrap Distribution]]: How can you estimate standard error with one sample and no opportunity to sample again? What can bootstrapping not correct?
 - [ ] [[id:80cef9fb-e3b0-4903-85a9-ca96efd96428][Degrees of Freedom]]: Why does sample variance divide by n − 1?
 
-Anki: Experiments vs observational studies; Cross-sectional study confounding; Stratified vs cluster sampling; Systematic sampling pitfall; Central limit theorem and standard error; Bootstrap procedure; What bootstrapping cannot fix; Population standard deviation from the bootstrap; Why the sample variance divides by n − 1.
+Anki: Experiments vs observational studies; Cross-sectional study confounding; Stratified vs cluster sampling; Forming strata vs clusters; Standard error under dependence; What the CLT does and does not say; Systematic sampling pitfall; Central limit theorem and standard error; Bootstrap procedure; What bootstrapping cannot fix; Population standard deviation from the bootstrap; Why the sample variance divides by n − 1.
 
 * 4. Inference I: interval estimation [0/2]
 - [ ] [[id:e671c7ff-b03d-47a3-aa8a-91277e0e80c3][Z-Distribution]]: Why standardize? Where does the value 1.96 for 95% come from?
 - [ ] [[id:fd7b8935-0094-403b-ac49-a61c8df0a733][Confidence Intervals]]: What does 95% refer to in a 95% confidence interval? How do the percentile and standard error methods differ?
-  - To fix: The opening description as values within one standard deviation of the mean is inaccurate. Explain confidence level as the long-run proportion of intervals that cover the true parameter under repeated sampling.
 
-Anki: Two ways to get a confidence interval; Margin of error.
+Anki: Two ways to get a confidence interval; Margin of error; Meaning of a 95% confidence interval; z or t interval with an estimated sigma.
 
 * 5. Inference II: hypothesis testing [0/6]
-- [ ] [[id:61297403-6903-4513-90c7-2b5fc0b49e11][Hypothesis Testing]]: What are the four steps of a test? What are Type I and Type II errors?
+- [ ] [[id:61297403-6903-4513-90c7-2b5fc0b49e11][Hypothesis Testing]]: What are the four steps of a test? What are Type I and Type II errors? What drives power, and why report an effect size with the p-value?
   - To fix: The note writes \(H_0\) as \(\mu_1\approx\mu_2\) and defines it using whether \(\mu_2\) falls in the rejection region, which confuses parameters with the test statistic. The listed common \(\alpha\) value of 0.2 is unusual.
 - [ ] [[id:4946fa5a-e743-4270-bee9-82e029890d7c][P-Values]]: What probability does a p-value describe? Why is it not the probability that \(H_0\) is true?
 - [ ] [[id:3c158478-8d52-4fa3-9262-f0267d6c48c8][Z-Test]]: How do critical values differ between one-tailed and two-tailed tests?
   - To fix: “The variances are known (use bootstrapping)” is contradictory: known variances need no estimation; bootstrap estimation of standard error is a different approach. The “Two Proportion Z-Test” section is empty.
 - [ ] [[id:1bf89458-2878-4fbf-a0b9-9a59a8fdc486][T-Distribution]] → [[id:7c802e9e-8fc0-41fd-8078-1e09ee72378f][T-Test]]: When should a t-test replace a z-test? How do you choose between paired and two-sample t-tests?
-  - To fix: The one-sample t-test should use the sample standard deviation directly instead of bootstrapping to obtain \(\hat\sigma\). “Compare with Z-Test” should distinguish known population \(\sigma\) from estimation using the sample. The two-sample standard error uses Welch’s form, but the degrees of freedom are \(n_1+n_2-2\), from the pooled-variance form; these do not match.
 - [ ] [[id:ac892808-1336-492f-9992-63cb00ea646a][Chi-squared Distribution]]: What kinds of questions do chi-squared tests answer?
 - [ ] [[id:802be368-002c-4591-b6a9-3f14c71f0467][ANOVA]]: Why avoid pairwise t-tests when comparing three or more groups? What comes after a significant ANOVA?
 
-Anki: Definition of the p-value; Type I and Type II errors; One-tailed vs two-tailed critical values; t-distribution vs normal; Choosing a test; Paired vs two-sample t-test; Two-sample t statistic; Uses of the chi-squared distribution; After a significant ANOVA.
+Anki: Definition of the p-value; Type I and Type II errors; One-tailed vs two-tailed critical values; t-distribution vs normal; Choosing a test; Paired vs two-sample t-test; Two-sample t statistic; Uses of the chi-squared distribution; After a significant ANOVA; Drivers of statistical power; Statistical vs practical significance; Peeking at p-values; Pooled vs Welch t-test; Paired vs independent design; ANOVA F ratio; ANOVA with unequal variances.
 
 * 6. Apply the concepts in Python [0/2]
 Optional: complete the first five stages before this one.

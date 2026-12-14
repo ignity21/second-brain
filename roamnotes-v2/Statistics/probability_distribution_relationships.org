@@ -1,0 +1,86 @@
+:PROPERTIES:
+:ID:       bc49b23f-4467-484b-9e5e-462dec43d774
+:ROAM_ALIASES: "概率分布的选择与关系"
+:VERIFIED_WITH: SciPy 1.18.1 (2026-12-14)
+:END:
+#+title: Choosing Probability Distributions and Their Relationships
+#+filetags: :Probability:Statistics:Math:
+
+* Which Distribution Models What
+Pick by the question being asked, not by the data's shape alone.
+
+| Question | Distribution | Parameters | Mean | Variance |
+|---|---|---|---|---|
+| One yes/no trial | Bernoulli | $p$ | $p$ | $p(1-p)$ |
+| Successes in $n$ independent trials | Binomial | $n, p$ | $np$ | $np(1-p)$ |
+| Trials until the first success | Geometric | $p$ | $1/p$ | $(1-p)/p^2$ |
+| Trials until the $k$-th success | Pascal (negative binomial) | $k, p$ | $k/p$ | $k(1-p)/p^2$ |
+| Events in a fixed interval at a constant rate | Poisson | $\lambda$ | $\lambda$ | $\lambda$ |
+| Waiting time until the next event | Exponential | rate $\lambda$ | $1/\lambda$ | $1/\lambda^2$ |
+| Waiting time until the $n$-th event | Erlang (Gamma with integer shape) | $n, \lambda$ | $n/\lambda$ | $n/\lambda^2$ |
+| Equal chance anywhere in $[a, b]$ | Continuous uniform | $a, b$ | $(a+b)/2$ | $(b-a)^2/12$ |
+| Sum of many small independent effects | Normal | $\mu, \sigma^2$ | $\mu$ | $\sigma^2$ |
+| Product of many small independent positive factors | Log-normal | $\mu, \sigma$ of $\ln X$ | $e^{\mu+\sigma^2/2}$ | $(e^{\sigma^2}-1)e^{2\mu+\sigma^2}$ |
+
+- Poisson has mean = variance. Count data with variance well above the mean (overdispersion, e.g. order arrivals that cluster) is not Poisson; a negative binomial is the usual fallback.
+- Log-normal is why prices are modeled through log returns: the log of a product of growth factors is a sum, which the CLT pushes toward normal.
+
+* Relationships
+#+begin_src plantuml :file images/probability_distribution_relationships.png
+@startuml
+left to right direction
+rectangle "Bernoulli(p)" as Be
+rectangle "Binomial(n, p)" as Bi
+rectangle "Geometric(p)" as Ge
+rectangle "Pascal(k, p)" as Pa
+rectangle "Poisson(λ)" as Po
+rectangle "Exponential(λ)" as Ex
+rectangle "Erlang(n, λ)" as Er
+rectangle "Normal(μ, σ²)" as No
+rectangle "Log-normal" as Ln
+Be --> Bi : sum of n
+Be --> Ge : trials to 1st success
+Ge --> Pa : sum of k
+Bi --> Po : n large, p small\nλ = np
+Po --> Ex : gaps between events
+Ex --> Er : sum of n
+Ge ..> Ex : continuous analogue\n(both memoryless)
+Bi --> No : n large\n(continuity correction)
+Po --> No : λ large
+No --> Ln : exp(X)
+@enduml
+#+end_src
+
+#+RESULTS:
+[[file:images/probability_distribution_relationships.png]]
+
+- Poisson counts and exponential gaps describe the same [[id:85ef2d1a-c912-46c7-a4b1-3af274c4fd4c][Poisson Process]]: "how many events in $t$" vs "how long until the next one".
+- Pascal's CDF is a binomial tail: "the $k$-th success occurs by trial $x$" equals "at least $k$ successes in $x$ trials". Hence the name negative binomial.
+
+* Memorylessness
+$P(X>s+t\mid X>s)=P(X>t)$: having waited $s$ changes nothing about the remaining wait. Only the geometric (discrete) and exponential (continuous) distributions have this property.
+- Consequence: under a Poisson arrival model, the expected time to the next event is $1/\lambda$ no matter how long it has been since the last one. If real waiting times do depend on elapsed time (e.g. component wear, order book refill after a sweep), the exponential model is wrong.
+
+* Approximations
+| Approximation | Rule of thumb | Note |
+|---|---|---|
+| Binomial → Poisson($np$) | $n$ large, $p$ small (e.g. $n\ge 100$, $np\le 10$) | Rare events; e.g. $B(1000, 0.003)$ vs $Po(3)$ at 3: 0.2244 vs 0.2240 |
+| Binomial → Normal($np$, $np(1-p)$) | $np$ and $n(1-p)$ both $\gtrsim 10$ | Apply a continuity correction: $P(X\le 18)\approx\Phi\left(\frac{18.5-\mu}{\sigma}\right)$ |
+| Poisson → Normal($\lambda$, $\lambda$) | $\lambda$ large ($\gtrsim 20$) | Continuity correction as above |
+
+Continuity correction matters at moderate $n$: for $B(40, 0.5)$, exact $P(X\le 18)=0.318$; normal with correction 0.318, without 0.264.
+
+* Pitfalls
+SciPy parameterizations differ from textbook notation, and AI-written code often gets them wrong.
+
+| Distribution | SciPy | Trap |
+|---|---|---|
+| Normal | ~norm(loc=μ, scale=σ)~ | ~scale~ is the standard deviation, not the variance |
+| Exponential | ~expon(scale=1/λ)~ | No rate argument; passing λ as ~scale~ inverts the mean |
+| Geometric | ~geom(p)~ | Counts trials, support starts at 1 (~pmf(0) == 0~) |
+| Negative binomial | ~nbinom(k, p)~ | Counts *failures* before the $k$-th success, so its mean is $k(1-p)/p$, not the Pascal mean $k/p$; add $k$ to convert |
+| Erlang / Gamma | ~gamma(a=n, scale=1/λ)~ | Same rate-vs-scale trap as exponential |
+| Discrete uniform | ~randint(low, high)~ | ~high~ is exclusive |
+| Continuous uniform | ~uniform(loc=a, scale=b-a)~ | Second argument is the width, not the upper bound |
+
+- For tail probabilities use ~sf(x)~ instead of ~1 - cdf(x)~: ~norm.sf(10)~ is 7.6e-24, while ~1 - norm.cdf(10)~ rounds to 0.

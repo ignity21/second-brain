@@ -5,8 +5,20 @@
 #+filetags: :Python:Statistics:
 
 * Idea
-One way to quantify sampling *distribution* and bootstrap *distribution*:
-- "Values with one standard deviation of the mean"
+A confidence interval is $\text{estimate}\pm\text{critical value}\times SE$, built from the sampling (or bootstrap) distribution of the statistic.
+- The 95% is a property of the *procedure*: if the sampling were repeated many times, about 95% of the intervals built this way would cover the true parameter.
+- It is not "a 95% probability that $\mu$ lies in this particular interval": once computed, the interval either covers $\mu$ or not. (That reading belongs to a Bayesian credible interval.)
+- A wider interval means less precision. Width shrinks like $1/\sqrt n$ and grows with the confidence level.
+
+* z or t Critical Value
+| Situation | Interval for the mean |
+|---|---|
+| $\sigma$ known (rare), or large $n$ | $\bar x\pm z_{\alpha/2}\,\sigma/\sqrt n$; $z_{0.025}=1.96$ |
+| $\sigma$ estimated by the sample sd $s$ | $\bar x\pm t_{\alpha/2,\,n-1}\,s/\sqrt n$ |
+
+- Plugging $s$ into the z formula undercovers at small $n$: with normal data and $n=10$, a "95%" z-interval using $s$ covers about 92%. The t critical value ($t_{0.025,9}=2.26$) widens the interval to pay for estimating $\sigma$.
+- The t-interval still assumes roughly normal data or a large $n$; with strongly skewed data at small $n$ its coverage also falls short, and a bootstrap interval is a safer check.
+- ~scipy.stats.t.interval(0.95, df=n-1, loc=xbar, scale=s/np.sqrt(n))~ gives the bounds directly.
 
 * Calculating CI
 ** Quantile Method

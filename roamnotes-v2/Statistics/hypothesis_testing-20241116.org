@@ -4,6 +4,19 @@
 #+title: Hypothesis Testing
 #+filetags: :Python:DataScience:Math:Statistics:
 
+* TOC :TOC_1:
+- [[#steps][Steps]]
+- [[#concepts][Concepts]]
+- [[#define-hypothesis][Define Hypothesis]]
+- [[#choose-the-appropriate-test-2-groups][Choose the Appropriate Test (2 Groups)]]
+- [[#power-and-sample-size][Power and Sample Size]]
+- [[#statistical-vs-practical-significance][Statistical vs Practical Significance]]
+- [[#pitfalls][Pitfalls]]
+- [[#p-values][P-Values]]
+- [[#z-test][Z-Test]]
+- [[#t-test][T-Test]]
+- [[#anova][ANOVA]]
+
 * Steps
 1. [[Define Hypothesis][Define null(H0) and alternative(H1) hypothesis]]
 2. [[Choose Test][Choose the appropriate statistical test]]
@@ -54,6 +67,30 @@ The significance level of a hypothesis test is the threshold point of "beyond a 
 |                  | actual \(H_{0}\)             | actual \(H_{A}\)              |
 | chosen \(H_{0}\) | Correct                      | False negative(Type II Error) |
 | chosen \(H_{A}\) | False positive(Type I Error) | Correct                       |
+
+* Power and Sample Size
+- $\alpha=P(\text{reject }H_0\mid H_0\text{ true})$, $\beta=P(\text{retain }H_0\mid H_A\text{ true})$, *power* $=1-\beta$: the chance of detecting an effect that really exists. $\beta$ is only defined for a specific effect size under $H_A$.
+- Power rises with a larger true effect, larger $n$, smaller noise $\sigma$, a larger $\alpha$, and a one-tailed test in the right direction.
+- Plan $n$ *before* collecting data: fix $\alpha$, the target power (usually 0.8) and the smallest effect worth detecting. For a two-sample t-test, $n\approx 16/d^2$ per group at $\alpha=0.05$, power 0.8 ($d=0.5$ gives 64; exact 63.8).
+- Small effects on rates are expensive: detecting a conversion change from 10% to 11% needs about 14,700 users per group.
+- An underpowered test that finds nothing is not evidence of no effect; one that does find something tends to overstate the effect size.
+- ~statsmodels.stats.power~ (~TTestIndPower~, ~NormalIndPower~ with ~proportion_effectsize~) solves for any one of $n$, effect size, $\alpha$ and power.
+
+* Statistical vs Practical Significance
+A p-value says whether an effect is distinguishable from noise, not whether it matters; with a big enough $n$ any tiny difference is "significant". Report an effect size and a confidence interval alongside the p-value.
+
+| Effect size | Formula | Used with |
+|---|---|---|
+| Cohen's $d$ | $\frac{\bar x-\mu_0}{s}$, $\frac{\bar x_D}{s_D}$ or $\frac{\bar x_1-\bar x_2}{s_p}$ | One-sample, paired, two-sample t-tests; difference in sd units (0.2 / 0.5 / 0.8 are the conventional small / medium / large) |
+| $r^2$ | $\frac{t^2}{t^2+df}$ | t-tests; share of variance explained by group membership |
+| $\eta^2$ | $\frac{SS_{between}}{SS_{total}}$ | ANOVA |
+
+Before trusting a result, ask: what exactly was measured, how big is the effect, can chance be ruled out (p-value, CI), and can alternative explanations (confounders, see [[id:889cc76c-cbfa-4f3a-b4c7-7ba4acaaf8e6][Statistic Experiments]]) be ruled out.
+
+* Pitfalls
+- Peeking: checking the p-value repeatedly and stopping when it dips below $\alpha$ inflates the Type I error well above $\alpha$ (simulation: 10 looks at $\alpha=0.05$ give about 20% false positives). Fix $n$ in advance or use a sequential method designed for it.
+- Choosing one-tailed after seeing the direction of the data doubles the effective $\alpha$.
+- Testing many hypotheses (strategies, metrics, segments) and reporting the best one: the chance of at least one false positive grows quickly; correct for multiple comparisons (Bonferroni, Holm) or validate out of sample.
 
 * [[id:4946fa5a-e743-4270-bee9-82e029890d7c][P-Values]]
 * [[id:3c158478-8d52-4fa3-9262-f0267d6c48c8][Z-Test]]

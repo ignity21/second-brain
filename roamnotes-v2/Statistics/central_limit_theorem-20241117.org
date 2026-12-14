@@ -5,8 +5,14 @@
 #+filetags: :Statistics:Math:
 
 * Definition
-The Distribution of sample means is normal distribution.
+For i.i.d. observations with finite variance $\sigma^2$, the distribution of the sample mean is *approximately* normal for large enough $n$, whatever the population shape: $\bar X\approx N(\mu, \sigma^2/n)$.
 - $SE=\frac{\sigma}{\sqrt{n}}$ the std of sample means
+- The theorem is about the sample mean (or sum), not about the data: the data stay as skewed as they were.
+
+** How Large Is Large Enough
+- "$n\ge 30$" is a rule of thumb for mildly skewed data. Strong skew or heavy tails need far more: for exponential data with $n=10$, a nominal 95% t-interval covers the true mean only about 90% of the time.
+- Infinite variance (e.g. Cauchy, or very heavy power-law tails) breaks the theorem: the mean never settles to a normal shape.
+- Dependent observations (autocorrelated returns, clustered users) break it in the form above: the mean may still be near-normal, but its SE is no longer $\sigma/\sqrt n$.
 
 ** Example
 - Mean of sample means

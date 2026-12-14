@@ -6,13 +6,29 @@
 
 * Overview
 - Sampling Distribution :: Distribution of sample *statistic of interest* (mean here)
-| $X_i$                | Variable in Sample i        |
-| $\bar{X_i}$          | sample mean                 |
-| $n$                  | number of samples           |
-| $M$                  | mean of sample means        |
-| $SE$(Standard Error) | standard deviation of means |
+| $X_1,\dots,X_n$       | the $n$ observations in one sample   |
+| $\bar{X}$             | sample mean, itself a random variable |
+| $n$                   | sample size                          |
+| $k$                   | number of repeated samples drawn     |
+| $M$                   | mean of the $k$ sample means         |
+| $SE$ (Standard Error) | standard deviation of sample means   |
 
-- $M=\frac{1}{n}\sum_{i=1}^{n}\bar{X_i}$
+- $M=\frac{1}{k}\sum_{j=1}^{k}\bar{X}_j$
 - Ratio of $\sigma$ to $SE$: $\frac{\sigma}{SE}=\sqrt{n}$
+
+* Why the Standard Error Is \(\sigma/\sqrt{n}\)
+For independent observations with common mean $\mu$ and variance $\sigma^2$:
+- $E[\bar X]=\frac{1}{n}\sum E[X_i]=\mu$: the sample mean is unbiased.
+- $Var(\bar X)=\frac{1}{n^2}\sum Var(X_i)=\frac{\sigma^2}{n}$: the variance of a sum of independent terms is the sum of variances (see [[id:0cd40c78-f1e1-4408-962c-f54770bf0606][Probability Rules and Random Variables]]).
+- Precision grows like $\sqrt n$: halving the SE needs four times the data.
+
+** When the Formula Breaks
+The $\sigma/\sqrt n$ step needs *independence*. With positively correlated observations the covariance terms are positive and the true SE is larger, so tests become overconfident.
+
+| Situation | Effect |
+|---|---|
+| Autocorrelated series (overlapping-window returns, AR(1) with $\phi>0$) | For AR(1), SE is inflated by about $\sqrt{(1+\phi)/(1-\phi)}$; at $\phi=0.5$ the naive SE is about 1.7 times too small (simulation: 0.100 vs 0.058) |
+| Clustered data (repeated events per user in an A/B test, trades per day) | Effective sample size is closer to the number of clusters than the number of rows; randomize and analyze at the user / cluster level |
+| Volatility clustering in returns | i.i.d. SE understates uncertainty; use Newey–West (HAC) or block-bootstrap standard errors |
 
 * [[id:193270c8-6738-48fb-b728-8462f10de3c5][Central Limit Theorem]]

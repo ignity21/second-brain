@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       7c802e9e-8fc0-41fd-8078-1e09ee72378f
+:VERIFIED_WITH: SciPy 1.18.1, pingouin 0.7.0 (2026-12-14)
 :END:
 #+title: T-Test
 #+filetags: :Statistics:Math:
@@ -9,11 +10,11 @@
 - [[#types][Types]]
 - [[#one-sample-t-test][One-sample t-test]]
 - [[#two-sample-t-test][Two Sample t-test]]
-  - [[#calculating-se][Calculating SE]]
+  - [[#pooled-vs-welch][Pooled vs Welch]]
   - [[#t-statistic][T Statistic]]
-  - [[#degree-of-freedom][Degree of Freedom]]
   - [[#calculating-p-values][Calculating P-values]]
 - [[#paired-sample-t-test][Paired Sample t-test]]
+  - [[#paired-or-independent][Paired or Independent]]
 - [[#examples][Examples]]
   - [[#two-sample-right-tailed][Two Sample Right-tailed]]
   - [[#paired-sample-left-tailed][Paired Sample Left-tailed]]
@@ -28,15 +29,15 @@
 - Paired sample t-test :: test the difference of means between two measurements of the same subject.
 
 * One-sample t-test
-Since we don't know the population standard deviation $\sigma$, we use sample standard deviation $\hat\sigma$ to calculate $SE$. (use bootstrapping)
-- It's more prone to error.
+Since we don't know the population standard deviation $\sigma$, we plug the sample standard deviation $s$ directly into $SE=s/\sqrt n$ (no bootstrap needed).
+- The extra uncertainty from estimating $\sigma$ is what the t-distribution accounts for.
 - It's more spread out and thicker in the tails than a normal distribution.
 [[file:../assets/Statistics/t-Distribution.png]]
-$$t=\frac{\hat\mu-\mu_0}{\hat\sigma/\sqrt{n}}$$
+$$t=\frac{\bar x-\mu_0}{s/\sqrt{n}},\quad df=n-1$$
 - $\mu_0$ is some specified value.
 - $H_0$: $\mu = \mu_0$
 - $H_A$: $\mu < \mu_0$, $\mu > \mu_0$, $\mu \neq \mu_0$
-  - Cohen's d: $d=\frac{\hat\mu-\mu_0}{\hat\sigma}$
+  - Cohen's d: $d=\frac{\bar x-\mu_0}{s}$
 
 * Two Sample t-test
 - \(H_{0}\): \(\mu_{1} - \mu_{2} = 0\)
@@ -47,23 +48,27 @@ $$t=\frac{\hat\mu-\mu_0}{\hat\sigma/\sqrt{n}}$$
 - \(t=\frac{\text{diff in sample stats}-\text{diff in pop stats}}{\text{standard error}}\)
   - \(t=\frac{(\bar{x}_{1} - \bar{x}_{2}) - (\mu_{1} - \mu_{2})}{SE(\bar{x}_{1} - \bar{x}_{2})}\)
   - Assume \(H_{0}\) is True: \(t=\frac{(\bar{x}_{1} - \bar{x}_{2})}{SE(\bar{x}_{1} - \bar{x}_{2})}\)
-** Calculating SE
-  - Bootstrapping is a good option
-  - Easier way to use an *approximation*: \(SE(\bar{x}_{1} - \bar{x}_{2})\approx\sqrt{\frac{s^{2}_{1}}{n_{1}}+\frac{s^{2}_{2}}{n_{2}}}\)
-    - \(s\) is the std of the variable
-    - \(n\) is the sample size (num of observations/rows in sample)
+** Pooled vs Welch
+The two-sample test comes in two versions that differ in the standard error and the degrees of freedom; mixing one's SE with the other's df is a common mistake.
+
+| | Pooled (Student) | Welch |
+|---|---|---|
+| Assumes | Equal population variances | Nothing about variances |
+| SE | $s_p\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}$, $s_p^2=\frac{(n_1-1)s_1^2+(n_2-1)s_2^2}{n_1+n_2-2}$ | $\sqrt{\frac{s_1^2}{n_1}+\frac{s_2^2}{n_2}}$ |
+| df | $n_1+n_2-2$ | Welch–Satterthwaite approximation (non-integer, at most $n_1+n_2-2$) |
+| When | Variances known to be similar and sizes balanced | Default choice; loses little power when variances are equal |
+
+- Pooled fails badly when the smaller group has the larger variance: with $n=(40, 10)$ and sd $=(1, 4)$ under a true $H_0$, the pooled test rejects 29% of the time at $\alpha=0.05$; Welch rejects 5.5%.
+- ~scipy.stats.ttest_ind~ defaults to ~equal_var=True~ (pooled); pass ~equal_var=False~ for Welch. ~pingouin.ttest~ defaults to ~correction='auto'~, which uses Welch when the sample sizes differ.
 
 ** T Statistic
-\[t=\frac{(\bar{x}_{1} - \bar{x}_{2})}{\sqrt{\frac{s^{2}_{1}}{n_{1}}+\frac{s^{2}_{2}}{n_{2}}}}\]
-
-** Degree of Freedom
-\[DF=n_{1} + n_{2} - 2\]
-- because we know two sample statistics, the means for each group.
+$$t=\frac{(\bar{x}_{1} - \bar{x}_{2})-0}{SE}$$
+with the SE and df of the chosen version.
 
 ** Calculating P-values
 - left-tailed: ~p_value = t.cdf(t_stat, df)~
-- right-tailed: ~p_value = 1 - t.cdf(t_stat, df)~
-- two-tailed: use critical value
+- right-tailed: ~p_value = t.sf(t_stat, df)~ (same as ~1 - t.cdf~, more accurate in the far tail)
+- two-tailed: ~p_value = 2 * t.sf(abs(t_stat), df)~
 
 * Paired Sample t-test
 - Dependent t-test
@@ -74,6 +79,15 @@ $$t=\frac{\hat\mu-\mu_0}{\hat\sigma/\sqrt{n}}$$
 - \(H_{A}\): \(\mu_{diff}<0\) left-tailed
 - \(t=\frac{\bar{x}_{diff}-\mu_{diff}}{\sqrt{\frac{s^{2}_{diff}}{n_{diff}}}}\)
   - \(df=n_{diff} - 1\): only have one statistic
+
+** Paired or Independent
+| | Paired (within-subject) | Independent (between-subject) |
+|---|---|---|
+| Design | Same units measured twice (before / after, two conditions) | Different units in each group |
+| Strength | Removes between-unit variation, so more power with fewer units | No carry-over; units can be randomized to groups |
+| Weakness | Carry-over and order effects: the first measurement can change the second | Needs more units for the same power |
+
+- Analyzing paired data with an independent test throws away the pairing and usually loses power; treating independent groups as paired is simply wrong.
 
 * Examples
 ** Two Sample Right-tailed
@@ -96,10 +110,18 @@ t_numerator = xbar.loc['child'] - xbar.loc['adult']
 t_denominator = np.sqrt(s.loc['child']**2/n.loc['child'] + s.loc['adult']**2/n.loc['adult'])
 t_stat = t_numerator / t_denominator
 
-degrees_of_freedom = n.loc['child'] + n.loc['adult'] - 2
+# Welch SE pairs with the Welch-Satterthwaite df, not n1 + n2 - 2
+v1 = s.loc['child']**2 / n.loc['child']
+v2 = s.loc['adult']**2 / n.loc['adult']
+degrees_of_freedom = (v1 + v2)**2 / (v1**2 / (n.loc['child'] - 1) + v2**2 / (n.loc['adult'] - 1))
 
-p_value = 1 - stats.t.cdf(t_stat, df=degrees_of_freedom)
+p_value = stats.t.sf(t_stat, df=degrees_of_freedom)
 # if p_value < 0.05, we reject the null hypothesis
+
+# same test in one call
+groups = stack_overflow.groupby('age_first_code_cut')['converted_comp']
+stats.ttest_ind(groups.get_group('child'), groups.get_group('adult'),
+                equal_var=False, alternative='greater')
 #+end_src
 
 ** Paired Sample Left-tailed
@@ -118,6 +140,5 @@ p_value = t.cdf(t_stat, df=degrees_of_freedom)
 
 - The paired t-test in one call: [[id:ffde831f-5883-4dd5-b406-caa135d0e53b][pingouin]]
 * Compare with [[id:3c158478-8d52-4fa3-9262-f0267d6c48c8][Z-Test]]
-- z-statistic: needed when using one sample statistic to estimate a population parameter
-- t-statistic: needed when using multiple sample statistics to estimate a population parameter
-  - e.g. use a sample standard deviation to estimate a SE
+- z-test: the population $\sigma$ is known, or $n$ is large enough that estimating it hardly matters.
+- t-test: $\sigma$ is estimated from the sample. The t-distribution has fatter tails to pay for that estimate and converges to the normal as $df$ grows; at large $n$ the two give nearly the same answer.

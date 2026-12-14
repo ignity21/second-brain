@@ -1,8 +1,17 @@
 :PROPERTIES:
 :ID:       802be368-002c-4591-b6a9-3f14c71f0467
+:VERIFIED_WITH: pingouin 0.7.0 (2026-12-14)
 :END:
 #+title: ANOVA
 #+filetags: :Python:Statistics:
+
+* TOC :TOC_1:
+- [[#overview][Overview]]
+- [[#f-ratio-model][F-ratio Model]]
+- [[#assumptions][Assumptions]]
+- [[#post-hoc-comparisons][Post-hoc Comparisons]]
+- [[#number-of-groups-issue][Number of Groups Issue]]
+- [[#example][Example]]
 
 * Overview
 - ANOVA(Analysis of variance)
@@ -10,6 +19,28 @@
 - \(p_{value}<\alpha\) means that at least two of the categories have significant differences.
   - But it doesn't tell us which two categories they are.
   - Need to conduct all pair tests to identify. ~pingouin.pairwise_tests~
+
+* F-ratio Model
+ANOVA compares the spread *between* group means with the spread *within* groups:
+$$F=\frac{MS_{between}}{MS_{within}}=\frac{\sum_i n_i(\bar x_i-\bar x_G)^2/(k-1)}{\sum_i\sum_j(x_{ij}-\bar x_i)^2/(N-k)}$$
+- $k$ groups, $N$ observations in total, $\bar x_G$ the grand mean. $SS_{total}=SS_{between}+SS_{within}$ and $df_{total}=N-1$.
+- Under $H_0$ (all means equal) both mean squares estimate the same noise variance, so $F\approx 1$; a large $F$ means the group means are further apart than noise explains.
+- Effect size: $\eta^2=SS_{between}/SS_{total}$, the share of total variation explained by group membership.
+- With two groups, one-way ANOVA is the pooled t-test: $F=t^2$.
+
+* Assumptions
+| Assumption | If violated |
+|---|---|
+| Independent observations | No fix inside ANOVA; change the design or model the dependence |
+| Roughly normal residuals in each group | Robust at moderate group sizes; for small skewed groups use Kruskal–Wallis (rank-based) |
+| Equal variances across groups | Use Welch's ANOVA (~pingouin.welch_anova~), especially with unequal group sizes |
+
+* Post-hoc Comparisons
+| Method | Controls | Use when |
+|---|---|---|
+| Bonferroni / Holm | Family-wise error over any set of tests | Few planned comparisons; Holm is uniformly more powerful than Bonferroni |
+| Tukey HSD (~pingouin.pairwise_tukey~) | Family-wise error over all pairwise mean differences | Equal variances, all pairs of interest |
+| Games–Howell (~pingouin.pairwise_gameshowell~) | Same, without equal variances | After Welch's ANOVA |
 
 * Number of Groups Issue
 [[file:images/screenshots/Overview/2024-12-23_22-14-07_screenshot.png]]

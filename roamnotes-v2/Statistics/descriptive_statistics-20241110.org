@@ -45,6 +45,16 @@
 - *n-1* for *sample variance*, ~ddof=1~
 - ~np.var(series, ddof=0)~
 
+*** ddof Defaults Differ
+| Call | Default divisor |
+|---|---|
+| ~np.var~, ~np.std~ | $n$ (~ddof=0~) |
+| pandas ~Series.var~, ~.std~, ~DataFrame.cov~ | $n-1$ (~ddof=1~) |
+| ~np.cov~ | $n-1$ (~bias=False~) |
+| ~statistics.variance~ / ~pvariance~ | $n-1$ / $n$ |
+
+The same data give different answers in NumPy and pandas: ~[1, 2, 3, 4]~ has ~np.var~ 1.25 but pandas ~var()~ 1.667. Pass ~ddof~ explicitly.
+
 ** Standard Deviation
 - Symbol: $\sigma$
 - Square root of variance

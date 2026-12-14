@@ -4,6 +4,23 @@
 #+title: Correlation
 #+filetags: :Statistics:Math:
 
+* TOC :TOC_2:
+- [[#correlation-coefficient][Correlation Coefficient]]
+  - [[#confounding-phenomenon][Confounding Phenomenon]]
+- [[#calculating-correlations][Calculating Correlations]]
+  - [[#pearson-product-moment-correlation-r][Pearson Product-moment Correlation (r)]]
+  - [[#pearson-spearman-or-kendall][Pearson, Spearman or Kendall]]
+  - [[#non-linear-relationship][Non-linear Relationship]]
+- [[#correlation-and-regression][Correlation and Regression]]
+- [[#testing-a-correlation][Testing a Correlation]]
+- [[#pitfalls][Pitfalls]]
+- [[#categorical-relationships][Categorical Relationships]]
+  - [[#kde-plots][KDE Plots]]
+  - [[#scatter-plots][Scatter Plots]]
+- [[#python-examples][Python Examples]]
+  - [[#calculating-correlation][Calculating Correlation]]
+  - [[#visualizing-relationships][Visualizing Relationships]]
+
 * Correlation Coefficient
 - Quantifies the *linear relationship* between two variables
 - Number between -1 and 1
@@ -22,10 +39,17 @@
 ** Pearson Product-moment Correlation (r)
 \[r=\frac{1}{n}\sum_{i=1}^{n}\frac{(x_{i}-\bar{x})(y_{i}-\bar{y})}{\sigma_{x}\times\sigma_{y}}\]
 - Most common
-- Some variations on this formula:
+- Equivalently $r=\frac{cov(x,y)}{s_x s_y}$: covariance rescaled to be unit-free. Covariance alone depends on the units, so its size says nothing about strength.
 
-*** Kendall's Tau
-*** Spearman's Rho
+** Pearson, Spearman or Kendall
+| Coefficient | Measures | Use when |
+|---|---|---|
+| Pearson $r$ | Linear association of the values | Relationship roughly linear, no extreme outliers |
+| Spearman $\rho$ | Pearson on the ranks: any monotonic association | Monotonic but curved, ordinal data, or outliers |
+| Kendall $\tau$ | Share of concordant minus discordant pairs | Small samples or many ties; easier to interpret as a probability; usually smaller in magnitude than $\rho$ |
+
+- Example $x=10..19$, $y=[2,1,4,5,8,12,18,25,96,48]$: Pearson 0.76 (dragged by 96), Spearman 0.98, Kendall 0.91.
+- ~df.corr(method='spearman')~ / ~'kendall'~; ~scipy.stats.pearsonr~, ~spearmanr~, ~kendalltau~ also return a p-value.
 
 ** Non-linear Relationship
 Using transformer to make relationship linear
@@ -48,6 +72,21 @@ plt.show()
 #+end_src
 
 [[file:images/screenshots/High_Skewed_Relationship/2024-11-18_09-58-15_screenshot.png]]
+
+* Correlation and Regression
+- The least-squares slope of $y$ on $x$ is $b=\frac{cov(x,y)}{s_x^2}=r\frac{s_y}{s_x}$, and the intercept $a=\bar y-b\bar x$. Correlation is the slope after standardizing both variables.
+- $r^2$ (coefficient of determination) is the share of the variance in $y$ explained by the linear fit on $x$; $r=0.5$ explains only 25%.
+- Regressing $y$ on $x$ and $x$ on $y$ gives different lines; $r$ is symmetric, the slope is not.
+
+* Testing a Correlation
+- $H_0$: population correlation $\rho=0$. Under $H_0$ (and roughly normal data), $t=\frac{r\sqrt{n-2}}{\sqrt{1-r^2}}$ follows a t-distribution with $n-2$ df; this is the p-value ~pearsonr~ reports.
+- With large $n$ a tiny $r$ becomes significant; judge the size of $r$ (or $r^2$), not just the p-value.
+
+* Pitfalls
+- Correlating trending series: two *independent* random walks of length 500 show $|r|>0.5$ about 40% of the time (median $|r|\approx 0.4$); their increments show $|r|\approx 0.03$. Correlate returns or changes, not price levels.
+- Zero correlation does not mean unrelated: $y=x^2$ on symmetric $x$ gives $r\approx 0$. Plot first.
+- Covariance ddof: ~np.cov~ divides by $n-1$ by default, unlike ~np.var~ (see [[id:925a0f11-b567-4e43-a9a7-41006a814c33][Descriptive Statistics]]).
+- Correlation estimated on one period need not hold in another; asset correlations tend to rise in sell-offs, exactly when diversification is needed.
 
 * Categorical Relationships
 - ~sns.histplot(data=df, x='date', y='value', hue='category')~: explore relationships

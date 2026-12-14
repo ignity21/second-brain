@@ -1,6 +1,6 @@
 # 迁移最早的笔记仓库 ~/repos/notes 的总计划
 
-Status: In progress — 下一步：在新 session 中做批次 12（概率统计 → `Statistics/`）；每批一个 session。各批卡片只写入仓库、不推送（见决定 8）
+Status: In progress — 下一步：在新 session 中做批次 13（数学 b → `Calculus/`、`Math/`、`LinearAlgebra/`）；每批一个 session。各批卡片只写入仓库、不推送（见决定 8）
 
 `~/repos/notes` 是最早的笔记仓库（856 个提交，最后提交 2026-09-23，曾发布为 GitHub Pages）。本文件是这次迁移的汇总文件；各批次需要单独任务文件时，在其 Status 写明由本文件统筹。
 
@@ -42,12 +42,12 @@ Status: In progress — 下一步：在新 session 中做批次 12（概率统�
 - [x] 9. 设计模式（约 1,790 行）：`cs/designPattern.org` → `Programming/`
 - [x] 10. 数据库（约 2,110 行）：`db/database.org`、`db/hpmysql.org`、`db/mongo.org`、`db/elasticsearch.org` → `SystemDesign/`
 - [x] 11. 架构与 DDIA（约 450 行）：`architecture/*`（Kafka、Redis in Action）、`Books/ddia.org` → `SystemDesign/`
-- [ ] 12. 数学 a：概率统计（约 1,450 行）：`math/probability.org`、`math/statistics.org`、`math/distributions.org`、`MOOC/intro_to_statistics.org`、`MOOC/math_recaps/statistics.org`、`ankidecks/` → `Statistics/`（`ankidecks/` 两个小卡组对照 `ankinotes/statistics.org` 合并或丢弃）
+- [x] 12. 数学 a：概率统计（约 1,450 行）：`math/probability.org`、`math/statistics.org`、`math/distributions.org`、`MOOC/intro_to_statistics.org`、`MOOC/math_recaps/statistics.org`、`ankidecks/` → `Statistics/`（`ankidecks/` 两个小卡组对照 `ankinotes/statistics.org` 合并或丢弃）
 - [ ] 13. 数学 b（约 1,700 行）：`math/calculus.org` → 新大类 `Calculus/`；`math/discreteMath.org` → 新大类 `Math/`；`math/linear_algebra.org` → `LinearAlgebra/`；`math/basic.org`、`math/程序员的数学.org` 按内容分到 `Math/` 或上述大类。新大类各建同名一级索引（目录名未在 Doom 配置或脚本中硬编码，无需同步配置）
 - [ ] 14. 量化课程（约 2,000 行）：`MOOC/ai_for_trading*`（16 个文件）→ `Trading/`
 - [ ] 15. 金融与交易（约 1,220 行）：`finance/*`（`finance.org`、`algotrading.org`、`商品期货.org`、`策略.org`、`turtle.org`、`microeconomics.org` 等）→ `Trading/`
 - [ ] 16. 机器学习（约 130 行）：`data/machine_learning.org` → `MachineLearning/`（`data/data_analysis.org` numpy / pandas 跳过）
-- [ ] 17. Emacs（约 1,240 行）：`emacs/emacs.org`、`emacs/org-mode.org`、`emacs/elisp.org` → `Elisp/` / `Tools/`
+- [ ] 17. Emacs（约 1,240 行）：`emacs/emacs.org`、`emacs/org-mode.org`、`emacs/elisp.org` → `Elisp/` / `Tools/`；顺带处理 `ankidecks/examples.org` 的两张 Org Mode 卡（批次 12 留下）
 - [ ] 18. 读书笔记（约 140 行）：`Books/happier.org`、`how_to_read_a_book.org`、`parenting.org`、`rework.org` → `Personal/` 读书索引
 - [ ] 19. 收尾：汇总各批不迁的内容与原因、旧路径到新节点的对应表；全库 `check_notes.py`；README 是否需要更新；由用户决定源仓库的归档
 
@@ -92,3 +92,4 @@ Status: In progress — 下一步：在新 session 中做批次 12（概率统�
 - 2026-12-14：批次 10 的笔记与索引提交（`b0d4fb7`），制卡被用户中断、改做批次 11；批次 10 卡片仍待做，做完再勾选。
 - 2026-12-14：批次 11（架构与 DDIA）完成。档位：Kafka、Redis「能判断」（用户选择，已写入 learning-goals）。`Books/ddia.org` 第 1–2 章已被 2026-10-27 迁入的 Reliability and Availability、Scalability、Maintainability and Architecture Principles、Data Models 完整覆盖（含简单架构的组成部件），不迁；图片 `DDIA/simple_data_system_architecture.png` 不迁。`architecture/architecture.org`（SSO / OAuth / 推送三行提纲）已由 OAuth 笔记覆盖，其余不迁。新建 2 篇英语库类笔记接入 Distributed Building Blocks（变为 7 个子节点）：`SystemDesign/kafka`（Apache Kafka：分区与顺序、ISR 与提交、消费者组、acks 表、交付语义、不丢消息配置、分区数估算、坑、版本漂移）和 `SystemDesign/redis`（Redis：单线程执行、按场景选类型、pipeline / MULTI / Lua 对比、Pub/Sub / List / Stream 对比、RDB / AOF、默认 `noeviction`、锁与故障转移、版本漂移、许可证与 Valkey）。核对：用户不同意拉取 docker 镜像，本机无 Redis / Kafka，改为对照官方文档（Kafka 4.4 配置页与升级说明、Redis 8.12 文档与 `redis.conf`），redis-py 8.2.0 用 uv 实测 `pipeline(transaction=True)` 默认值；`:VERIFIED_WITH:` 写明是文档核对。源中的过时说法已更正：默认分区策略是 sticky 而非 round-robin、`acks` / 幂等默认值（3.0 起）、ZooKeeper 已移除（4.0）、CMS GC、`--zookeeper` 参数、`HMSET` / `RPOPLPUSH`。删去：Kafka 版本史（0.8–2.0）、JVM 堆参数、安装与 docker 验证命令、各配置项清单；Redis 各类型命令表、`SORT` 语法、过期命令表、Pub/Sub 命令表。未迁图片（Kafka 思维导图、压缩比图）。源中无用户自己的判断，没有 `My Take`。`ankinotes/systemdesign.org` 新增 20 张卡（英语，概念类）；Anki 未运行，尚未推送。
 - 2026-12-14：批次 10 补做卡片，批次 10 完成。`ankinotes/systemdesign.org` 新增 33 张（SQL 查询语义 8、表设计与范式 6、SQL 索引 8、MySQL 诊断 4、InnoDB 可重复读 1、MongoDB 建模与索引 4、倒排索引 2），`ankinotes/python.org` 新增 4 张（SQLAlchemy identity map / flush、`expire_on_commit`、N+1 与加载策略、Alembic 改名）。按档位不制卡：MongoDB 写关注 / 读关注与事务 API、ES 分片与 refresh、基准测试指标、pt-* 等工具清单。Anki 未运行，未推送。
+- 2026-12-14：批次 12（概率统计）完成。档位：用户选「量化研究 / 回测」「数据分析 / A/B 测试」（假设检验、置信区间、相关与回归、效应量与功效能判断），概率论「能判断，公式知道」，已写入 learning-goals。v2 `Statistics/` 已有 37 篇（DataCamp 来源），源中的定义、集合代数、公理、计数、分布公式与推导、函数变换、联合分布积分、APA 报告格式、图表选择、SciPy ppf/cdf 示例均已覆盖或可查询，不迁；图片（概率树、分布直方图、IQR、分布形状）不迁。新建 1 篇：`Statistics/probability_distribution_relationships`（Choosing Probability Distributions and Their Relationships：按问题选分布的表、关系 PlantUML 图、无记忆性、近似与连续性校正、SciPy 参数化陷阱；接入 Probability and Distributions，变为 4 个子节点）。改写 `probability-20241111`（标题改为 Probability Rules and Random Variables，原 ID 保留）：密度不是概率、条件概率与贝叶斯（基率陷阱）、独立 / 互斥 / 条件独立对比、期望方差规则（n 次独立 vs n 倍、零协方差不等于独立）、偏度峰度与 excess kurtosis 默认值。并入：`sampling_distribution`（SE 推导、自相关和聚类使公式失效，AR(1) 模拟）、`central_limit_theorem`（准确表述、n≥30 不够的情形）、`confidence_intervals`（置信水平的含义、z / t 临界值，覆盖率模拟）、`hypothesis_testing`（功效与样本量、统计显著 vs 实际显著与效应量表、peeking / 事后选单尾 / 多重检验；加 TOC）、`t_test`（单样本直接用 s、pooled vs Welch 表与 `ttest_ind` 默认 `equal_var=True`、双尾 p 用 `2*t.sf`、配对 vs 独立设计；示例改为 Welch df 并核对与 scipy 一致）、`anova`（F 比模型、F=t²、假设与 Welch ANOVA / Kruskal–Wallis、事后比较对比表；加 TOC）、`correlation`（Pearson / Spearman / Kendall 对比、回归斜率与 r²、相关检验、趋势序列伪相关模拟；加 TOC）、`descriptive_statistics`（NumPy / pandas / `np.cov` / `statistics` 的 ddof 默认值）、`data_sampling`（分层与整群对分组的相反要求）。均在 SciPy 1.18.1、pandas 3.1.2、pingouin 0.7.0、statsmodels 0.15.0 上核对。顺带修正学习路径中这几处「待改」（CLT 表述、Sampling Distribution 的 n 记号、CI 开头、T-Test 三处），从 `statistics_learning_path` 删去对应条目，第 2 阶段加入新笔记一步，各阶段 Anki 行补上新卡。`ankinotes/statistics.org` 新增 26 张，未推送。`ankidecks/statistics.org` 的全概率、贝叶斯两张旧卡（旧牌组 Notes::Statistics）由笔记和基率卡取代，不迁；用户 Anki 里若仍有这两张旧卡，可自行删除。`ankidecks/examples.org` 是 Org Mode 卡，留给批次 17。

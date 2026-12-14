@@ -489,3 +489,381 @@ Different ages are also different generations, and each generation is taller, so
 
 *** Source
 Statistic Experiments
+
+** Base-rate trap in Bayes' rule
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Only 1% of the strategies you test have a real edge. A real edge passes your backtest filter 95% of the time; a strategy with no edge passes 5% of the time. A strategy passes. Roughly how likely is it to have a real edge, and why?
+
+*** Back
+About 16%: $\frac{0.01\cdot 0.95}{0.01\cdot 0.95+0.99\cdot 0.05}\approx 0.16$. With a small prior, false positives from the 99% without an edge outnumber the true positives. $P(\text{pass}\mid\text{edge})$ is not $P(\text{edge}\mid\text{pass})$.
+
+*** Source
+Probability Rules and Random Variables
+
+** Mutually exclusive vs independent events
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+$A$ and $B$ both have positive probability and cannot happen together. Are they independent?
+
+*** Back
+No, they are dependent: knowing $B$ happened tells you $A$ did not, so $P(A\mid B)=0\ne P(A)$. Independence requires $P(A\cap B)=P(A)P(B)>0$.
+
+*** Source
+Probability Rules and Random Variables
+
+** Conditional independence vs independence
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Two stocks' returns are independent once you condition on the market return. Are they independent unconditionally?
+
+*** Back
+Generally not: both load on the market factor, so unconditionally they are correlated. Conditional independence and independence do not imply each other (two independent causes also become dependent once you condition on their common effect).
+
+*** Source
+Probability Rules and Random Variables
+
+** Variance of a difference
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write $Var(X-Y)$ in general, and for uncorrelated $X$ and $Y$.
+
+*** Back
+$Var(X-Y)=Var(X)+Var(Y)-2Cov(X,Y)$; when uncorrelated, $Var(X)+Var(Y)$. The variances add even for a difference.
+
+*** Source
+Probability Rules and Random Variables
+
+** Sum of n bets vs n times one bet
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Each bet's P&L has standard deviation $\sigma$. Compare the standard deviation of (a) the total of $n$ independent such bets and (b) one bet scaled up $n$ times.
+
+*** Back
+(a) $\sqrt n\,\sigma$, since $Var(X_1+\dots+X_n)=n\sigma^2$; (b) $n\sigma$, since $Var(nX)=n^2\sigma^2$. Independence lets the variances add instead of the standard deviations, which is also why the standard error of a mean is $\sigma/\sqrt n$.
+
+*** Source
+Probability Rules and Random Variables
+
+** Excess kurtosis default
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~scipy.stats.kurtosis(x)~ on a large normal sample returns about 0. Why not 3, and how do you get the raw value?
+
+*** Back
+SciPy (and pandas ~Series.kurt()~) return *excess* kurtosis by default (~fisher=True~), i.e. kurtosis minus 3, so a normal is 0. Pass ~fisher=False~ for the raw value ≈ 3. Positive excess kurtosis means fatter tails than normal, typical of daily returns.
+
+*** Source
+Probability Rules and Random Variables
+
+** Memoryless distributions
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which distributions are memoryless, and what does that imply for the expected wait for the next event in a Poisson process after a long quiet spell?
+
+*** Back
+Only the geometric (discrete) and exponential (continuous): $P(X>s+t\mid X>s)=P(X>t)$. The expected remaining wait is still $1/\lambda$, however long it has been. If real waits depend on elapsed time, the exponential model is wrong.
+
+*** Source
+Choosing Probability Distributions and Their Relationships
+
+** Poisson overdispersion
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Daily order-arrival counts have mean 20 and variance 90. Is a Poisson model appropriate? What is the usual alternative?
+
+*** Back
+No: a Poisson has variance equal to its mean. Variance far above the mean (overdispersion, e.g. clustered arrivals) calls for a negative binomial.
+
+*** Source
+Choosing Probability Distributions and Their Relationships
+
+** SciPy rate vs scale
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Events arrive at rate $\lambda=4$ per minute. How do you build the waiting-time distribution in SciPy, and what goes wrong with ~expon(scale=4)~?
+
+*** Back
+~expon(scale=1/4)~ (mean 0.25 min). SciPy has no rate argument; ~scale~ is the mean $1/\lambda$, so ~scale=4~ models a mean wait of 4 minutes. ~gamma(a=n, scale=1/λ)~ has the same trap.
+
+*** Source
+Choosing Probability Distributions and Their Relationships
+
+** SciPy negative binomial
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~scipy.stats.nbinom(k, p)~ count, and how does its mean relate to the Pascal mean $k/p$ (trials until the $k$-th success)?
+
+*** Back
+It counts *failures* before the $k$-th success, so its mean is $k(1-p)/p$. Add $k$ to get the number of trials. (By contrast ~geom(p)~ counts trials and starts at 1.)
+
+*** Source
+Choosing Probability Distributions and Their Relationships
+
+** Continuity correction
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You approximate $X\sim B(40, 0.5)$ by a normal to get $P(X\le 18)$. What value do you plug into the normal CDF, and why?
+
+*** Back
+18.5, a continuity correction: the discrete value 18 covers $[17.5, 18.5)$ on the continuous scale. With it, $\Phi$ gives 0.318 (exact 0.318); using 18 gives 0.264.
+
+*** Source
+Choosing Probability Distributions and Their Relationships
+
+** Standard error under dependence
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You compute the SE of a mean as $s/\sqrt n$ on daily returns with positive autocorrelation, or on A/B events where each user contributes many rows. What goes wrong, and what do you do instead?
+
+*** Back
+$\sigma/\sqrt n$ assumes independent observations. Positive dependence adds positive covariance terms, so the true SE is larger and tests are overconfident (AR(1) with $\phi=0.5$: about 1.7× too small). Use HAC (Newey–West) or block-bootstrap SEs for series; randomize and analyze per user (cluster) in A/B tests.
+
+*** Source
+Sampling Distribution
+
+** What the CLT does and does not say
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Your data are strongly right-skewed and $n=30$. What does the central limit theorem guarantee, and is $n=30$ enough?
+
+*** Back
+It says the distribution of the *sample mean* (not the data) approaches normal as $n$ grows, for i.i.d. data with finite variance. "$n\ge 30$" is only a rule of thumb for mild skew; strong skew or heavy tails need much more (exponential data at $n=10$: a nominal 95% t-interval covers about 90%). Check with a bootstrap.
+
+*** Source
+Central Limit Theorem
+
+** Meaning of a 95% confidence interval
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A 95% CI for mean return is (0.1%, 0.5%). Is there a 95% probability that the true mean lies in it? What does 95% refer to?
+
+*** Back
+No. 95% describes the procedure: over repeated samples, about 95% of intervals built this way cover the true mean. This particular interval either covers it or not.
+
+*** Source
+Confidence Intervals
+
+** z or t interval with an estimated sigma
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+$n=10$, $\sigma$ unknown, data roughly normal. Why is $\bar x\pm 1.96\,s/\sqrt n$ wrong, and what replaces 1.96?
+
+*** Back
+Estimating $\sigma$ by $s$ adds uncertainty; the z-interval then covers only about 92%. Use $t_{0.025,\,n-1}=2.26$ (df = 9).
+
+*** Source
+Confidence Intervals
+
+** Pooled vs Welch t-test
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~scipy.stats.ttest_ind(a, b)~ assume by default, when does that hurt, and what should you use?
+
+*** Back
+~equal_var=True~: the pooled (Student) test, assuming equal variances, with $df=n_1+n_2-2$. It breaks when variances differ, worst when the smaller group has the larger variance (Type I error can reach ~29% at nominal 5%). Use Welch (~equal_var=False~), which loses little when variances are equal.
+
+*** Source
+T-Test
+
+** Paired vs independent design
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does a within-subject (paired) design buy you over a between-subject design, and what is its main risk?
+
+*** Back
+It removes between-unit variation, so it needs fewer units for the same power. Risk: carry-over and order effects, where the first measurement or treatment changes the second.
+
+*** Source
+T-Test
+
+** Drivers of statistical power
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the power of a test, and which factors increase it? Give the rule-of-thumb $n$ per group for a two-sample test at $\alpha=0.05$, power 0.8.
+
+*** Back
+Power $=1-\beta$, the probability of rejecting $H_0$ when a given true effect exists. It rises with a larger effect, larger $n$, lower noise, larger $\alpha$, and a correctly directed one-tailed test. $n\approx 16/d^2$ per group ($d=0.5$ → about 64).
+
+*** Source
+Hypothesis Testing
+
+** Statistical vs practical significance
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An A/B test on 2 million users gives $p<0.001$ for a 0.01 percentage-point lift. What else should you report, and why?
+
+*** Back
+An effect size and its confidence interval. With huge $n$ any tiny difference is significant; the p-value says the effect is distinguishable from noise, not that it matters.
+
+*** Source
+Hypothesis Testing
+
+** Peeking at p-values
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You check an A/B test's p-value after each batch and stop as soon as $p<0.05$. What happens to the false-positive rate?
+
+*** Back
+It inflates well above 5% (about 20% with 10 looks), because each look is another chance to cross the threshold by noise. Fix $n$ in advance (from a power analysis) or use a sequential test designed for repeated looks.
+
+*** Source
+Hypothesis Testing
+
+** ANOVA F ratio
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does the ANOVA F statistic compare, and roughly what value do you expect if all group means are equal?
+
+*** Back
+Variation between group means ($MS_{between}$) over variation within groups ($MS_{within}$). Under $H_0$ both estimate the same noise variance, so $F\approx 1$; a large $F$ means the means differ more than noise explains.
+
+*** Source
+ANOVA
+
+** ANOVA with unequal variances
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Groups in a one-way comparison have clearly different variances and sizes. Which test and post-hoc procedure replace standard ANOVA and Tukey HSD?
+
+*** Back
+Welch's ANOVA (~pingouin.welch_anova~), followed by Games–Howell pairwise comparisons (~pingouin.pairwise_gameshowell~). Both drop the equal-variance assumption.
+
+*** Source
+ANOVA
+
+** Correlating trending series
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Two independent random walks (e.g. price levels of unrelated assets) of length 500: what correlation do you typically see, and what should you correlate instead?
+
+*** Back
+Often large: $|r|>0.5$ in about 40% of pairs, median about 0.4, though they are unrelated. Shared trends create spurious correlation. Correlate returns (increments), whose $|r|$ is near 0.
+
+*** Source
+Correlation
+
+** Pearson vs Spearman
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+The relationship is monotonic but curved and has one extreme outlier. Which correlation coefficient do you use, and why?
+
+*** Back
+Spearman's $\rho$ (or Kendall's $\tau$): it is Pearson on ranks, so it captures any monotonic association and is robust to outliers. Pearson measures only linear association and an outlier can drag it far.
+
+*** Source
+Correlation
+
+** Correlation, slope and r squared
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How is the least-squares slope of $y$ on $x$ related to Pearson's $r$, and how much of the variance of $y$ does $r=0.5$ explain?
+
+*** Back
+$b=r\,s_y/s_x$ (equivalently $cov(x,y)/s_x^2$). $r^2=0.25$, so 25% of the variance.
+
+*** Source
+Correlation
+
+** NumPy vs pandas ddof
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+For ~[1, 2, 3, 4]~, ~np.var~ gives 1.25 but pandas ~Series.var()~ gives 1.667. Why?
+
+*** Back
+Different defaults: NumPy ~var~ / ~std~ use ~ddof=0~ (divide by $n$); pandas uses ~ddof=1~ ($n-1$). ~np.cov~ also divides by $n-1$. Pass ~ddof~ explicitly.
+
+*** Source
+Descriptive Statistics
+
+** Forming strata vs clusters
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How should groups ideally look for stratified sampling, and for cluster sampling?
+
+*** Back
+Strata: internally similar, different from each other, so sampling every stratum removes between-group variation and improves precision. Clusters: each a miniature population (internally varied, similar to each other), so the few clusters picked still represent the rest.
+
+*** Source
+Data Sampling

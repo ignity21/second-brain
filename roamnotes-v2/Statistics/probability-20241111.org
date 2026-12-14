@@ -1,11 +1,71 @@
 :PROPERTIES:
 :ID:       0cd40c78-f1e1-4408-962c-f54770bf0606
 :END:
-#+title: Probability
+#+title: Probability Rules and Random Variables
 #+filetags: :Probability:Math:
+
+* TOC :TOC_1:
+- [[#probability-distribution][Probability Distribution]]
+- [[#conditional-probability-and-bayes-rule][Conditional Probability and Bayes' Rule]]
+- [[#independence][Independence]]
+- [[#expectation-and-variance-rules][Expectation and Variance Rules]]
+- [[#moments-skewness-and-kurtosis][Moments: Skewness and Kurtosis]]
+- [[#pitfalls][Pitfalls]]
+
 * Probability Distribution
 ** Terms
 - PMF :: Probability mass function is the probability distribution of a *discrete* random variable. $PMF_{X}(x)=P(X=x)$
 - PDF :: Probability density function for *continuous* random variable.
 - CDF :: $CDF_{X}(x)=P(X\le x)=\sum_{k\le x}PMF_X(k)$
 - 按随机变量取值分为离散分布（discrete distribution，用 PMF）和连续分布（continuous distribution，用 PDF）
+
+** Density Is Not Probability
+- For a continuous variable, probability is the *area* under the PDF: $P(a<X\le b)=CDF(b)-CDF(a)=\int_a^b PDF(x)\,dx$. A single point has zero width, so $P(X=x)=0$.
+- $PDF(x)$ can exceed 1 (e.g. Uniform(0, 0.1) has density 10); only the total area must be 1. $PDF(x)\,\Delta x$ approximates the probability of a small interval.
+
+* Conditional Probability and Bayes' Rule
+- $P(A\mid B)=\frac{P(A\cap B)}{P(B)}$: restrict the sample space to $B$ and renormalize. Rearranged as the multiplication rule $P(A\cap B)=P(A\mid B)P(B)$.
+- Total probability: if $A_1,\dots,A_n$ partition the sample space, $P(B)=\sum_i P(B\mid A_i)P(A_i)$. Use it to get the denominator of Bayes' rule.
+- Bayes' rule reverses the conditioning: $P(A_i\mid B)=\frac{P(B\mid A_i)P(A_i)}{\sum_j P(B\mid A_j)P(A_j)}$
+
+** Base-rate Trap
+$P(B\mid A)$ and $P(A\mid B)$ can be far apart when the prior $P(A)$ is small.
+
+| Quantity | Value |
+|---|---|
+| Prior: 1% of strategies (or users, patients) have a real effect | $P(E)=0.01$ |
+| A real effect is detected 95% of the time | $P(+\mid E)=0.95$ |
+| No effect still passes 5% of the time | $P(+\mid \neg E)=0.05$ |
+| Probability that a detected effect is real | $\frac{0.01\cdot 0.95}{0.01\cdot 0.95+0.99\cdot 0.05}\approx 0.16$ |
+
+The same arithmetic explains why most "significant" backtests found by trying many strategies are false positives: a p-value is $P(\text{data}\mid H_0)$, not $P(H_0\mid\text{data})$ (see [[id:4946fa5a-e743-4270-bee9-82e029890d7c][P-Values]]).
+
+* Independence
+| Concept | Definition | Common confusion |
+|---|---|---|
+| Independent | $P(A\cap B)=P(A)P(B)$, equivalently $P(A\mid B)=P(A)$ | Knowing $B$ tells you nothing about $A$ |
+| Mutually exclusive | $P(A\cap B)=0$ | Not independence: if both have positive probability, knowing $B$ happened tells you $A$ did not, so they are *dependent* |
+| Conditionally independent given $C$ | $P(A\cap B\mid C)=P(A\mid C)P(B\mid C)$ | Neither implies nor follows from independence. Two stocks can be independent given the market factor yet correlated unconditionally; two independent causes become dependent once you condition on their common effect |
+
+- If $A$ and $B$ are independent, so are $A$ and $B^c$.
+- Pairwise independence of every pair does not imply independence of all events together; the product rule must hold for every subset.
+
+* Expectation and Variance Rules
+| Rule | Needs independence? |
+|---|---|
+| $E[aX+b]=aE[X]+b$, $E[X+Y]=E[X]+E[Y]$ | No: linearity of expectation always holds |
+| $Var(aX+b)=a^2 Var(X)$ | No |
+| $Var(X\pm Y)=Var(X)+Var(Y)\pm 2Cov(X,Y)$ | No; drops to $Var(X)+Var(Y)$ when uncorrelated. Note the *plus* sign for $X-Y$ |
+| $E[XY]=E[X]E[Y]$ | Holds when uncorrelated; independence is sufficient |
+
+- Sum of $n$ independent copies vs $n$ times one copy: $Var(X_1+\dots+X_n)=n\sigma^2$, but $Var(nX)=n^2\sigma^2$. Spreading capital across $n$ independent bets grows risk like $\sqrt n$; scaling one bet by $n$ grows it like $n$. The same rule gives the standard error $\sigma/\sqrt n$ of a sample mean.
+- Zero covariance does not imply independence: for $Z\sim N(0,1)$, $Cov(Z, Z^2)=0$ although $Z^2$ is a function of $Z$. Covariance only measures linear association.
+- $Var(X)=E[X^2]-E[X]^2$: handy for computation, but numerically unstable for data with a large mean (catastrophic cancellation); libraries use the two-pass or Welford form.
+
+* Moments: Skewness and Kurtosis
+- The $n$-th central moment is $E[(X-\mu)^n]$. Variance is the 2nd; skewness and kurtosis are the 3rd and 4th, divided by $\sigma^3$ and $\sigma^4$.
+- Skewness: its sign tells which tail is longer (positive = right-skewed).
+- Kurtosis measures tail weight. The normal distribution has kurtosis 3; *excess kurtosis* subtracts 3. Daily asset returns typically show positive excess kurtosis (fat tails), so a normal model underestimates extreme moves.
+
+* Pitfalls
+- ~scipy.stats.kurtosis~ and pandas ~Series.kurt()~ return *excess* kurtosis by default (normal ≈ 0); pass ~fisher=False~ to scipy for the raw value (≈ 3). Mixing the two conventions makes a normal sample look fat-tailed or vice versa.
