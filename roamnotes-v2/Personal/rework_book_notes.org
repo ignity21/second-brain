@@ -1,0 +1,37 @@
+:PROPERTIES:
+:ID:       6e1dc2f7-da84-4560-9eff-9cab954a1aca
+:ROAM_ALIASES: "重来"
+:END:
+#+title: Rework Book Notes
+#+filetags: :Personal:Book:
+
+Jason Fried and David Heinemeier Hansson, /Rework/ (2010). The authors run 37signals (Basecamp), a small, profitable, self-funded software company. Their advice comes from that position.
+
+* Core Model: Minimalism as Default
+Default to the smallest version of everything: company, product, marketing, process. Add size only when the lack of it actually hurts.
+
+- Why: every addition (people, features, funding, meetings) has a permanent cost in coordination and lost flexibility. Small is cheap to change.
+- When not: this assumes a market where a small, profitable company can survive. In winner-take-all markets, or where the product needs heavy capital up front (hardware, biotech), staying small may mean losing.
+- Survivorship: the book generalizes from one company that succeeded this way.
+
+* Business Strategy
+| Principle | Why |
+|---|---|
+| Stay small | Small companies change direction fast and need less revenue to survive. |
+| Hire when it hurts | Hire only after you've done the job yourself and can't keep up. You then know what the job needs. |
+| Avoid outside money | Investors bring control, a push for fast growth, and an exit you may not want. Revenue is the funding. |
+
+* Product
+- Keep features and design simple: "build half a product, not a half-assed product". Cut scope, not quality.
+- Say no by default to feature requests. Requests that keep coming back are the ones that matter.
+- When not: saying no to a large paying customer is a business choice, not a rule. It works when the product serves many small customers.
+
+* Marketing
+- Build an audience instead of buying one: share what you know (teach, write, give samples) to earn trust at almost no cost.
+- Skip press releases and paid advertising when you can reach people directly.
+- When not: teaching works when your expertise is what customers buy. Products bought on impulse or through enterprise sales channels may still need paid reach.
+
+* Culture
+- Reject workaholism; go home at a normal hour. Long hours cover for bad priorities and burn people out.
+- Everybody works: no pure delegators whose only job is to tell others what to do.
+- Keep meetings short and rare. A meeting costs its length times the number of people in it.

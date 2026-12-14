@@ -1,0 +1,160 @@
+#+title: Personal
+
+* Deck
+:PROPERTIES:
+:ANKI_DECK: RoamCards::Personal
+:END:
+
+** Happier: four archetypes
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Ben-Shahar's /Happier/, happiness combines present benefit and future benefit. Name the archetype for each combination: high present / low future, low present / high future, low / low, high / high.
+
+*** Back
+High present, low future: hedonism. Low present, high future: rat race. Low / low: nihilism. High / high: happiness (pleasure and meaning together).
+
+*** Source
+Happier Book Notes
+
+** Arrival fallacy
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the arrival fallacy, and how does /Happier/ suggest treating goals instead?
+
+*** Back
+The belief that reaching a goal will bring lasting happiness; the relief fades quickly and the next goal takes its place. Treat goals as a means: they give direction so you can enjoy the journey, so pick goals you'd enjoy pursuing.
+
+*** Source
+Happier Book Notes
+
+** MPS process
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What three questions does the MPS process ask when choosing work or a major decision, and how do you use the answers?
+
+*** Back
+What gives me *meaning*? What gives me *pleasure*? What are my *strengths*? Look for activities in all three lists. Treat it as a filter on options, not a replacement for constraints like income.
+
+*** Source
+Happier Book Notes
+
+** Inspectional reading steps
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What are the two steps of inspectional reading in /How to Read a Book/, and why read through without stopping?
+
+*** Back
+1. Systematic skimming: title, preface, contents, index, blurb, key chapters, last pages. 2. Superficial reading: read straight through without stopping on hard passages. Stopping means you never see the whole, and the whole often explains the hard parts.
+
+*** Source
+How to Read a Book: Levels of Reading
+
+** Four questions of an active reader
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What four questions should an active reader ask of any book (Adler)?
+
+*** Back
+1. What is it about as a whole? 2. What is being said in detail, and how? 3. Is it true, in whole or part? 4. What of it? Questions 1–2 are understanding; 3–4 are judging and come after.
+
+*** Source
+How to Read a Book: Levels of Reading
+
+** Critical reading: grounds for disagreement
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In analytical reading, when may you disagree with an author, and on what four grounds?
+
+*** Back
+Only after you can say "I understand". Valid grounds: the author is uninformed, misinformed, illogical, or the analysis is incomplete.
+
+*** Source
+How to Read a Book: Levels of Reading
+
+** Syntopical reading: bringing authors to terms
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In syntopical reading, why do you build your own neutral vocabulary before comparing authors?
+
+*** Back
+Each author uses different words for the same idea. Only in common terms can you frame neutral questions and see where authors really disagree.
+
+*** Source
+How to Read a Book: Levels of Reading
+
+** Feelings vs actions
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A child hits their brother in anger. Following Ginott, what do you say? State the principle.
+
+*** Back
+Accept the feeling, limit the action: "You're furious at your brother. I won't let you hit him." All feelings are allowed; some actions are not. A denied feeling comes out as behavior.
+
+*** Source
+Parenting Communication Book Notes
+
+** Descriptive praise
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Turn "Great job, you're so smart!" into descriptive praise. What are the steps, and why is it better?
+
+*** Back
+Describe what you see, describe what you feel, then sum it up in one word: "You put all the blocks away and capped the markers. That's what I call organized." The child reaches the conclusion themselves instead of getting a judgment they may doubt or feel pressured by.
+
+*** Source
+Parenting Communication Book Notes
+
+** Setting a limit (Ginott)
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What are Ginott's four steps for setting a limit with a child?
+
+*** Back
+1. Recognize the wish. 2. State the limit clearly. 3. Offer an alternative. 4. Accept the child's resentment about the limit.
+
+*** Source
+Parenting Communication Book Notes
+
+** Rework minimalism: when not
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+/Rework/ advises staying small, hiring only when it hurts and avoiding outside money. When does this advice not apply?
+
+*** Back
+When a small company can't survive: winner-take-all markets, or products that need heavy up-front capital (hardware, biotech). The advice generalizes from one profitable, self-funded software company.
+
+*** Source
+Rework Book Notes

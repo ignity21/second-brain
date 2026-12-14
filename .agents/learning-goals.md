@@ -200,3 +200,11 @@
 | Emacs 编辑命令（结构移动、kill ring、occur / flush-lines、正则替换、键盘宏、TRAMP、Dired） | 知道 | 能力地图：知道命令存在、何时用；Emacs 正则与 PCRE 的差异写成坑；基本不制卡 |
 | Emacs Lisp（cons 与 dotted pair、相等谓词、宏与反引号、词法 / 动态绑定、加载与 autoload、与 Common Lisp 的差异） | 能判断 | 读懂、调试 Doom 配置和小型包，审查 AI 写的 Elisp、认出 Common Lisp 写法；只制概念卡 |
 | Org Mode（标记、表格、链接、任务与 agenda、导出与 Babel） | 知道 | 放在 Emacs Lisp 根索引下的 Org Mode 索引；少量制卡 |
+
+## Personal：读书笔记
+
+记录于 2026-12-14（`~/repos/notes` 迁移批次 18）。用户选「知道 + 部分能判断」。
+
+| 子领域 | 档位 | 说明 |
+|---|---|---|
+| 非技术书（幸福、阅读方法、育儿沟通、经营） | 知道，可用的方法到能判断 | 每本书留核心模型和会拿来用的方法（如 MPS、分析阅读的四个问题、描述式表扬），附理由与不适用情形；泛泛的建议不留；只为可用的方法制少量概念卡 |

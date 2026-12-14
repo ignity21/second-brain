@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID:       123b3df6-065d-4ae1-b86e-9f8dacd9287b
+:ROAM_ALIASES: "幸福的方法"
+:END:
+#+title: Happier Book Notes
+#+filetags: :Personal:Book:
+
+Tal Ben-Shahar, /Happier/ (2007).
+
+* Core Model: Present Benefit × Future Benefit
+Ben-Shahar defines happiness as the overall experience of *pleasure* (present benefit) and *meaning* (future benefit). An activity can give one, both or neither, which gives four archetypes:
+
+| | Low future benefit | High future benefit |
+|---|---|---|
+| *High present benefit* | Hedonism: enjoy now, pay later | Happiness: enjoy now and build the future |
+| *Low present benefit* | Nihilism: no joy now, no hope for later | Rat race: suffer now for a future payoff |
+
+- Rat race and hedonism are the two easy mistakes, and they are mirror images. The rat racer treats the present as a cost. The hedonist treats the future as irrelevant.
+- Nihilism is often where a rat racer ends up after the payoff fails to deliver.
+- The aim is not to spend every hour in the top-right cell. Some rat-race work (exam preparation, a hard project) is fine. The aim is a life whose overall balance sits there.
+
+* The Arrival Fallacy
+The rat racer believes that reaching the goal will make them lastingly happy. After arrival, the relief fades quickly and the next goal takes its place.
+
+- Why it matters: it explains why achievement alone does not satisfy, and why the rat race repeats.
+- Ben-Shahar's fix: goals still matter, but as a means. A goal gives direction so that you can enjoy the journey toward it. Choose goals you would enjoy pursuing, not only goals whose result you want.
+
+* Choosing Work and Decisions with MPS
+Write three lists and look for the overlap:
+
+1. *Meaning*: What do I find meaningful?
+2. *Pleasure*: What gives me pleasure?
+3. *Strengths*: What am I good at?
+
+An activity in all three lists is a strong candidate for a job, a project or a way to spend free time. For example, someone who values working with kids, enjoys music and is good at organizing might consider teaching music.
+
+- Why: meaning and pleasure are the two parts of the core model. Strengths are added because work that uses them is sustainable.
+- When not: MPS is a filter for options, not a substitute for constraints like income or skills you don't have yet. An overlap that doesn't pay the bills may become a side project rather than a job.
+
+* Flow at Work
+Flow is the state of being fully absorbed in a task (Csikszentmihalyi). It tends to appear when the challenge matches your skill: too hard brings anxiety, too easy brings boredom.
+
+- Practical lever: adjust the task, not just your attitude. Break an overwhelming task into pieces, or add a constraint or a stretch goal to a boring one.
+- You cannot force flow. You can only set up the conditions and let it happen.
+
+* Relationships and Daily Habits
+- A relationship needs both parts of the model. One built only on pleasure loses its meaning. One built only on shared values but with no enjoyment struggles. Sharing joy adds pleasure; sharing sorrow gives comfort.
+- Love is cultivated, not found: the effort you put into a relationship is what makes it good.
+- *Happiness boosters*: short, regular activities that give both pleasure and meaning, such as an hour of reading or a walk with family. They lift the day even when the main work is in the rat-race cell. This builds on [[id:ee0201ca-ae34-4fea-b3bc-b19882a836b3][Atomic Habits]]: make the booster small and easy so it happens every day.

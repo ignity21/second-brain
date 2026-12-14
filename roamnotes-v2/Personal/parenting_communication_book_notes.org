@@ -1,0 +1,58 @@
+:PROPERTIES:
+:ID:       62487a02-6c90-4d16-85c9-568fdc160699
+:ROAM_ALIASES: "育儿沟通"
+:END:
+#+title: Parenting Communication Book Notes
+#+filetags: :Personal:Book:
+
+Two related books: Haim Ginott, /Between Parent and Child/ (1965), and Adele Faber and Elaine Mazlish, /How to Talk So Kids Will Listen & Listen So Kids Will Talk/ (1980). Faber and Mazlish studied with Ginott, and their book turns his ideas into practice skills.
+
+* Core Model: Feelings Are Accepted, Actions Are Limited
+All feelings are allowed. Some actions are not.
+
+- Children have strong feelings and little ability to name or control them. A feeling that is denied ("You're not really hurt", "There's no reason to be upset") doesn't go away. It comes out as behavior.
+- Accepting a feeling does not mean allowing the action: "You're furious at your brother. I won't let you hit him."
+- Words from parents are taken literally. A label said in anger ("You're so lazy") becomes part of how the child sees themselves.
+
+* Acknowledge Feelings First
+When a child is upset, respond to the feeling before the problem:
+
+- Listen with full attention.
+- Acknowledge with a word instead of questions and advice ("Oh… mm… I see").
+- Name the feeling ("That sounds frustrating").
+- Give them in fantasy what you can't give in reality ("I wish I could make the rain stop for you").
+
+Why: a child who feels understood calms down and can think about the problem. Advice, logic or reassurance given too early tells them their feeling is wrong.
+
+* Praise by Describing
+| Evaluative praise | Descriptive praise |
+|---|---|
+| "Great job, you're so smart." | "You put all the blocks back in the box and the lids on the markers." |
+
+Steps: describe what you see, describe what you feel, then sum up the behavior in one word ("That's what I call *organized*").
+
+- Why: evaluative praise is a judgment the child may not believe, and it can make them anxious to keep living up to it. Descriptive praise gives them evidence to reach the conclusion themselves.
+- Mistakes: point to what is right in the attempt and treat the mistake as information about what to try next, rather than as a verdict on the child.
+
+* Engage Cooperation
+Replace blame, threats and orders with:
+
+| Instead of | Try |
+|---|---|
+| "You left the milk out again!" | Describe the problem: "The milk is out." |
+| "Do your homework now!" | Give a choice within the limit: "Homework before dinner or right after?" |
+| A lecture | Say it with a word: "Pajamas." |
+| Holding your anger in | Talk about your own feelings, without attacking: "I don't like being kicked." |
+
+- Why: blame-free language lets the child fix the problem without having to defend themselves.
+- Choices give the child a voice inside a limit the parent has already set. Offer only choices you can accept.
+
+* Set Limits with Autonomy
+Ginott's sequence for setting a limit:
+
+1. Recognize the child's wish ("You'd like to stay up and watch the end").
+2. State the limit clearly ("It's bedtime now").
+3. Offer an alternative ("We can record it for tomorrow").
+4. Accept the child's resentment about the limit ("You're disappointed. I understand").
+
+Behind this: actively teach the right behavior, constrain the bad one firmly, and guide the child to motivate and evaluate themselves rather than depend on adult approval.

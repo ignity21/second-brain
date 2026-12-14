@@ -1,0 +1,82 @@
+:PROPERTIES:
+:ID:       b9c024cc-1788-4595-ab60-7d852b49dbfb
+:ROAM_ALIASES: "如何阅读一本书"
+:END:
+#+title: How to Read a Book: Levels of Reading
+#+filetags: :Personal:Book:
+
+Mortimer J. Adler and Charles Van Doren, /How to Read a Book/ (revised edition, 1972).
+
+The point of the book is reading to *understand*, not reading for information or entertainment. A book you can understand without effort can inform you but cannot raise your understanding.
+
+* TOC :TOC_1:
+- [[#core-model-four-cumulative-levels][Core Model: Four Cumulative Levels]]
+- [[#the-four-questions-of-an-active-reader][The Four Questions of an Active Reader]]
+- [[#inspectional-reading][Inspectional Reading]]
+- [[#analytical-reading][Analytical Reading]]
+- [[#syntopical-reading][Syntopical Reading]]
+- [[#reading-by-genre][Reading by Genre]]
+
+* Core Model: Four Cumulative Levels
+The levels are cumulative: each one includes the ones below it.
+
+| Level | Question it answers | Use when |
+|---|---|---|
+| Elementary | What does the sentence say? | Learning to read |
+| Inspectional | What is this book about, and is it worth more time? | Every book, first; often the only level a book needs |
+| Analytical | What exactly does it say, is it true, and what of it? | A book worth understanding thoroughly |
+| Syntopical | What do several books say about one question? | Researching a topic, not a book |
+
+* The Four Questions of an Active Reader
+Every level beyond elementary tries to answer these:
+
+1. What is the book about as a whole?
+2. What is being said in detail, and how?
+3. Is the book true, in whole or in part?
+4. What of it? Why does it matter, and what should I do now?
+
+Questions 1–2 are about understanding the author. Questions 3–4 are about judging, and come only after understanding.
+
+* Inspectional Reading
+Two steps, both fast:
+
+1. *Systematic skimming*: title and subtitle, preface, table of contents, index, publisher's blurb. Then dip into the chapters that seem central and read the last few pages.
+2. *Superficial reading*: read the whole book straight through *without stopping* to look up or puzzle over what you don't understand.
+
+- Why the second step: stopping on every hard passage means you never see the whole, and the whole often explains the hard passages.
+- After inspectional reading you should be able to say what kind of book it is and what it is about, and decide whether it deserves analytical reading.
+
+* Analytical Reading
+Three stages, which answer the first three questions in order:
+
+| Stage | Goal | Key actions |
+|---|---|---|
+| Structural | What the book is about | Classify the book (theoretical or practical); state its unity in a sentence or two; outline its major parts (your own outline, not necessarily its table of contents); identify the problems the author is trying to solve |
+| Interpretive | What it says | Come to terms with the author on key words; find the main propositions in the key sentences; reconstruct the arguments as chains of reasons; decide which problems the author solved and which not |
+| Critical | Whether it is true | Judge only after the first two stages |
+
+Rules for the critical stage:
+
+- Don't say you agree, disagree or suspend judgment until you can honestly say "I understand".
+- Disagree with reasons, not by contradiction.
+- Separate knowledge from personal opinion.
+- Valid grounds for disagreement: the author is *uninformed*, *misinformed*, *illogical*, or the analysis is *incomplete*.
+
+* Syntopical Reading
+Read several books on one *question*, rather than one book on its own terms:
+
+1. Inspect the candidate books and find the passages relevant to your question.
+2. *Bring the authors to terms*: build a neutral vocabulary of your own, because each author uses different words for the same idea.
+3. Frame a set of neutral questions that all the authors can be seen as answering.
+4. Define the issues: where authors answer the same question differently.
+5. Analyze the discussion: order the questions and issues so that the subject becomes clear.
+
+- Why: no single author has the whole truth on a disputed question. Comparing answers in your own terms shows where the real disagreements are.
+
+* Reading by Genre
+- *Practical books* tell you how to do something. The key judgment is whether you agree with the ends the author proposes and whether the means will reach them. Agreement with a practical book should change what you do.
+- *Theoretical books* tell you what is true:
+  - History: read more than one account of the same event, and focus on why it happened.
+  - Science: a general reader can follow most of it with analytical reading; the hard part is the problem the author is trying to solve, not the mathematics.
+  - Philosophy: find the question the author intends to answer.
+- *Imaginative literature* should not be read for propositions. Let it act on you first, then ask why it worked.

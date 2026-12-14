@@ -6,3 +6,7 @@
 #+filetags: :Personal:
 
 * [[id:ee0201ca-ae34-4fea-b3bc-b19882a836b3][Atomic Habits]]
+* [[id:123b3df6-065d-4ae1-b86e-9f8dacd9287b][Happier]]
+* [[id:b9c024cc-1788-4595-ab60-7d852b49dbfb][How to Read a Book]]
+* [[id:62487a02-6c90-4d16-85c9-568fdc160699][Parenting Communication]]
+* [[id:6e1dc2f7-da84-4560-9eff-9cab954a1aca][Rework]]
