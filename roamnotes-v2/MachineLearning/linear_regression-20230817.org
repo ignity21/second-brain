@@ -21,6 +21,7 @@
 - Loss Function: Mean Squared Error
 \[J(\bm{w}, b)=\frac{1}{m}\sum_{i=1}^{m}(\hat{y}^{(i)}-y^{(i)})^{2}=\frac{1}{m}\sum_{i=1}^m(\bm{w}^T\bm{x^{(i)}}+b-y^{(i)})^2\]
 
+- Some courses (e.g. Andrew Ng's Machine Learning) write the cost with $\frac{1}{2m}$ instead of $\frac{1}{m}$: the $\frac{1}{2}$ cancels the 2 from differentiating the square, so the gradient carries $\frac{1}{m}$ instead of $\frac{2}{m}$. Scaling $J$ by a constant does not move the minimum; it only rescales the gradient, which the learning rate absorbs. Check which convention a formula uses before comparing gradients across sources.
 - Adding a penalty on large weights gives [[id:7ac9ccb4-374e-4c58-b932-7704b3c86381][Regularized Linear Regression]].
 
 ** Training Goal: Minimize $J(\bm{w}, b)$

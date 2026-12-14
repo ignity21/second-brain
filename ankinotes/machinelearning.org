@@ -81,3 +81,45 @@ GridSearchCV exhaustively fits every combination, so the number of fits grows fa
 
 *** Source
 Cross-validation
+
+** Gradient descent vs normal equation for linear regression
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A linear regression problem has $m = 10^6$ examples and $n = 50{,}000$ features. Gradient descent or the normal equation? Give the cost of each in terms of $m$, $n$ and iterations $k$.
+
+*** Back
+Gradient descent. Batch GD costs $O(mn)$ per iteration, $O(kmn)$ in total, linear in $n$. The normal equation costs $O(mn^2)$ to form $X^T X$ plus $O(n^3)$ to solve it, cubic in $n$, which becomes too slow around $n \approx 10^4$. The normal equation wins for small $n$: no learning rate, no feature scaling, no iterations.
+
+*** Source
+Normal Equation
+
+** Feature scaling in polynomial regression
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You fit polynomial regression with features $x, x^2, x^3$ where $x \in [1, 1000]$, using gradient descent. Why does it train badly without scaling, and at which step should you scale?
+
+*** Back
+$x^3$ reaches $10^9$ while $x$ stays at $10^3$, so the cost surface is a long, narrow valley: any single learning rate either diverges on the $x^3$ weight or crawls on the $x$ weight. Scale after generating the powers; scaling $x$ to $[0, 1]$ first and then cubing squeezes the high powers toward 0.
+
+*** Source
+Polynomial Regression
+
+** 1/(2m) vs 1/m in the MSE cost
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+One source writes the linear regression cost as $\frac{1}{2m}\sum(\hat y - y)^2$, another as $\frac{1}{m}\sum(\hat y - y)^2$. Do they give different fitted parameters? What does change?
+
+*** Back
+Same parameters: scaling $J$ by a constant does not move the minimum. The $\frac{1}{2}$ only cancels the 2 from differentiating the square, so the gradient carries $\frac{1}{m}$ instead of $\frac{2}{m}$; with gradient descent that is equivalent to halving the learning rate.
+
+*** Source
+Linear Regression

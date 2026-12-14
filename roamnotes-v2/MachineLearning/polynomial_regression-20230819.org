@@ -10,3 +10,9 @@ A hypothesis function could be
 - Quadratic: $w_1 x + w_2 x^2 + b$
 - Cubic: $w_1 x + w_2 x^2 + w_3 x^3 + b$
 - Square Root: $w_1 x + w_2 \sqrt x + b$
+
+* Still Linear Regression
+Treat $x^2$, $x^3$, $\sqrt x$ as new features $x_2, x_3, \dots$ and fit ordinary [[id:b6f03e6b-8850-4f2d-8d2d-f337029fe1e7][Linear Regression]] on them: the model is non-linear in $x$ but linear in the parameters $\bm{w}, b$, so the same cost function, gradient descent and normal equation apply.
+
+* Scale the Powered Features
+With $x \in [1, 1000]$, $x^2$ reaches $10^6$ and $x^3$ reaches $10^9$. Features that differ by orders of magnitude stretch the cost contours into a long, narrow valley: a learning rate small enough for the weight on $x^3$ makes the weight on $x$ crawl, and one large enough for $x$ makes the $x^3$ weight diverge. Apply [[id:8dc25af2-f3bd-4ec4-b949-40958e167e75][Feature Scaling]] after generating the powers, not before (scaling $x$ to $[0, 1]$ first and then cubing squeezes the high powers toward 0).

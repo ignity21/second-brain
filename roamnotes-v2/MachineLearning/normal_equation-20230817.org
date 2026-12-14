@@ -16,6 +16,20 @@ $\bm\theta=(\bm{X}^T \bm{X})^{-1}\bm{X}^T\bm{y}$
 
 $X^T X$ is a $n\times n$ matrix.
 
+In code, solve the least-squares problem (~np.linalg.lstsq~, or ~np.linalg.solve(X.T @ X, X.T @ y)~) instead of forming the inverse explicitly; scikit-learn's ~LinearRegression~ also uses a least-squares solver rather than $(X^T X)^{-1}$.
+
+* Cost vs Gradient Descent
+$m$ = training examples, $n$ = features, $k$ = iterations.
+
+| | Batch [[id:bffd4dcf-0fb1-4480-9338-956d156b97b9][Gradient Descent]] | Normal equation |
+|---|---|---|
+| Cost | $O(mn)$ per iteration, $O(kmn)$ in total | $O(mn^2)$ to form $X^T X$, plus $O(n^3)$ to solve it |
+| Growth in $n$ | Linear | Cubic: slow once $n$ reaches about $10^4$ |
+| Tuning | Choose $\alpha$ and the stopping rule; needs feature scaling | None |
+| Scope | Any differentiable cost | Linear regression (squared error) only |
+
+Older course slides write the gradient-descent cost as $O(kn^2)$; per iteration it is one pass over the $m \times n$ data, so $O(kmn)$.
+
 * If $X^T X$ is Non-invertible
 - Use pseudo-inverse: ~np.linalg.pinv(a)~
 - Remove redundant features: say $x_2 = C x_1$
