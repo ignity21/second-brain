@@ -6,3 +6,4 @@
 * [[id:224bc2ff-1c2f-4b0b-a415-3bf140a90f16][Core Language]]
 * [[id:bbb6b1f6-6e74-424b-86c5-a5790f71d9cb][Control Flow and Error Handling]]
 * [[id:526a68e0-3df6-483b-b4f8-749d92983f85][List Functions]]
+* [[id:89d12197-0949-4ab9-b4c9-2577c5307216][Emacs Lisp vs Common Lisp]]

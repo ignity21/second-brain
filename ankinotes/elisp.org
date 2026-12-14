@@ -18,7 +18,7 @@
 按 ~C-x C-x~ ，调用 ~exchange-point-and-mark~ 。
 
 *** Source
-Emacs Tips
+Emacs Editing Command Map
 
 ** M-h
 :PROPERTIES:
@@ -230,3 +230,192 @@ ELisp Buffer Functions
 
 *** Source
 ELisp Interactive Functions
+
+** Comparing floats with ~eq~
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+What does ~(eq 3.4 3.4)~ return in Emacs Lisp, and which predicate compares two numbers of the same type by value?
+
+*** Back
+~nil~: each float literal is a separate object, and ~eq~ tests identity (reliable only for symbols and fixnums). Use ~eql~ (same type, by value) or ~=~ (numbers across types, so ~(= 1 1.0)~ is ~t~).
+
+*** Source
+Equality Predicates in Emacs Lisp
+
+** String keys in an alist
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+~(alist-get "k" '(("k" . 1)))~ returns ~nil~. Why, and how do you look up the string key?
+
+*** Back
+~alist-get~ compares keys with ~eq~ (it uses ~assq~), and two equal strings are different objects. Pass a test function: ~(alist-get "k" al nil nil #'equal)~, or use ~assoc~. The same applies to ~memq~ and to hash tables without ~:test #'equal~.
+
+*** Source
+Equality Predicates in Emacs Lisp
+
+** Common Lisp ~loop~ in Emacs
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+Code copied from a Common Lisp source fails in Emacs with ~(void-function loop)~ (similarly ~flet~, ~defstruct~). What is the fix?
+
+*** Back
+Use the ~cl-lib~ names with the ~cl-~ prefix: ~cl-loop~, ~cl-flet~ / ~cl-labels~, ~cl-defstruct~. The unprefixed ~cl~ package is deprecated (since Emacs 27), so a clean Emacs has no ~loop~.
+
+*** Source
+Emacs Lisp vs Common Lisp
+
+** Closures need the lexical-binding cookie
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+In an Emacs Lisp file, ~(funcall (let ((x 1)) (lambda () x)))~ signals ~(void-variable x)~. What is missing?
+
+*** Back
+The ~-*- lexical-binding: t -*-~ cookie on the first line. Without it the file uses dynamic binding, so the lambda does not capture ~x~. Emacs 31 warns about a missing cookie, but the default is still dynamic.
+
+*** Source
+Emacs Lisp vs Common Lisp
+
+** ~let~ on a ~defvar~ variable
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+Under lexical binding, what happens when you ~let~-bind a variable declared with ~defvar~, such as ~case-fold-search~?
+
+*** Back
+It is a special variable, so ~let~ rebinds it dynamically: every function called inside the ~let~ sees the new value until the ~let~ exits. This is how Emacs code temporarily changes a setting, e.g. ~(let ((case-fold-search nil)) (re-search-forward ...))~.
+
+*** Source
+Emacs Lisp vs Common Lisp
+
+** Tail recursion in Emacs Lisp
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+A tail-recursive ~defun~ with an accumulator is called on a 100,000-element list. What happens, and what should you write instead?
+
+*** Back
+It fails with ~excessive-lisp-nesting~: Emacs Lisp does not optimize tail calls, so each call takes a stack frame up to ~max-lisp-eval-depth~ (1600). Write a loop (~dolist~, ~while~).
+
+*** Source
+Emacs Lisp vs Common Lisp; ELisp Recursion
+
+** Macro argument evaluated twice
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+~(defmacro sq (x) `(* ,x ,x))~ — what is wrong with ~(sq (cl-incf n))~, and how do you fix the macro?
+
+*** Back
+The argument form appears twice in the expansion, so it runs twice (~n~ is incremented twice; the result is 1 × 2). Bind it once to an uninterned temporary:
+#+begin_src elisp
+(defmacro sq (x)
+  (let ((v (make-symbol "v")))
+    `(let ((,v ,x)) (* ,v ,v))))
+#+end_src
+
+*** Source
+ELisp Macros
+
+** Why macros use ~make-symbol~
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+Why does a macro create its temporary variable with ~make-symbol~ instead of a fixed name such as ~tmp~?
+
+*** Back
+~make-symbol~ returns an uninterned symbol, which no code can refer to by name, so it cannot capture a caller variable. With a fixed ~tmp~, calling the macro on a caller variable named ~tmp~ silently breaks it.
+
+*** Source
+ELisp Macros; ELisp Symbols
+
+** Shadowing an alist entry
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+After ~(push '(k . 2) al)~ on an alist that already contains ~(k . 1)~, what does ~(alist-get 'k al)~ return, and what happened to the old pair?
+
+*** Back
+~2~: lookup scans from the front, so the new pair shadows the old one. The old pair is still in the list, untouched, which makes this safe for shared alists and scoped settings.
+
+*** Source
+ELisp List Functions
+
+** Dotted pair output
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+What do ~(cons 1 2)~ and ~(cons 1 (cons 2 3))~ print, and what does the dot mean?
+
+*** Back
+~(1 . 2)~ and ~(1 2 . 3)~. The dot means the chain of cons cells does not end in ~nil~, so the value is not a proper list, and most list functions signal an error on it.
+
+*** Source
+ELisp List Functions
+
+** Configuring a package without loading it
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+Your config calls a package's function at top level, which loads the package at startup. How do you run that setup only after the package loads?
+
+*** Back
+Wrap it in ~(with-eval-after-load 'pkg ...)~ (Doom: ~(after! pkg ...)~). The body runs when ~pkg~ is ~provide~-d, or immediately if it already is.
+
+*** Source
+Emacs Variables and Autoloading
+
+** ~\d~ in an Emacs regexp
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+You search an Emacs regexp for ~\d+~ and get no digits. Why, and what do you write instead?
+
+*** Back
+Emacs regexps have no ~\d~: it matches a literal ~d~, with no error. Use ~[0-9]~ or ~[[:digit:]]~. PCRE groups and alternation are also different: ~\( \)~ and ~\|~, while bare parentheses are literal.
+
+*** Source
+Emacs Regexp Syntax and Replacement
+
+** Org repeaters ~+~, ~++~, ~.+~
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+An overdue Org task is ~SCHEDULED~ on a past Tuesday with a weekly repeater. Where does marking it DONE move the date with ~+1w~, ~++1w~ and ~.+1w~?
+
+*** Back
+- ~+1w~: one week after the old date, which may still be in the past (every occurrence counts).
+- ~++1w~: the next Tuesday in the future (fixed weekly slot).
+- ~.+1w~: one week from today (interval since the last completion).
+
+*** Source
+Org Mode Tasks, Agenda and Archiving
+
+** Org markup next to Chinese text
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+*** Front
+Why does ~中文*粗*中文~ stay literal in Org, while ~中文 *粗* 中文~ is bold?
+
+*** Back
+Emphasis markers are recognized only next to a boundary (whitespace, line edge, some punctuation; ~org-emphasis-regexp-components~). Chinese characters are not boundaries, so put a space outside the markers.
+
+*** Source
+Org Mode Markup, Tables and Links

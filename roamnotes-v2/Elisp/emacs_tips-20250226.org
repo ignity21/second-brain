@@ -1,8 +1,117 @@
 :PROPERTIES:
 :ID:       e19ead80-8836-42bb-a9cb-c9f538ef7d1a
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
 :END:
-#+title: Emacs Tips
+#+title: Emacs Editing Command Map
+
+* TOC :TOC_1:
+- [[#finding-commands][Finding Commands]]
+- [[#point-and-mark][Point and Mark]]
+- [[#moving-and-marking-by-structure][Moving and Marking by Structure]]
+- [[#kill-ring][Kill Ring]]
+- [[#line-oriented-text-processing][Line-Oriented Text Processing]]
+- [[#keyboard-macros][Keyboard Macros]]
+- [[#running-shell-commands][Running Shell Commands]]
+- [[#following-files][Following Files]]
+- [[#remote-files-with-tramp][Remote Files with TRAMP]]
+- [[#spacing-filling-and-case][Spacing, Filling and Case]]
+
+* Finding Commands
+Before searching the web, ask Emacs:
+
+| Key     | Use                                                  |
+|---------+------------------------------------------------------|
+| ~C-h a~ | Commands whose name matches a pattern                |
+| ~C-h d~ | Search documentation strings (finds things by purpose) |
+| ~C-h o~ | Describe a function or variable at point             |
+| ~C-x 4~ / ~C-x 5~ prefix | Same command in the other window / a new frame (e.g. ~C-x 4 f~, ~C-x 4 d~) |
+| /prefix/ ~C-h~ | List every binding under a prefix, e.g. ~C-x r C-h~ for bookmarks and registers |
 
 * Point and Mark
 - ~C-x C-x~ ~exchange-point-and-mark~
   - e.g. ~M-<~ ~C-x C-x~
+
+* Moving and Marking by Structure
+In code, move by syntactic unit rather than by character; the same units work for marking, killing and transposing.
+
+| Unit                 | Move                                  | Mark      | Kill    | Transpose |
+|----------------------+---------------------------------------+-----------+---------+-----------|
+| Balanced expression  | ~C-M-f~ / ~C-M-b~                       | ~C-M-SPC~ | ~C-M-k~ | ~C-M-t~   |
+| List nesting         | ~C-M-u~ up and out, ~C-M-d~ down into, ~C-M-n~ / ~C-M-p~ next / previous list |           |         |           |
+| Top-level definition | ~C-M-a~ / ~C-M-e~                       | ~C-M-h~   |         |           |
+| Line                 | ~M-m~ to first non-blank character      |           | ~C-S-<backspace>~ whole line | ~C-x C-t~ |
+
+- A negative prefix (~C-M--~ or ~M--~) reverses the direction of most of these, e.g. ~M-- M-u~ upcases the word just typed.
+
+* Kill Ring
+- Kills accumulate in the kill ring; ~C-y~ yanks the latest, then ~M-y~ replaces it with older entries.
+- ~C-M-w~ before a kill appends it to the previous kill instead of starting a new entry.
+- ~M-z~ /char/ kills up to and including /char/.
+
+* Line-Oriented Text Processing
+Commands that treat the buffer as lines, like a small ~grep~ / ~sed~ / ~sort~ / ~uniq~ inside Emacs:
+
+| Task                          | Command                                                |
+|-------------------------------+--------------------------------------------------------|
+| List matching lines, jump to them | ~M-s o~ (~occur~); ~multi-occur-in-matching-buffers~ across buffers |
+| Edit all matches in one place | In the occur buffer, ~e~ to edit, ~C-c C-c~ to write back |
+| Delete / keep matching lines  | ~flush-lines~ / ~keep-lines~ (on the region or from point) |
+| Remove duplicates             | ~delete-duplicate-lines~ (~C-u C-u C-u~ keeps non-adjacent duplicates) |
+| Sort, reverse                 | ~sort-lines~, ~sort-fields~, ~sort-numeric-fields~, ~reverse-region~; ~C-u~ reverses the order |
+| Align columns                 | ~align-regexp~, e.g. on ~=~ to line up assignments      |
+| Count                         | ~M-=~ region, ~count-matches~                           |
+| Highlight                     | ~M-s h r~ highlight a regexp                            |
+
+For multi-step edits that repeat per line or per match, use a keyboard macro (below) or regexp replacement with Lisp ([[id:15813a9b-7b8c-4ed0-a70a-9266c61c3ff0][Emacs Regexp Syntax and Replacement]]).
+
+* Keyboard Macros
+A macro replays recorded keystrokes, so it works for any edit you can do once by hand. Make each run end where the next one should start, e.g. at the beginning of the next line.
+
+| Key                | Use                                                          |
+|--------------------+--------------------------------------------------------------|
+| ~F3~ / ~F4~        | Start / stop recording; ~F4~ afterwards replays the last macro |
+| ~C-u 0 F4~         | Repeat until an error, e.g. the end of the buffer            |
+| ~C-x C-k r~        | Run the macro once on each line of the region                |
+| ~F3~ while recording | Insert a counter that increments on each run (numbered lists) |
+| ~C-x C-k C-c~ / ~C-x C-k C-a~ | Set / add to the counter                           |
+| ~C-x q~ (~C-x C-k q~) | Recorded as a query point: on replay, ask whether to continue |
+| ~C-x C-k RET~      | Edit the last macro as a list of keys                        |
+| ~C-x C-k n~, ~C-x C-k b~ | Name it, or bind it to a key, for this session          |
+| ~insert-kbd-macro~ | Insert a named macro as Lisp, to save it in the config        |
+
+* Running Shell Commands
+| Key                 | Use                                                         |
+|---------------------+-------------------------------------------------------------|
+| ~M-!~ / ~M-&~       | Run a command synchronously / asynchronously; ~C-u~ inserts the output at point |
+| ~M-x compile~       | Run a build or test command and parse its errors; ~g~ in the buffer reruns |
+| ~M-g M-n~ / ~M-g M-p~ | Next / previous error or match, in compile, grep and occur buffers |
+
+- ~M-|~ pipes the region to a command; ~C-u M-|~ replaces the region with the output, e.g. ~sort -u~ or ~jq .~.
+
+* Following Files
+- ~C-x C-r~ opens a file read-only; ~C-x C-q~ toggles read-only in any buffer (in Dired it turns on editable file names).
+- ~auto-revert-tail-mode~ follows a growing log file like ~tail -f~; ~auto-revert-mode~ reloads a file changed on disk.
+
+* Remote Files with TRAMP
+TRAMP opens remote files and directories through the normal ~find-file~ and Dired; a remote path is ~/method:user@host#port:/path~.
+
+| Need                      | Path                                   |
+|---------------------------+----------------------------------------|
+| Over SSH (uses =~/.ssh/config= host aliases) | ~/ssh:user@host:/etc/hosts~ |
+| Local file as root        | ~/sudo::/etc/fstab~                    |
+
+- Root on a remote host chains hops with ~|~: ~/ssh:user@host|sudo:host:/etc/fstab~; the second hop names the same host.
+
+- Shell commands, ~compile~ and Dired run on the remote host when ~default-directory~ is remote.
+
+* Spacing, Filling and Case
+| Key                    | Use                                                       |
+|------------------------+-----------------------------------------------------------|
+| ~M-SPC~ (~cycle-spacing~) | One space, then none, then the original spacing          |
+| ~M-\~                  | Delete all spaces and tabs around point                    |
+| ~M-^~                  | Join this line to the previous one                         |
+| ~C-x C-o~              | Delete blank lines around point, leaving one               |
+| ~M-;~                  | Comment or uncomment, depending on context                 |
+| ~C-x TAB~, ~C-M-\~     | Shift the region rigidly / reindent it by the major mode   |
+| ~M-u~, ~M-l~, ~M-c~    | Upcase, downcase, capitalize the next word; ~C-x C-u~ / ~C-x C-l~ for the region |
+| ~C-q~ /key/            | Insert a character literally, e.g. ~C-q TAB~ in a mode that indents on TAB |

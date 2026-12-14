@@ -190,3 +190,13 @@
 | 子领域 | 档位 | 说明 |
 |---|---|---|
 | 线性 / 逻辑回归、梯度下降与正规方程、特征缩放、偏差与方差、评估指标 | 能判断 | 讲清模型、做算法选型、诊断欠拟合 / 过拟合；公式推导和 scikit-learn API 只到「知道」，只制概念卡 |
+
+## Emacs / Elisp / Org Mode
+
+记录于 2026-12-14（`~/repos/notes` 迁移批次 17）。用户的 Doom 配置不用 evil，按原生 Emacs 键位记。
+
+| 子领域 | 档位 | 说明 |
+|---|---|---|
+| Emacs 编辑命令（结构移动、kill ring、occur / flush-lines、正则替换、键盘宏、TRAMP、Dired） | 知道 | 能力地图：知道命令存在、何时用；Emacs 正则与 PCRE 的差异写成坑；基本不制卡 |
+| Emacs Lisp（cons 与 dotted pair、相等谓词、宏与反引号、词法 / 动态绑定、加载与 autoload、与 Common Lisp 的差异） | 能判断 | 读懂、调试 Doom 配置和小型包，审查 AI 写的 Elisp、认出 Common Lisp 写法；只制概念卡 |
+| Org Mode（标记、表格、链接、任务与 agenda、导出与 Babel） | 知道 | 放在 Emacs Lisp 根索引下的 Org Mode 索引；少量制卡 |

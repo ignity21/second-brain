@@ -1,0 +1,44 @@
+:PROPERTIES:
+:ID:       b5c69420-3d53-4064-a36d-0a1a8627b002
+:VERIFIED_WITH: Org 9.8.7, Emacs 31.1 (2026-12-14)
+:END:
+#+title: Org Mode Export and Babel
+
+* Export Model
+~C-c C-e~ opens the export dispatcher (HTML, LaTeX / PDF, Markdown, …). Each setting has a global variable, which a file can override with in-buffer keywords:
+
+| Keyword / option            | Effect                                                         |
+|-----------------------------+----------------------------------------------------------------|
+| ~#+OPTIONS: toc:2 num:nil~  | Table of contents to depth 2; no section numbers               |
+| ~#+OPTIONS: H:3~            | Headings deeper than 3 export as list items (default 3)        |
+| ~#+OPTIONS: ^:{}~           | Only ~a_{b}~ becomes a subscript; plain ~a_b~ stays literal     |
+| ~:noexport:~ tag            | The subtree is left out (~org-export-exclude-tags~)             |
+| ~:export:~ tag              | If any subtree has it, only tagged subtrees are exported (~org-export-select-tags~) |
+| ~#+TITLE~, ~#+AUTHOR~, ~#+DATE~ | Document metadata                                          |
+
+For export options not in the table, run ~C-c C-e #~ to insert an options template rather than relying on memory.
+
+* Publishing a Directory
+~org-publish-project-alist~ describes projects: a source directory, a target directory, a publishing function, and options such as ~:recursive t~ and ~:auto-sitemap t~. A project of projects (~:components~) publishes notes and static files together; static files use ~org-publish-attachment~, which copies them.
+
+| Old name (Org 7, AI and old configs) | Current (Org 8+)          |
+|--------------------------------------+---------------------------|
+| ~org-publish-org-to-html~            | ~org-html-publish-to-html~ |
+
+This library does not use ~org-publish~: the notes site is built from the org-roam database by the scripts in =publish/=.
+
+* PDF Export with Chinese Text
+The old recipe wraps the document in a ~CJK~ environment by hand. TODO verify (no TeX installation to test on): with XeLaTeX the usual setup is ~#+LATEX_COMPILER: xelatex~ plus ~#+LATEX_HEADER: \usepackage{ctex}~; the default ~org-latex-compiler~ is ~pdflatex~, which does not handle Chinese without extra packages.
+
+* Babel: Running Code Blocks
+~C-c C-c~ in a source block runs it and writes the output under ~#+RESULTS:~. Defaults to know:
+
+| Setting                          | Default                    | Consequence                                         |
+|----------------------------------+----------------------------+-----------------------------------------------------|
+| ~org-babel-load-languages~       | Only ~emacs-lisp~          | Other languages fail with ~No org-babel-execute function for sh!~ until added with ~org-babel-do-load-languages~ (Doom loads them on demand) |
+| ~org-confirm-babel-evaluate~     | ~t~                        | Asks before every run; disable only per trusted file or language |
+| ~:results~                       | ~value~                    | Result is the block's return value; ~:results output~ captures what it prints |
+| ~:exports~                       | ~code~                     | Export shows the source only; ~both~ adds the results, ~results~ shows only results, ~none~ hides both |
+| ~:file~                          | none                       | Graphics blocks (PlantUML, Graphviz ~dot~) write an image there and link it in ~#+RESULTS:~ |
+
+Checked: an Emacs Lisp block containing ~(princ "x")~ then ~3~ gives ~3~ under ~:results value~ and ~x~ under ~:results output~.

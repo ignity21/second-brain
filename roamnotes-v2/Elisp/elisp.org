@@ -8,4 +8,5 @@
 * [[id:253bf2f6-3e4c-46de-8a1e-4bc99b47f3bb][Buffer, Text, and Configuration APIs]]
 * [[id:1e498661-87ae-45a4-9c58-d7fa4a5518bf][Debugging and Navigation Tools]]
 * [[id:3f728fab-0070-4674-a664-17a6fa174b96][Doom]]
+* [[id:ed0b8fc2-f85c-416e-9fe2-465f29404656][Org Mode]]
 * [[id:7b02a3bd-435e-44f1-9a33-1c30c61e0984][Learning Resources]]

@@ -1,0 +1,56 @@
+:PROPERTIES:
+:ID:       15813a9b-7b8c-4ed0-a70a-9266c61c3ff0
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
+:END:
+#+title: Emacs Regexp Syntax and Replacement
+
+* Mental Model
+Emacs regexps are an older POSIX-like dialect: grouping and alternation operators are *backslashed*, and bare ~( ) | { }~ match themselves. Patterns typed interactively (~C-M-%~, ~M-s o~, ~isearch-forward-regexp~) are written as they are; patterns inside Lisp strings need every backslash doubled.
+
+| Meaning          | PCRE / Python | Typed in Emacs        | In a Lisp string             |
+|------------------+---------------+-----------------------+------------------------------|
+| Group            | ~(ab)+~       | ~\(ab\)+~             | ~"\\(ab\\)+"~                |
+| Repetition count | ~a{2,3}~      | ~a\{2,3\}~            | ~"a\\{2,3\\}"~               |
+| Digit            | ~\d~          | ~[0-9]~ or ~[[:digit:]]~ | ~"[[:digit:]]"~           |
+| Whitespace       | ~\s~          | ~\s-~ or ~[[:space:]]~ | ~"\\s-"~                    |
+| Lazy repetition  | ~.+?~         | ~.+?~ (same)          | ~".+?"~                      |
+| Lookahead        | ~(?=b)~       | not supported         |                              |
+
+- Alternation follows the same rule: type ~a\|b~, write ~"a\\|b"~ in Lisp; a bare ~|~ is a literal bar.
+
+* Pitfalls
+- *PCRE escapes fail silently*: ~\d~ matches a literal ~d~ and ~a(?=b)~ just looks for the literal text, so the search returns nothing instead of an error. Checked: ~(string-match "\\d" "5")~ is ~nil~ and ~(string-match "\\d" "d")~ is ~0~.
+- *A single backslash in a Lisp string*: ~"\("~ in a Lisp string is just ~(~, which then matches a literal parenthesis. When building patterns in code, use ~rx~ instead (below).
+- ~\<~ / ~\>~ are word boundaries, and the hyphen is not a word character, so ~\<foo\>~ matches inside ~foo-bar~. For whole Lisp symbols or identifiers use symbol boundaries ~\_<foo\_>~.
+
+* Emacs-Only Constructs
+| Construct                 | Meaning                                                   |
+|---------------------------+-----------------------------------------------------------|
+| ~\_<~, ~\_>~              | Symbol start / end (by the major mode's syntax table)     |
+| ~\s~ /c/, ~\S~ /c/        | A character with / without syntax class /c/: ~-~ whitespace, ~w~ word, ~_~ symbol, ~.~ punctuation, ~"~ string |
+| ~\`~, ~\'~                | Start / end of the buffer or string (~^~ / ~$~ are line anchors) |
+
+* Replacement Strings
+In ~query-replace-regexp~ (~C-M-%~) and ~replace-regexp~, the replacement can compute text:
+
+| Construct    | Inserts                                                   |
+|--------------+-----------------------------------------------------------|
+| ~\&~, ~\1~…~\9~ | The whole match, or group /N/                          |
+| ~\#~         | The replacement count, starting at 0                       |
+| ~\?~         | Prompts for the text at each match                         |
+| ~\,(form)~   | The value of a Lisp form; inside it ~\1~ is the group as a string and ~\#1~ as a number, ~\#&~ the whole match as a number |
+
+Checked on a buffer:
+
+| Text       | Regexp                  | Replacement                         | Result               |
+|------------+-------------------------+-------------------------------------+----------------------|
+| =x1 y2 z3= | ~\([a-z]\)\([0-9]\)~    | ~\,(upcase \1)-\#-\2~               | =X-0-1 Y-1-2 Z-2-3=  |
+| =1.5 2.25= | ~[0-9.]+~               | ~\,(format "%.2f" (* 2 \#&))~       | =3.00 4.50=          |
+
+* Building Regexps in Lisp with ~rx~
+~rx~ writes regexps as s-expressions, so there is no backslash counting:
+
+#+begin_src elisp
+(rx bol (+ digit) (or "a" "b") (group (* any)) eol)
+;; => "^[[:digit:]]+[ab]\\(.*\\)$"
+#+end_src

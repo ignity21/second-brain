@@ -1,0 +1,41 @@
+:PROPERTIES:
+:ID:       13e4e7f4-1a1c-4d44-b151-e7b48fe757aa
+:VERIFIED_WITH: Org 9.8.7, Emacs 31.1 (2026-12-14)
+:END:
+#+title: Org Mode Tasks, Agenda and Archiving
+
+* SCHEDULED vs DEADLINE
+| Timestamp  | Key       | Means                       | In the agenda                                           |
+|------------+-----------+-----------------------------+---------------------------------------------------------|
+| ~SCHEDULED~ | ~C-c C-s~ | The day to start working on it | Shown from that day on, carried forward while not done |
+| ~DEADLINE~ | ~C-c C-d~ | The day it must be finished | Warned ~org-deadline-warning-days~ (14) days ahead, then shown as overdue |
+| Plain ~<date>~ | ~C-c .~ | An appointment on that day  | Shown on that day only                                  |
+
+Use SCHEDULED for "do it then" and DEADLINE only for real due dates; marking everything with deadlines makes the warnings useless.
+
+* Repeaters
+A repeater in the timestamp makes the task come back: marking it DONE (~C-c C-t~) moves the date forward and resets the state to TODO. The three forms differ in what they count from.
+
+Checked on 2026-12-14 (a Monday) with ~SCHEDULED: <2026-12-01 Tue ...>~, two weeks overdue:
+
+| Repeater | Next date              | Rule                                          | Fits                                    |
+|----------+------------------------+-----------------------------------------------+-----------------------------------------|
+| ~+1w~    | 2026-12-08 Tue (still past) | Add one interval to the old date          | Every occurrence matters, e.g. paying each bill |
+| ~++1w~   | 2026-12-15 Tue         | Add intervals until the date is in the future; keeps the weekday | Fixed weekly slot, e.g. a Tuesday meeting |
+| ~.+1w~   | 2026-12-21 Mon         | Today plus one interval                       | "Some time after the last time", e.g. a haircut |
+
+Units are ~h~, ~d~, ~w~, ~m~, ~y~. Each completion is logged in the entry (~org-log-repeat~ defaults to ~time~).
+
+* Agenda
+- ~org-agenda~ collects entries from the files in ~org-agenda-files~; nothing outside them appears.
+- In the agenda: ~TAB~ shows the entry in another window, ~RET~ jumps to it, ~F~ toggles follow mode (the other window tracks the cursor), and ~t~ changes the TODO state without leaving the agenda.
+
+* Refiling and Archiving
+| Key            | Does                                                        |
+|----------------+-------------------------------------------------------------|
+| ~C-c C-w~      | Refile: move the subtree under another heading; targets come from ~org-refile-targets~ (default: top-level headings of the current file) |
+| ~C-c C-x C-s~ (~C-c $~) | Archive the subtree to another file, by default =<file>_archive= (~org-archive-location~ is ~"%s_archive::"~) |
+| ~C-c C-x A~    | Move the subtree into an ~Archive~ sibling heading in the same file |
+| ~C-c C-x a~    | Toggle the ~:ARCHIVE:~ tag: the subtree stays in place but is folded and left out of the agenda |
+
+Archiving to a file keeps the active file small and the agenda fast; the tag and sibling forms keep the history in context.

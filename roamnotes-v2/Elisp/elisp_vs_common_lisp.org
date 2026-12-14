@@ -1,0 +1,50 @@
+:PROPERTIES:
+:ID:       89d12197-0949-4ab9-b4c9-2577c5307216
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
+:END:
+#+title: Emacs Lisp vs Common Lisp
+
+* Mental Model
+Emacs Lisp is a separate dialect, not a subset of Common Lisp. Books such as /Land of Lisp/ and much AI-generated code use Common Lisp names that either do not exist in Emacs or come from ~cl-lib~ under a ~cl-~ prefix. The old unprefixed ~cl~ package still loads but has been deprecated since Emacs 27, so ~loop~, ~flet~ or ~defstruct~ without the prefix signal ~void-function~ in a clean Emacs (~emacs -Q~).
+
+Three questions decide whether a snippet runs:
+1. Is the name prefixed (~cl-loop~) or built into Emacs Lisp?
+2. Does the file start with a ~lexical-binding: t~ cookie? Closures depend on it.
+3. Does the code rely on tail calls not growing the stack? Emacs Lisp does not guarantee that.
+
+* Name Mapping
+| Common Lisp (AI / books often write) | Emacs Lisp                                           |
+|--------------------------------------+------------------------------------------------------|
+| ~loop~                               | ~cl-loop~; or ~dolist~, ~dotimes~, ~while~           |
+| ~flet~, ~labels~                     | ~cl-flet~, ~cl-labels~ (lexical); ~cl-letf~ to temporarily redefine a global function |
+| ~defstruct~                          | ~cl-defstruct~                                       |
+| ~defmethod~ with a ~defgeneric~      | ~cl-defgeneric~ declares, ~cl-defmethod~ adds each typed method |
+| ~values~, ~multiple-value-bind~      | No multiple values: ~cl-values~ just returns a list; return a list or cons and destructure with ~pcase-let~ or ~seq-let~ |
+| ~defparameter~                       | ~defvar~ (only sets an unbound variable) or ~defconst~ |
+| ~equalp~                             | ~cl-equalp~, or ~string-equal-ignore-case~ for strings |
+| ~read-line~, ~terpri~                | ~read-string~ in the minibuffer; ~(terpri)~ exists but most output goes through ~message~ |
+| ~incf~, ~oddp~, ~plusp~ | Built in since Emacs 31; on Emacs 30 and earlier, ~cl-incf~, ~cl-oddp~, ~cl-plusp~ |
+| ~setf~, ~push~, ~pop~                | Built in (~setf~ via ~gv~), same meaning              |
+
+Checked with ~cl-lib~ loaded: ~flet~, ~loop~, ~labels~, ~defstruct~, ~defparameter~, ~equalp~, ~values~ and ~multiple-value-bind~ are all unbound.
+
+* Lexical vs Dynamic Binding
+- A file without the ~-*- lexical-binding: t -*-~ cookie on its first line is evaluated with dynamic binding: closures do not capture variables. Checked: in such a file, ~(funcall (let ((x 1)) (lambda () x)))~ signals ~(void-variable x)~. Emacs 31 warns when loading a file without the cookie, but the default is still dynamic.
+- Even under lexical binding, a variable declared with ~defvar~ or ~defcustom~ is /special/: ~let~ rebinds it dynamically for everything called inside, which is how Emacs code temporarily changes settings, e.g. ~(let ((case-fold-search nil)) (re-search-forward ...))~.
+- Common Lisp has the same split (~defvar~ variables are special), so the difference is only the file-level default.
+
+* No Tail-Call Optimization
+Common Lisp compilers usually turn tail calls into jumps; Emacs Lisp ~defun~ does not. Each call adds to the stack until ~max-lisp-eval-depth~ (1600) is reached.
+
+| Code (lexical binding)                                         | 100,000-element list            |
+|----------------------------------------------------------------+---------------------------------|
+| Tail-recursive ~defun~ with an accumulator                     | ~(excessive-lisp-nesting 1601)~ |
+| Same function as ~cl-labels~ or ~named-let~ (Emacs 28+)        | Returns 100000                  |
+| ~dolist~ / ~while~                                             | Returns 100000                  |
+
+The ~cl-labels~ / ~named-let~ result is observed behavior that is not stated in their documentation; for iteration of unbounded length, write a loop.
+
+* Pitfalls
+- *Code from Common Lisp sources*: before running it, check every unprefixed name with ~C-h o~. ~void-function loop~ means a missing ~cl-~ prefix, not a missing package.
+- *Code for older Emacs*: unprefixed ~incf~ / ~oddp~ written for Emacs 31 fails on Emacs 30 and earlier; Emacs 31 keeps the ~cl-~ names as aliases, so the prefixed form works on both.
+- *~cl-defgeneric~ is not the method definition*: one ~cl-defgeneric~ names the function; each type-specific body is a separate ~cl-defmethod~. Writing typed arguments in ~cl-defgeneric~ itself, as older notes sometimes do, happens to dispatch correctly but warns ~Non-symbol arguments to cl-defgeneric~; treat that warning as this mistake.

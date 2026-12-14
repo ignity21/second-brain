@@ -1,0 +1,71 @@
+:PROPERTIES:
+:ID:       9465d56e-ad78-450e-af42-9ebd1890d0cf
+:VERIFIED_WITH: Org 9.8.7, Emacs 31.1 (2026-12-14)
+:END:
+#+title: Org Mode Markup, Tables and Links
+
+* TOC :TOC_1:
+- [[#inline-markup-rules][Inline Markup Rules]]
+- [[#structure-editing][Structure Editing]]
+- [[#checkboxes][Checkboxes]]
+- [[#tables][Tables]]
+- [[#links][Links]]
+- [[#footnotes][Footnotes]]
+
+* Inline Markup Rules
+~*bold*~, ~/italic/~, ~_underline_~, ~+strike+~, ~=verbatim=~ and =~code~= are recognized only when the marker sits between a boundary and the text:
+- Before the opening marker: whitespace, start of line or one of ~-('"{~; after the closing marker: whitespace, end of line or punctuation (~org-emphasis-regexp-components~).
+- The text must not start or end with whitespace.
+
+Chinese characters are not boundaries, so markup glued to Chinese text stays literal. Checked on HTML export: ~中文 *粗* 中文~ gives bold, ~中文*粗*中文~ stays as asterisks. This is why this library puts a space on both sides of markup in Chinese text.
+
+| Pitfall                     | Cause                                            | Fix                                          |
+|-----------------------------+--------------------------------------------------+----------------------------------------------|
+| ~tcp_rmem~ renders a subscript | ~a_b~ is a subscript by default (~org-use-sub-superscripts~ is ~t~) | Wrap identifiers in =~...~=; or ~#+OPTIONS: ^:{}~ so only ~a_{b}~ is a subscript on export |
+| Markup inside code shows literally | ~=...=~ and =~...~= contents are not parsed | Intended: use them for anything containing ~*~, ~_~ or ~/~ |
+| Markup across a line break fails | Emphasis can span at most one newline by default | Keep marked text short |
+
+~=verbatim=~ and =~code~= both export to ~<code>~ in HTML; they differ only in some backends (e.g. LaTeX), so pick one convention per file.
+
+* Structure Editing
+| Key                    | Use                                                  |
+|------------------------+------------------------------------------------------|
+| ~TAB~ / ~S-TAB~        | Cycle visibility of one subtree / the whole file     |
+| ~M-RET~ / ~C-RET~      | New item or heading here / after the current subtree |
+| ~M-←~ ~M-→~            | Promote / demote the heading; with ~S~ the whole subtree |
+| ~M-↑~ ~M-↓~            | Move the subtree among its siblings                  |
+| ~C-c C-w~              | Refile the subtree under another heading             |
+| ~C-c C-j~              | Jump to a heading by outline path                    |
+| ~C-c C-,~              | Insert a block (~src~, ~example~, ~quote~, …)        |
+| ~C-c '~                | Edit a source block in its language's major mode     |
+
+- Typing ~<s TAB~ to insert a source block was removed from Org core in 9.2; it now needs ~(require 'org-tempo)~. Doom does not load ~org-tempo~ (its Org module never mentions it), so use ~C-c C-,~ or a snippet.
+
+* Checkboxes
+- ~- [ ] item~ list items; ~C-c C-c~ toggles the item at point.
+- A ~[/]~ or ~[%]~ cookie in the parent heading or item shows progress (~[1/2]~, ~[50%]~); it updates when a box is toggled, or with ~C-c #~ after editing by hand.
+
+* Tables
+- Type ~|a|b~ and ~TAB~: Org aligns the table and moves between cells; ~|-~ ~TAB~ draws a separator line. ~C-c C-c~ realigns.
+- ~M-←~ ~M-→~ ~M-↑~ ~M-↓~ move columns and rows; with ~S~ they delete or insert them.
+- A row of cookies controls display: ~<r>~, ~<c>~, ~<l>~ set alignment (also on export); ~<6>~ truncates the column to 6 characters *in the buffer only* (~C-c `~ edits a truncated cell). Export removes the cookie row and shows full text.
+- Spreadsheet formulas (~#+TBLFM:~, ~C-c C-c~ to recalculate) exist for simple column arithmetic.
+- A ~|~ inside a cell is a column separator even inside =~...~=; write ~\vert{}~ in normal text, or move such content out of the table.
+
+* Links
+A link is written as two bracket pairs around a target, plus an optional description in a second bracket pair. What the target starts with decides where it points:
+
+| Target form      | Points to                                                 |
+|------------------+-----------------------------------------------------------|
+| ~id:UUID~        | A heading or file with that ~:ID:~ (what org-roam uses; survives moves and renames) |
+| ~*Heading~       | A heading in the same file, by exact title text            |
+| ~#custom-id~     | A heading with that ~:CUSTOM_ID:~ property; the ID also becomes the HTML anchor |
+| plain text       | A ~<<target>>~ placed anywhere in the text, else a heading with that title |
+| ~file:path~      | A file; an image path with no description is shown inline  |
+| ~https://...~    | A URL; bare URLs in text are links too                     |
+
+- ~org-store-link~ stores a link to the current location (Org leaves it unbound; Doom binds ~C-c n l~). In org-roam files Doom sets ~org-id-link-to-org-use-id~, so the stored link is an ID link. ~C-c C-l~ inserts or edits a link; ~C-c C-o~ follows it.
+- A title link (~*Heading~) breaks when the heading is renamed; use an ID or ~CUSTOM_ID~ for anything linked from other files.
+
+* Footnotes
+~[fn:name]~ in the text and a ~[fn:name] Definition~ paragraph, usually at the end of the file or in a ~* Footnotes~ heading. ~C-c C-x f~ creates one, and ~C-c C-c~ on a reference jumps between the reference and the definition.

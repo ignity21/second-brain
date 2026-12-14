@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       30e08ef0-a17e-462c-aae4-ea71ed3b8ad6
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
 :END:
 #+title: Emacs Dired
 
@@ -15,3 +16,20 @@
 | s,S | Sorting                              |
 | M-f | Jump to next dired history entry     |
 | M-b | Jump to previous dired history entry |
+
+* Acting on Many Files
+Dired works as mark, then act: the action applies to the marked files, or to the file at point when nothing is marked.
+
+| Key        | Use                                                          |
+|------------+--------------------------------------------------------------|
+| ~* %~      | Mark by regexp on file names; ~* .~ by extension             |
+| ~t~, ~* c~ | Invert marks; change one mark character into another         |
+| ~C~, ~R~   | Copy, rename / move the marked files                         |
+| ~Q~        | Query-replace a regexp across the marked files               |
+| ~!~, ~&~   | Run a shell command on them, synchronously or asynchronously |
+| ~i~        | Insert a subdirectory listing into the same buffer           |
+
+- In a ~!~ command, ~*~ surrounded by spaces runs the command *once* with all marked files substituted there, e.g. ~tar czf out.tgz *~; ~?~ runs it once per file with the name substituted; with neither, it runs once per file with the name appended. To pass a shell wildcard ~*~, write ~*""~.
+- ~C-x C-q~ makes the listing editable (Wdired): rename files by editing their names, including with ~query-replace-regexp~ or a keyboard macro, then ~C-c C-c~ to apply.
+- ~find-name-dired~ and ~find-grep-dired~ collect the results of ~find~ into a Dired buffer, so the same marks and actions work on files spread across subdirectories.
+- ~dired-listing-switches~ holds the ~ls~ flags (default ~-al~).

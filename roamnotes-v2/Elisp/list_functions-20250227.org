@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       526a68e0-3df6-483b-b4f8-749d92983f85
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
 :END:
 #+title: ELisp List Functions
 
@@ -16,3 +17,29 @@
 - ~(nth LIST)~: returns the Nth element of the list (index)
 - ~(setcar LIST NEWFIRST)~
 - ~(setcdr LIST NOFIRST-LIST)~
+
+* Cons Cells and Dotted Pairs
+A list is a chain of cons cells: each cell's car holds an element and its cdr points to the next cell, with ~nil~ in the last cdr. ~(list 1 2 3)~ is ~(cons 1 (cons 2 (cons 3 nil)))~, and the reader accepts ~'(1 . (2 . (3 . nil)))~ for the same list.
+
+| Expression               | Prints        | Meaning                                       |
+|--------------------------+---------------+-----------------------------------------------|
+| ~(cons 1 '(2 3))~        | ~(1 2 3)~     | Prepend: O(1), shares the tail                |
+| ~(cons 1 2)~             | ~(1 . 2)~     | A pair, not a list: the cdr is not a list     |
+| ~(cons 1 (cons 2 3))~    | ~(1 2 . 3)~   | Dotted list: the final cdr is not ~nil~       |
+
+- The dot in printed output means the chain did not end in ~nil~. Most list functions (~length~, ~mapcar~, ~dolist~) signal an error on a dotted list.
+- ~cons~ shares structure: after ~(setq b (cons 0 a))~, destructive changes to ~a~ (~setcar~, ~nconc~, ~sort~) are visible through ~b~.
+
+* Association Lists
+An alist is a list of ~(KEY . VALUE)~ pairs. Lookup scans from the front, so it is O(n) and suits small, often-copied tables such as configuration values; use a hash table for large ones.
+
+#+begin_src elisp
+(let ((al '((k . 1))))
+  (push '(k . 2) al)            ; shadow, do not modify
+  (list (alist-get 'k al) al))
+;; => (2 ((k . 2) (k . 1)))
+#+end_src
+
+- Pushing a new pair /shadows/ the old one without destroying it, so the earlier value is still there. Emacs uses this for scoped settings, and it is safe when the alist is shared.
+- ~(setf (alist-get 'k al) 3)~ updates the first matching pair in place, or pushes a new one.
+- ~alist-get~ and ~assq~ compare keys with ~eq~; string keys need a test function (see [[id:2a36f0ed-106d-4646-ab1d-2619a97b32c1][Equality Predicates in Emacs Lisp]]).

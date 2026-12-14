@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       48e0f197-f367-4a40-89bd-d9f2c4339057
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
 :END:
 #+title: ELisp Evaluation
 
@@ -10,6 +11,7 @@
 * Eval in a List
 #+begin_src elisp
 `(1 2 ,(+ 3 4)) ; => (1 2 7)
-`(1 2 ,@(+ 3 4)) ; => (1 2 3 4)
+`(1 2 ,@(list 3 4)) ; => (1 2 3 4)
+`(1 2 ,@(+ 3 4))    ; => (1 2 . 7), not an error: splicing a non-list makes a dotted list
 #+end_src
 - ~,@~: splice the list.

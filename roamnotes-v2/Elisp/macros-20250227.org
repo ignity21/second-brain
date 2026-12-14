@@ -1,7 +1,16 @@
 :PROPERTIES:
 :ID:       bcb4ec09-2d9e-428b-9f67-074e7336ab55
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
 :END:
 #+title: ELisp Macros
+
+* TOC :TOC_1:
+- [[#overview][Overview]]
+- [[#examples][Examples]]
+- [[#built-in-macros][Built-in Macros]]
+- [[#writing-macros-with-backquote][Writing Macros with Backquote]]
+- [[#macro-pitfalls][Macro Pitfalls]]
+- [[#when-to-write-a-macro][When to Write a Macro]]
 
 * Overview
 A Lisp macro enables you to define new *control constructs* and other *language features*.
@@ -24,3 +33,39 @@ A Lisp macro enables you to define new *control constructs* and other *language 
 ** ~when~
 A when expression is simply a programmers' convenience.(syntax sugar)
 - It is like an if without the possibility of an else clause
+
+* Writing Macros with Backquote
+A macro returns code. Backquote writes that code as a template: ~,x~ inserts the value of ~x~, and ~,@body~ splices a list into the surrounding form.
+
+#+begin_src elisp
+(defmacro let1 (var val &rest body)
+  `(let ((,var ,val)) ,@body))
+
+(macroexpand '(let1 foo (+ 2 3) (* foo foo)))
+;; => (let ((foo (+ 2 3))) (* foo foo))
+#+end_src
+
+- Debug a macro by expanding it: ~macroexpand-1~ expands one level, ~macroexpand~ until the head is not a macro, ~macroexpand-all~ every subform. ~(macroexpand-1 '(when a b))~ gives ~(if a (progn b))~.
+- Without ~,@~, ~body~ would be inserted as one nested list, ~((* foo foo))~, which is not valid code.
+
+* Macro Pitfalls
+| Pitfall                       | Example                                            | Fix                                                       |
+|-------------------------------+----------------------------------------------------+-----------------------------------------------------------|
+| An argument is evaluated twice | ~(defmacro sq (x) `(* ,x ,x))~: ~(sq (cl-incf n))~ returns 2 with ~n~ = 2 | Bind the argument once to a temporary variable |
+| Variable capture              | A swap macro using ~(let ((tmp ,a)) ...)~ does nothing when called on a caller variable named ~tmp~ | Name the temporary with ~make-symbol~ or ~gensym~ |
+| Macro used before it is defined | The byte compiler compiles the call as a function call | ~require~ the defining file at compile time, or define it earlier |
+
+Both fixes for the first two rows together:
+
+#+begin_src elisp
+(defmacro sq (x)
+  (let ((v (make-symbol "v")))          ; uninterned: cannot clash
+    `(let ((,v ,x)) (* ,v ,v))))
+
+(let ((n 0)) (list (sq (cl-incf n)) n))  ; => (1 1)
+#+end_src
+
+[[id:c84a722b-6419-4d6d-9224-802bb2dfbe96][ELisp Symbols]] explains why the uninterned symbol cannot clash with any name in the caller's code.
+
+* When to Write a Macro
+Write a function unless the construct needs control over evaluation: delaying or repeating it (new control structures such as ~with-~ wrappers), or treating arguments as code or names. Macros cannot be passed to ~mapcar~ or ~funcall~, and callers must be recompiled when the macro changes.

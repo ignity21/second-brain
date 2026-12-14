@@ -124,6 +124,8 @@ Again, this is very like the every pattern, except the element is skipped unless
 (keep-three-letter-words '(one two three four five six)) ; (one two six)
 #+end_src
 * Tail Recursive
+Emacs Lisp does not optimize tail calls in ~defun~: the tail-recursive version below still uses one stack frame per call and fails past ~max-lisp-eval-depth~ (1600), so it only changes the shape of the computation, not the stack use (details in [[id:89d12197-0949-4ab9-b4c9-2577c5307216][Emacs Lisp vs Common Lisp]]). For long lists, use ~dolist~ or ~while~.
+
 It involves writing two function definitions, an *initialization function* and a *helper function*.
 - The initialization function sets up the job
 - The helper function does the work

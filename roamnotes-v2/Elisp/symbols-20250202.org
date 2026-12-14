@@ -1,5 +1,6 @@
 :PROPERTIES:
 :ID:       c84a722b-6419-4d6d-9224-802bb2dfbe96
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
 :END:
 #+title: ELisp Symbols
 
@@ -8,3 +9,15 @@
 (symbol-name 'foo) ; => "foo"
 (make-symbol "foo") ; => foo
 #+end_src
+
+* Interned and Uninterned Symbols
+The reader /interns/ every symbol name it reads: it looks the name up in the global ~obarray~ and returns the existing symbol, so two occurrences of ~foo~ are the same object and ~eq~.
+
+| Function       | Returns                                                      |
+|----------------+--------------------------------------------------------------|
+| ~intern~       | The interned symbol with this name, creating it if needed; ~(eq 'a (intern "a"))~ is ~t~ |
+| ~intern-soft~  | The interned symbol, or ~nil~ if none exists (does not create) |
+| ~make-symbol~  | A fresh symbol in no obarray; ~(eq 'a (make-symbol "a"))~ is ~nil~ |
+
+- An uninterned symbol prints like any other (~a~) but no code can refer to it by name. Macros use this to create temporary variables that cannot collide with the caller's.
+- ~string=~ and ~symbol-name~ compare or return the name, so they cannot distinguish the two.

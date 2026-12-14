@@ -1,0 +1,49 @@
+:PROPERTIES:
+:ID:       2a36f0ed-106d-4646-ab1d-2619a97b32c1
+:VERIFIED_WITH: Emacs 31.1 (2026-12-14)
+:END:
+#+title: Equality Predicates in Emacs Lisp
+
+* Mental Model
+The predicates differ in how much they look inside their arguments:
+
+| Predicate | Compares                                                  | Same as in Python / C++                    |
+|-----------+-----------------------------------------------------------+--------------------------------------------|
+| ~eq~      | Identity: the same object. Reliable for symbols and fixnums (small integers) | ~is~ / pointer equality |
+| ~eql~     | ~eq~, plus numbers of the same type by value (floats, bignums) |                                       |
+| ~equal~   | Structure: lists, vectors and strings element by element (text properties ignored) | ~==~ on containers |
+| ~=~       | Numbers only, across types: ~(= 1 1.0)~ is ~t~            | ~==~ on numbers                            |
+| ~string=~ | String contents; also accepts symbols (compares their names) |                                         |
+
+Every other function inherits one of these tests. The suffix or prefix in the name tells which:
+
+| Test    | Member    | Alist lookup | Remove             |
+|---------+-----------+--------------+--------------------|
+| ~eq~    | ~memq~    | ~assq~       | ~delq~             |
+| ~eql~   | ~memql~   |              |                    |
+| ~equal~ | ~member~  | ~assoc~      | ~delete~, ~remove~ |
+
+~alist-get~ and hash tables default to ~eq~-style tests (~alist-get~ uses ~assq~; ~make-hash-table~ uses ~eql~) and take a test argument for anything else.
+
+* Minimal Examples
+| Expression                                | Result | Why                                      |
+|-------------------------------------------+--------+------------------------------------------|
+| ~(eq 1 1)~                                | ~t~    | Fixnums are immediate values             |
+| ~(eq 3.4 3.4)~                            | ~nil~  | Each float literal is a separate object  |
+| ~(eql 3.4 3.4)~                           | ~t~    |                                          |
+| ~(eq (expt 2 70) (expt 2 70))~            | ~nil~  | Bignums are boxed objects; ~eql~ gives ~t~ |
+| ~(eql 0.0 -0.0)~                          | ~nil~  | Different bit patterns; ~(= 0.0 -0.0)~ is ~t~ |
+| ~(equal 1 1.0)~                           | ~nil~  | Different types; use ~=~ for numbers     |
+| ~(eq "a" "a")~                            | ~nil~  | Two string objects; ~equal~ gives ~t~    |
+| ~(eq 'a (make-symbol "a"))~               | ~nil~  | Uninterned symbol, not the one the reader returns |
+| ~(memq 3.4 '(3.4))~                       | ~nil~  | ~memq~ uses ~eq~; ~memql~ finds it       |
+| ~(alist-get "k" '(("k" . 1)))~            | ~nil~  | String keys need ~(alist-get "k" al nil nil #'equal)~ |
+| ~(equal (propertize "a" 'face 'bold) "a")~ | ~t~   | ~equal-including-properties~ gives ~nil~ |
+
+* Pitfalls
+- *String keys with ~eq~-based functions*: ~assq~, ~memq~, ~alist-get~ without a test, and ~(make-hash-table)~ without ~:test #'equal~ never find a string key built elsewhere. They may seem to work on a literal that happens to be the same object.
+- *Comparing numbers with ~eq~*: it works for small integers, so the bug appears only with floats or bignums. Use ~=~, or ~eql~ when the type must match too.
+- *Case-insensitive comparison*: Elisp has no ~equalp~; use ~string-equal-ignore-case~ (Emacs 29+) or ~cl-equalp~, which also makes ~(cl-equalp 0 0.0)~ true.
+
+* Compared with Common Lisp
+Same four-level idea, but Common Lisp's ~equalp~ is ~cl-equalp~ here, and the CL convention of ~:test #'equal~ keyword arguments appears only in ~cl-~ functions (~cl-member~, ~cl-assoc~) and as the optional TESTFN argument of ~alist-get~ and ~assoc~. See [[id:89d12197-0949-4ab9-b4c9-2577c5307216][Emacs Lisp vs Common Lisp]].
