@@ -11,7 +11,7 @@ description: Build or update a learning path in roamnotes/LearningPath/ and tuto
 
 路径正文、阶段标题、核心问题和待办说明统一用英语；保留节点 ID、学习进度和用于检索的中文别名，引用的 Anki 卡片标题保留原文以便查找。
 
-在 `roamnotes/LearningPath/` 建 `<topic>_learning_path.org`，标题如 `Statistics Learning Path`，`#+filetags: :learning:<大类>:`，并在根索引 `LearningPath/learning.org` 加一行 `* [[id:...][<主题>]]`。`LearningPath/` 是学习路径的专用大类，不是知识领域。
+在 `roamnotes/LearningPath/` 建 `<topic>_learning_path.org`，标题如 `Statistics Learning Path`，`#+filetags: :learning:<大类>:`，并在根索引 `LearningPath/learning_path.org` 加一行 `* [[id:...][<主题>]]`。`LearningPath/` 是学习路径的专用大类，不是知识领域。
 
 - **收集**：从相关大类的主索引树往下找，再用 `rg` 搜关键词，找出其他大类里的相关笔记，以及 `ankinotes/` 中对应的卡片。
 - **深度**：不为排路径另问目标档位。`.agents/learning-goals.md` 里有该领域，就按它取舍；没有就收录全部相关笔记。
