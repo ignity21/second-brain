@@ -99,6 +99,7 @@
 | 可靠性 / 可扩展性、存储引擎、复制与分片、缓存、消息队列 | 能判断 | 面试中能讲清权衡 |
 | 关系数据库：SQL 语义、表设计与范式、索引、MySQL 查询诊断 | 能判断；索引设计和常用 SQL 能写 | 2026-12-12（~/repos/notes 迁移批次 10）：面试 + 工作；能说清索引为何用上 / 用不上、读 `EXPLAIN`；pt-* / sysbench 等工具只到「知道」 |
 | MongoDB 文档建模与索引设计、Elasticsearch 倒排索引 | 能判断 | 同上：内嵌 vs 引用、复合索引顺序能判断；shell、CRUD、聚合、副本集命令只到「知道」；ES 只记倒排索引模型 |
+| Kafka、Redis | 能判断 | 2026-12-14（迁移批次 11）：Kafka 的分区与顺序、消费者组、acks / ISR / `min.insync.replicas`、幂等与事务生产者；Redis 按场景选数据类型、事务与 pipeline、过期、Pub/Sub 与 Streams；命令和配置清单只到「知道」，只制概念卡 |
 
 ## Tools
 

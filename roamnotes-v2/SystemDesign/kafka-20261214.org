@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID:       0e403cce-405f-4c38-825c-6cd0fbdf7b22
+:ROAM_ALIASES: "Kafka 分布式日志"
+:VERIFIED_WITH: Apache Kafka 4.4 documentation (2026-12-14)
+:END:
+#+title: Apache Kafka
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#positioning][Positioning]]
+- [[#mental-model][Mental Model]]
+- [[#distinctions][Distinctions]]
+- [[#no-loss-configuration][No-Loss Configuration]]
+- [[#choosing-the-partition-count][Choosing the Partition Count]]
+- [[#pitfalls][Pitfalls]]
+- [[#capability-map][Capability Map]]
+
+* Positioning
+Kafka is a replicated, partitioned, append-only log that producers write to and consumers read from at their own pace. Its general role as a broker, with the delivery and ordering questions it shares with other brokers, is covered in [[id:5561dbba-1542-4b9a-8cdc-334ca6501990][Message Queues and Pub/Sub]]. What sets Kafka apart is that messages are not deleted when consumed: they stay for a retention period, so many independent consumers can read the same data and replay it.
+
+Choose it for high-throughput event streams, decoupling many producers from many consumers, feeding several downstream systems from one source, and replaying history. Do not choose it for per-message routing, priorities, delayed delivery or a small job queue; a traditional queue (RabbitMQ, SQS) or Redis is simpler there.
+
+* Mental Model
+- A *topic* is split into *partitions*. Each partition is an ordered log; each message in it has an increasing *offset*. Order exists only within a partition.
+- A producer picks the partition: with a key, by a hash of the key (murmur2), so one key always lands in one partition and stays ordered; without a key, by the *sticky* partitioner, which fills a batch for one partition before moving on.
+- Each partition has one *leader* replica on one broker and followers on others (~replication.factor~). Producers and consumers talk to the leader. Followers that are caught up form the *in-sync replica set* (ISR).
+- A write is *committed* when every replica in the ISR has it; consumers only see committed messages (below the high watermark). ~acks~ decides when the producer is told "done".
+- A *consumer group* shares the work: each partition is assigned to exactly one consumer in the group, and different groups each get every message. The group stores its position as *committed offsets* in Kafka; a restarted consumer resumes from there.
+- So parallelism is capped by the partition count: extra consumers in a group beyond the number of partitions sit idle.
+
+* Distinctions
+** When Is a Write Acknowledged
+| ~acks~ | The leader replies after | Lost when |
+|---|---|---|
+| ~0~ | Nothing; the producer does not wait | Any network or broker problem |
+| ~1~ | The leader has written it | The leader dies before followers copy it |
+| ~all~ (~-1~, the default since 3.0) | Every replica in the ISR has it | Only if fewer than ~min.insync.replicas~ replicas survive and an out-of-sync replica becomes leader |
+
+~acks=all~ alone is weak if the ISR has shrunk to the leader: "all of the ISR" is then one replica. ~min.insync.replicas~ (default 1) makes the leader reject writes when the ISR is smaller than this, trading availability for durability.
+
+** Delivery Semantics
+| Goal | How |
+|---|---|
+| At most once | Commit the offset before processing; no producer retries |
+| At least once | Producer retries (default); consumer commits only after processing |
+| No duplicates from producer retries | Idempotent producer (default since 3.0): the broker drops retried duplicates per partition, within one producer session |
+| Exactly once across partitions, read-process-write | Transactional producer (~transactional.id~), offsets committed inside the transaction, consumers with ~isolation.level=read_committed~ |
+
+Exactly-once covers only Kafka-to-Kafka pipelines. A side effect in another system (an email, a database write) still needs an idempotent consumer.
+
+* No-Loss Configuration
+| Setting | Why |
+|---|---|
+| ~acks=all~ | Wait for the ISR, not only the leader |
+| ~replication.factor=3~ | Survive one broker down while still having a spare |
+| ~min.insync.replicas=2~ | A write must reach two replicas; keep it below the replication factor, or one broker down stops all writes |
+| ~unclean.leader.election.enable=false~ (default) | An out-of-sync replica must not become leader and silently drop committed messages |
+| Producer: check the result of ~send~ (callback or future) | ~send~ is asynchronous; an unchecked failure is a silent loss |
+| Producer: retries left at the default, bounded by ~delivery.timeout.ms~ (120 s) | Transient errors are retried; the idempotent producer keeps retries from duplicating or reordering |
+| Consumer: commit offsets after processing, not ~enable.auto.commit=true~ (the default) | Auto-commit can commit an offset before the message is processed, and a crash then loses it |
+
+* Choosing the Partition Count
+Divide the target throughput by what one consumer can handle: 1 GB/s with consumers at 50 MB/s needs at least 20 partitions. Add headroom, since partitions can be added later but adding them changes which partition each key hashes to.
+
+* Pitfalls
+- *Adding partitions breaks key order*: ~hash(key) % partitions~ changes, so new messages for a key go to a different partition than its old ones. Plan the count up front for keyed topics.
+- *Ordering versus retries*: without idempotence, a retried batch can land after a later one. The idempotent producer keeps order with up to 5 in-flight requests per connection; do not disable it just to tune throughput.
+- *Slow processing triggers rebalances*: a consumer that does not poll within ~max.poll.interval.ms~ is removed from the group, its partitions move, and the uncommitted messages are processed again. Process quickly or hand off work and keep polling.
+- *Idle consumers*: more consumers than partitions in one group adds nothing.
+- *Auto-created topics*: ~auto.create.topics.enable~ is ~true~ by default, so a typo in a topic name silently creates a topic with the broker defaults (one partition, replication factor 1). Disable it in production.
+- *~auto.offset.reset=latest~ (the default)*: a new group starts at the end and skips existing messages; use ~earliest~ to read history.
+
+** Version Drift
+| Old (AI often writes) | Current (4.x) | Notes |
+|---|---|---|
+| ZooKeeper cluster, ~--zookeeper localhost:2181~ in CLI tools | KRaft mode only; tools take ~--bootstrap-server~ | ZooKeeper mode removed in 4.0 |
+| Default ~acks=1~, idempotence off | ~acks=all~, ~enable.idempotence=true~ | Since 3.0 |
+| No key → round-robin | Sticky partitioner (fill one batch, then switch) | 2.4; uniform sticky since 3.3 |
+| ~linger.ms=0~ | ~linger.ms=5~ | 4.0 |
+| CMS garbage collector for brokers | G1 (the JVM default); CMS was removed in JDK 14 | |
+| Classic consumer rebalance (stop-the-world) | ~group.protocol=consumer~ (KIP-848, incremental, server-side assignment) | GA in 4.0 but opt-in; the default is still ~classic~ |
+
+* Capability Map
+| Name | Use | Think of it when |
+|---|---|---|
+| Log compaction (~cleanup.policy=compact~) | Keep only the latest value per key instead of deleting by age | A topic is a changelog of current state |
+| Kafka Connect | Move data between Kafka and databases or storage with connectors | Change data capture, sinking to S3 or a warehouse |
+| Kafka Streams | Library for stateful stream processing on Kafka topics | Joins, windows and aggregations without a separate cluster |
+| Share groups (queues, KIP-932) | Several consumers cooperatively read one partition, with per-message acknowledgement | Queue-style work distribution beyond the partition count (first shipped as a preview in 4.1; check its status before relying on it) |
+| Schema Registry (Confluent) | Versioned Avro, Protobuf or JSON schemas for message values | Producers and consumers evolve independently |
+| MirrorMaker 2 | Replicate topics between clusters | Disaster recovery, multi-region |
+| Tiered storage | Move old segments to object storage | Long retention without large broker disks |
+| Broker OS tuning | Large ~ulimit -n~, ~vm.swappiness=1~, XFS, rely on the page cache | Running brokers yourself |

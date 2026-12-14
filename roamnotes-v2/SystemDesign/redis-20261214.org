@@ -1,0 +1,93 @@
+:PROPERTIES:
+:ID:       e84690cc-b933-48a0-8ac0-3cde3637ac48
+:ROAM_ALIASES: "Redis 内存数据结构存储"
+:VERIFIED_WITH: Redis 8.12 documentation and redis.conf; redis-py 8.2.0 (2026-12-14)
+:END:
+#+title: Redis
+#+filetags: :SystemDesign:
+
+* TOC :TOC_1:
+- [[#positioning][Positioning]]
+- [[#mental-model][Mental Model]]
+- [[#distinctions][Distinctions]]
+- [[#pitfalls][Pitfalls]]
+- [[#capability-map][Capability Map]]
+
+* Positioning
+Redis is an in-memory server of typed data structures: values are strings, lists, sets, hashes, sorted sets and streams, and commands operate on them on the server. It is chosen for sub-millisecond access to small, hot data: the cache in [[id:e6126815-01d8-4c71-b870-ba30432b3a69][cache-aside]], counters, leaderboards, rate limits, sessions, simple locks and lightweight queues.
+
+It is not a primary database by default: data lives in memory, bounded by RAM, and persistence is optional and can lose recent writes. Use it beside a durable store unless the loss window has been chosen deliberately.
+
+Licensing: Redis up to 7.2 is BSD; 7.4 moved to RSALv2 or SSPLv1, and 8.0 added AGPLv3 as a third option. Valkey is the BSD-licensed fork under the Linux Foundation and is largely command-compatible.
+
+* Mental Model
+- *Commands run one at a time*: the command execution path is single-threaded, so each command is atomic without locks. The same fact means one slow command blocks every client.
+- *Compute where the data is*: instead of reading a value, changing it and writing it back, send the operation (~INCR~, ~ZINCRBY~, ~SADD~). This avoids races and round trips.
+- *Pick the type by the operation you need*, not by the shape of the data (table below).
+- *Memory is the limit*: ~maxmemory~ caps it, and ~maxmemory-policy~ decides what happens when it is reached.
+- *Expiry is per key* (per hash field since 7.4 with ~HEXPIRE~). Expired keys are removed lazily when accessed and by periodic random sampling, so they may linger in memory for a while.
+
+** Data Type by Use Case
+| Need | Type | Key commands |
+|---|---|---|
+| Cache an object, counter, flag | String | ~SET key value EX 60~, ~INCR~ |
+| Object with fields updated separately | Hash | ~HSET~, ~HINCRBY~ |
+| Membership, unique visitors, tags, set algebra | Set | ~SADD~, ~SISMEMBER~, ~SINTER~ |
+| Ranking, leaderboard, time-ordered index, sliding-window rate limit | Sorted set (members ordered by a score) | ~ZADD~, ~ZINCRBY~, ~ZREVRANK~, ~ZRANGEBYSCORE~ |
+| Simple FIFO work queue | List | ~LPUSH~ with ~BRPOP~, or ~BLMOVE~ for a reliable queue |
+| Durable event log with consumer groups and acknowledgement | Stream | ~XADD~, ~XREADGROUP~, ~XACK~ |
+| Fire-and-forget notifications | Pub/Sub | ~PUBLISH~, ~SUBSCRIBE~ |
+
+* Distinctions
+** Batching and Atomicity
+| | Pipeline | ~MULTI~ / ~EXEC~ | Lua script / function |
+|---|---|---|---|
+| Purpose | Fewer round trips: send many commands without waiting for replies | Run queued commands back to back, with no other client in between | Run logic on the server atomically |
+| Atomic | No; other clients' commands can interleave | Yes for isolation; *no rollback* | Yes |
+| Read a value and decide | No (replies arrive at the end) | Only with ~WATCH~ (optimistic): ~EXEC~ returns null if a watched key changed, and the client retries | Yes, inside the script |
+
+Errors inside a transaction: a command that fails to queue (wrong syntax) makes ~EXEC~ discard the whole transaction; a command that fails during execution (wrong type) fails alone, and *the others still run*.
+
+** Queue Choices
+| | Pub/Sub | List | Stream |
+|---|---|---|---|
+| Stored | No; at-most-once, a disconnected subscriber loses messages | Yes, until popped | Yes, until trimmed |
+| Consumers | Every subscriber gets every message | Each message to one consumer | Consumer groups: each message to one consumer in a group; many groups |
+| Acknowledgement and redelivery | None | None (a crash after pop loses it, unless ~BLMOVE~ to a processing list) | ~XACK~; unacknowledged entries stay in the pending entries list and can be claimed (~XAUTOCLAIM~) |
+
+** Persistence
+| | RDB | AOF |
+|---|---|---|
+| What | Point-in-time snapshots | A log of every write, replayed on start |
+| Loss on crash | Everything since the last snapshot (minutes) | About one second with the default ~appendfsync everysec~; none with ~always~, at a large write cost |
+| Use | Backups, fast restart | Durability; the docs recommend both for safety close to a disk database |
+
+* Pitfalls
+- *Default ~maxmemory-policy~ is ~noeviction~*: when memory is full, writes fail with an error instead of evicting. A cache should use ~allkeys-lru~ or ~allkeys-lfu~. The ~volatile-*~ policies only evict keys with a TTL, so with no TTLs they behave like ~noeviction~.
+- *O(N) commands on big keys block the server*: ~KEYS *~, ~HGETALL~ / ~SMEMBERS~ / ~LRANGE 0 -1~ on huge collections, deleting a huge key with ~DEL~. Use ~SCAN~-family iteration, ~UNLINK~ for background deletion, and keep collections bounded.
+- *Lock with ~SET NX~ needs a token*: acquire with ~SET lock <random-token> NX PX 30000~; release only if the value is still your token (Lua compare-and-delete, or ~DELEX key IFEQ token~ on 8.4+). A plain ~DEL~ can release another client's lock after yours expired.
+- *Single-instance locks are not safe across failover*: replication is asynchronous, so a promoted replica may not have the lock key. Redlock (majority of 5 independent masters) narrows this; for correctness-critical locks use fencing tokens checked by the protected resource, or a consensus store.
+- *No rollback*: ~MULTI~ / ~EXEC~ is not a database transaction. Validate before queuing, or use a script.
+- *~WATCH~ also fires on expiry and eviction*, so a watched key that expires aborts the transaction.
+- *redis-py ~pipeline()~ is a transaction by default* (~transaction=True~ wraps it in ~MULTI~ / ~EXEC~). Pass ~transaction=False~ for plain batching.
+
+** Version Drift
+| Old (AI often writes) | Current | Notes |
+|---|---|---|
+| ~HMSET~ | ~HSET key f1 v1 f2 v2~ | ~HSET~ takes many fields since 4.0; ~HMSET~ is deprecated |
+| ~RPOPLPUSH~, ~BRPOPLPUSH~ | ~LMOVE~, ~BLMOVE~ | 6.2 |
+| ~SETNX~ then ~EXPIRE~ (two commands, not atomic) | ~SET key value NX PX ms~ | Options since 2.6.12 |
+| Lua compare-and-delete to release a lock | ~DELEX key IFEQ value~ | 8.4 |
+| Expiry only on whole keys | ~HEXPIRE~ on hash fields | 7.4 |
+
+* Capability Map
+| Name | Use | Think of it when |
+|---|---|---|
+| Redis Cluster | Shard keys over 16384 hash slots across masters | Data or throughput beyond one node; multi-key commands need keys in one slot (hash tags ~{user:1}~) |
+| Sentinel | Monitor a primary and fail over to a replica | High availability without sharding |
+| HyperLogLog | Approximate distinct count in 12 KB | Unique visitors at scale |
+| Bitmaps, bitfields | Per-ID flags packed in a string | Daily active users, feature flags by ID |
+| Geospatial indexes | Store coordinates, query by radius | Nearby search |
+| JSON, query engine, vector sets | Documents, secondary indexes, vector similarity | Built into Redis 8; check the license and whether a separate search system fits better |
+| Keyspace notifications | Pub/Sub events on key changes and expiry | Reacting to expiry; delivery is at-most-once |
+| ~SORT~ | Sort a list or set, optionally by external keys | Rarely; usually better done in the application |

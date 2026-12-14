@@ -523,3 +523,285 @@ Error Handling Design
 
 *** Source
 Error Handling Design
+
+** Kafka ordering guarantee and keys
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In Kafka, what is the scope of message ordering, and how do you keep all events for one user in order?
+
+*** Back
+Order is guaranteed only within a partition. Use the user ID as the message key: the producer hashes the key to pick the partition, so all of that user's events go to one partition and stay ordered.
+
+*** Source
+Apache Kafka
+
+** Kafka consumer group parallelism
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A Kafka topic has 6 partitions and a consumer group has 10 consumers. What happens, and what caps the group's parallelism?
+
+*** Back
+Each partition is assigned to exactly one consumer in the group, so 6 consumers get one partition each and 4 sit idle. Parallelism within a group is capped by the partition count.
+
+*** Source
+Apache Kafka
+
+** Kafka acks=all and min.insync.replicas
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is Kafka's ~acks=all~ not enough on its own to prevent data loss, and which setting fixes it?
+
+*** Back
+~acks=all~ waits for every replica in the in-sync replica set (ISR). If the ISR has shrunk to just the leader, that is one copy. ~min.insync.replicas~ (e.g. 2 with replication factor 3) makes the leader reject writes when fewer replicas are in sync, trading availability for durability.
+
+*** Source
+Apache Kafka
+
+** Kafka min.insync.replicas vs replication factor
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why should a Kafka topic's ~min.insync.replicas~ be smaller than its replication factor (e.g. 2 with RF 3), not equal to it?
+
+*** Back
+If they are equal, losing any one broker drops the ISR below the minimum and all writes to that partition fail. RF = min.insync + 1 tolerates one broker down while still requiring two copies.
+
+*** Source
+Apache Kafka
+
+** Kafka unclean leader election
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~unclean.leader.election.enable=true~ trade in Kafka?
+
+*** Back
+It lets an out-of-sync replica become leader when no in-sync replica is available: the partition becomes available again, but committed messages it never copied are silently lost. The default is ~false~ (durability over availability).
+
+*** Source
+Apache Kafka
+
+** Kafka idempotent vs transactional producer
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does Kafka's idempotent producer guarantee, what are its limits, and what do you need beyond it for exactly-once read-process-write?
+
+*** Back
+It makes producer retries not create duplicates (the broker drops retried batches), and it is on by default since 3.0. Limits: per partition and per producer session. For exactly-once across partitions: a transactional producer (~transactional.id~) that commits the consumed offsets in the same transaction, and consumers with ~isolation.level=read_committed~. This covers Kafka-to-Kafka only; external side effects still need idempotent consumers.
+
+*** Source
+Apache Kafka
+
+** Kafka auto commit risk
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is the Kafka consumer default ~enable.auto.commit=true~ risky for a no-loss pipeline, and what do you do instead?
+
+*** Back
+Auto-commit commits offsets periodically, possibly before the polled messages are processed; a crash then skips them (loss). Disable it and commit after processing, which gives at-least-once delivery, so make processing idempotent.
+
+*** Source
+Apache Kafka
+
+** Kafka adding partitions to a keyed topic
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What goes wrong when you add partitions to an existing Kafka topic whose messages use keys?
+
+*** Back
+The key-to-partition mapping (hash of the key modulo the partition count) changes, so new messages for a key go to a different partition than its older ones and per-key ordering breaks across the change. Size keyed topics up front (target throughput ÷ per-consumer throughput, plus headroom).
+
+*** Source
+Apache Kafka
+
+** Kafka version drift: ZooKeeper and producer defaults
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Old Kafka guides use ~--zookeeper localhost:2181~ and say the producer defaults are ~acks=1~ with idempotence off and round-robin for unkeyed messages. What is true in Kafka 4.x?
+
+*** Back
+- ZooKeeper mode was removed in 4.0; clusters run KRaft and tools take ~--bootstrap-server~.
+- ~acks=all~ and ~enable.idempotence=true~ are the defaults since 3.0.
+- Unkeyed messages use the sticky partitioner (fill a batch for one partition, then switch), not round-robin.
+
+*** Source
+Apache Kafka
+
+** Kafka vs a traditional queue
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does Kafka do differently from a queue like RabbitMQ or SQS when a message is consumed, and what does that enable?
+
+*** Back
+Kafka does not delete consumed messages; they stay for the retention period and each consumer group tracks its own offset. So many independent groups can read the same data, and a consumer can replay history. Traditional queues delete on acknowledgement, which suits per-message work distribution, routing and delays better.
+
+*** Source
+Apache Kafka
+
+** Redis single-threaded execution
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Redis executes commands one at a time. Name one benefit and one danger of this.
+
+*** Back
+Benefit: every single command is atomic without locks, so ~INCR~ or ~ZINCRBY~ is race-free. Danger: one slow O(N) command (~KEYS *~, ~HGETALL~ on a huge hash, ~DEL~ of a huge key) blocks every client. Use ~SCAN~-family iteration and ~UNLINK~.
+
+*** Source
+Redis
+
+** Redis data type for a leaderboard
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which Redis type fits a game leaderboard, and which commands update a score and get a player's rank?
+
+*** Back
+A sorted set (members ordered by score): ~ZINCRBY board 10 player~ to add points, ~ZREVRANK board player~ for the rank (highest first), ~ZRANGE board 0 9 REV WITHSCORES~ for the top 10.
+
+*** Source
+Redis
+
+** Redis MULTI/EXEC rollback
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a Redis ~MULTI~ / ~EXEC~ transaction, one command fails with a wrong-type error during execution. What happens to the other commands? And what if a command had a syntax error when queued?
+
+*** Back
+Runtime error: only that command fails; the others still run. Redis has no rollback. Queue-time error (e.g. wrong syntax): ~EXEC~ discards the whole transaction.
+
+*** Source
+Redis
+
+** Redis pipeline vs MULTI/EXEC vs Lua
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You need to read a Redis value and write a new one based on it, with no other client interfering. Why doesn't a plain pipeline work, and what are the two correct options?
+
+*** Back
+A pipeline only saves round trips: it is not atomic and the replies arrive at the end, so you cannot decide mid-way. Options: ~WATCH~ the key, read, then ~MULTI~ / ~EXEC~ (optimistic; ~EXEC~ returns null if the key changed, so retry); or a Lua script / function, which runs atomically on the server.
+
+*** Source
+Redis
+
+** redis-py pipeline default
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does ~r.pipeline()~ do by default in redis-py, and how do you get plain batching?
+
+*** Back
+It defaults to ~transaction=True~, wrapping the batch in ~MULTI~ / ~EXEC~. Use ~r.pipeline(transaction=False)~ for plain batching without a transaction.
+
+*** Source
+Redis
+
+** Redis Pub/Sub vs Streams
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A worker must not lose jobs if it crashes or disconnects. Why not Redis Pub/Sub, and what Redis feature fits?
+
+*** Back
+Pub/Sub is at-most-once: messages are not stored, so a disconnected subscriber loses them. Use Streams with consumer groups: ~XREADGROUP~ to read, ~XACK~ after processing; unacknowledged entries stay in the pending entries list and can be reassigned with ~XAUTOCLAIM~.
+
+*** Source
+Redis
+
+** Redis default eviction policy
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A Redis instance used as a cache reaches ~maxmemory~ and writes start failing. Why, and what should be configured?
+
+*** Back
+The default ~maxmemory-policy~ is ~noeviction~: writes return errors instead of evicting. For a cache, set ~allkeys-lru~ or ~allkeys-lfu~. The ~volatile-*~ policies evict only keys with a TTL, so without TTLs they act like ~noeviction~.
+
+*** Source
+Redis
+
+** Redis lock with SET NX
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you acquire and release a simple Redis lock correctly, and why does the release need care?
+
+*** Back
+Acquire: ~SET lock <random-token> NX PX 30000~ (atomic set-if-absent with expiry). Release only if the value is still your token: a Lua compare-and-delete, or ~DELEX lock IFEQ <token>~ on Redis 8.4+. A plain ~DEL~ may delete another client's lock after yours expired.
+
+*** Source
+Redis
+
+** Redis lock and failover
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is a single-primary Redis lock unsafe across failover, and what protects a correctness-critical resource?
+
+*** Back
+Replication is asynchronous, so the replica promoted after a crash may never have received the lock key, and a second client acquires the same lock. Protect the resource with fencing tokens (a monotonic number it checks on every write), or use a consensus-based store; Redlock only narrows the window.
+
+*** Source
+Redis
+
+** Redis RDB vs AOF
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How much data can Redis lose on a crash with RDB snapshots only, versus AOF with the default fsync setting?
+
+*** Back
+RDB only: everything since the last snapshot, typically minutes. AOF with the default ~appendfsync everysec~: about one second of writes (~always~ loses none but makes writes much slower). The docs recommend enabling both for safety close to a disk database.
+
+*** Source
+Redis
