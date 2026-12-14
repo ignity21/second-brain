@@ -4,6 +4,21 @@
 #+title: Linear Regression
 #+filetags: ML
 
+* TOC :TOC_2:
+- [[#concept][Concept]]
+  - [[#parameters][Parameters]]
+  - [[#model][Model]]
+  - [[#cost-function][Cost Function]]
+  - [[#training-goal-minimize-jbmw-b][Training Goal: Minimize $J(\bm{w}, b)$]]
+- [[#vectorization][Vectorization]]
+  - [[#cost-function][Cost Function]]
+  - [[#gradient-descent][Gradient Descent]]
+  - [[#normal-equationtheta-version][Normal Equation($\theta$ version)]]
+- [[#comparison-of-algorithms-for-linear-regression][Comparison of algorithms for Linear Regression]]
+- [[#python-code][Python Code]]
+  - [[#single-feature][Single Feature]]
+  - [[#multiple-features][Multiple Features]]
+
 * Concept
 ** Parameters
 - Weights $\bm{w}$: $w_1, w_2, \cdots, w_n$ (slope)
