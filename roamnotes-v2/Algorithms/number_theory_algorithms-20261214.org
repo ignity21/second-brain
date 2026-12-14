@@ -1,0 +1,112 @@
+:PROPERTIES:
+:ID:       17e7ac6c-cc95-4b30-88db-a1e91da2055a
+:ROAM_ALIASES: "数论算法"
+:VERIFIED_WITH: Python 3.15.2, GCC 16.2.1 -std=c++20 (2026-12-14)
+:END:
+#+title: Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+#+filetags: :Algorithms:
+
+* TOC :TOC_1:
+- [[#recognition][Recognition]]
+- [[#core-idea][Core Idea]]
+- [[#template][Template]]
+- [[#complexity][Complexity]]
+- [[#variants][Variants]]
+- [[#edge-cases][Edge Cases]]
+- [[#practice][Practice]]
+
+* Recognition
+- "Answer modulo $10^9+7$" → take ~% MOD~ after every addition and multiplication; division needs a modular inverse.
+- Large exponent, or "apply this step $n$ times" with $n$ up to $10^{18}$ → fast exponentiation (of numbers or of matrices).
+- Ratios, fractions, "largest step that divides both", repeating patterns of two lengths → gcd.
+- "How many / which numbers up to $n$ are prime" → sieve; "is this one number prime" → trial division up to $\sqrt{n}$.
+- "Divisible by a or b" counts → inclusion–exclusion with lcm (see [[id:b9627b9b-51f5-4104-885e-97c556181f28][Sets, Functions and Cardinality Basics]]).
+
+* Core Idea
+- *Euclid*: if $a = bq + r$, any common divisor of $a$ and $b$ also divides $r = a - bq$, and vice versa, so $\gcd(a, b) = \gcd(b, a \bmod b)$. The second argument at least halves every two steps.
+- *Bézout*: $\gcd(a, b) = sa + tb$ for some integers $s, t$. The extended algorithm carries $s, t$ along with each remainder, keeping the invariant $r_i = s_i a + t_i b$.
+- *Modular arithmetic*: $(a + b) \bmod m$ and $(ab) \bmod m$ only depend on $a \bmod m$ and $b \bmod m$, so reducing early is safe. Division is not: $a/b \bmod m$ means $a \cdot b^{-1}$, and $b^{-1}$ exists iff $\gcd(b, m) = 1$ (from Bézout: $sb + tm = 1$ gives $sb \equiv 1$).
+- *Fast exponentiation*: write $n$ in binary; $b^n$ is the product of $b^{2^j}$ over the set bits $j$, and each $b^{2^{j+1}}$ is the square of the previous one.
+- *Sieve*: every composite $n$ has a prime factor $\le \sqrt{n}$, so crossing out multiples of each prime $p$ starting at $p^2$ leaves only primes.
+
+* Template
+#+begin_src python
+def gcd(a: int, b: int) -> int:
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def ext_gcd(a: int, b: int) -> tuple[int, int, int]:
+    """Return (g, s, t) with g == gcd(a, b) == s*a + t*b."""
+    old_r, r, old_s, s, old_t, t = a, b, 1, 0, 0, 1
+    while r:
+        q = old_r // r
+        old_r, r = r, old_r - q * r
+        old_s, s = s, old_s - q * s
+        old_t, t = t, old_t - q * t
+    return old_r, old_s, old_t
+
+
+def mod_inv(a: int, m: int) -> int:
+    g, s, _ = ext_gcd(a, m)
+    if g != 1:
+        raise ValueError("not invertible")
+    return s % m
+
+
+def mod_pow(b: int, n: int, m: int) -> int:
+    result, b = 1, b % m
+    while n:
+        if n & 1:
+            result = result * b % m
+        b = b * b % m
+        n >>= 1
+    return result
+
+
+def sieve(n: int) -> list[int]:
+    """Primes <= n."""
+    is_prime = [True] * (n + 1)
+    is_prime[0:2] = [False] * min(2, n + 1)
+    for p in range(2, int(n**0.5) + 1):
+        if is_prime[p]:
+            is_prime[p * p :: p] = [False] * len(range(p * p, n + 1, p))
+    return [i for i, ok in enumerate(is_prime) if ok]
+
+
+assert gcd(662, 414) == 2 and gcd(0, 5) == 5
+assert ext_gcd(252, 198) == (18, 4, -5)          # 18 == 4*252 - 5*198
+assert mod_inv(3, 7) == 5                        # 3*5 = 15 = 2*7 + 1
+assert mod_pow(3, 10**18, 10**9 + 7) == pow(3, 10**18, 10**9 + 7)
+assert sieve(30) == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29] and sieve(1) == []
+#+end_src
+
+* Complexity
+| Algorithm | Time | Why |
+|---|---|---|
+| ~gcd~ / ~ext_gcd~ | $O(\log \min(a,b))$ | remainder at least halves every two steps |
+| ~mod_pow~ | $O(\log n)$ multiplications | one squaring per bit of $n$ |
+| ~sieve~ | $O(n \log\log n)$ time, $O(n)$ space | $\sum_{p \le n} n/p$ over primes |
+| trial division | $O(\sqrt{n})$ | a composite has a factor $\le \sqrt{n}$ |
+
+* Variants
+- *Python built-ins* (use them outside interviews): ~math.gcd(a, b, c)~ and ~math.lcm~ take any number of arguments (3.9+); ~pow(b, n, m)~ is fast modular exponentiation; ~pow(a, -1, m)~ is the modular inverse (3.8+) and raises ~ValueError~ when $\gcd(a, m) \ne 1$. C++17 has ~std::gcd~ / ~std::lcm~ in ~<numeric>~.
+- *Inverse by Fermat*: when $m$ is prime, $a^{-1} \equiv a^{m-2} \pmod m$, i.e. ~pow(a, m - 2, m)~. Fails silently (returns a wrong value) when $m$ is not prime; the extended-gcd version works for any coprime $a, m$.
+- *Matrix fast power*: the same loop with matrix multiplication computes linear recurrences such as Fibonacci in $O(\log n)$.
+- *Linear congruence* $ax \equiv b \pmod m$ with $\gcd(a, m) = 1$: $x = a^{-1} b \bmod m$.
+- *Chinese remainder theorem* (know it exists): for pairwise coprime moduli, $x \equiv a_i \pmod{m_i}$ has a unique solution modulo $\prod m_i$. Example: $x \equiv 2 \ (3)$, $x \equiv 3 \ (5)$, $x \equiv 2 \ (7)$ gives $x = 23$.
+
+* Edge Cases
+- *Negative remainders in C++*: ~%~ truncates toward zero, so ~-7 % 3~ is ~-1~; normalize with ~((a % m) + m) % m~, especially after subtraction (~(a - b) % MOD~). Python's ~%~ is already non-negative for positive ~m~; see [[id:9150b3a4-1659-497a-a881-31991963f462][Python Numeric Semantics: int, float and Decimal]].
+- *Overflow in C++*: ~int x = 1000000; long long bad = x * x;~ overflows before the widening (undefined behaviour; GCC printed $-727379968$); write ~1LL * x * x~. With ~MOD~ around $10^9$, products of two reduced values fit in 64 bits; for moduli near $2^{63}$ use ~__int128~.
+- *lcm overflow*: compute ~a / gcd(a, b) * b~, dividing first.
+- *gcd with zero*: $\gcd(a, 0) = a$; $\gcd(0, 0)$ is defined as 0 by ~math.gcd~.
+- *Sieve bounds*: start crossing out at $p^2$, loop $p$ only to $\sqrt{n}$, handle $n < 2$.
+
+* Practice
+- LeetCode 50 Pow(x, n): fast exponentiation with a negative exponent.
+- LeetCode 204 Count Primes: sieve.
+- LeetCode 1071 Greatest Common Divisor of Strings: gcd of lengths.
+- LeetCode 372 Super Pow: modular exponentiation with a digit-array exponent.
+- LeetCode 1201 Ugly Number III: inclusion–exclusion with lcm plus binary search.

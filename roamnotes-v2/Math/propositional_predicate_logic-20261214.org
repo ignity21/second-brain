@@ -1,0 +1,127 @@
+:PROPERTIES:
+:ID:       6e454e8c-a2ab-4f87-ba93-662edf32eb6a
+:ROAM_ALIASES: "命题逻辑与谓词逻辑"
+:VERIFIED_WITH: Python 3.15.2 (2026-12-14)
+:END:
+#+title: Propositional and Predicate Logic for Programmers
+#+filetags: :Math:
+
+* TOC :TOC_2:
+- [[#intuition][Intuition]]
+- [[#definitions][Definitions]]
+  - [[#connectives][Connectives]]
+  - [[#implication][Implication]]
+  - [[#quantifiers][Quantifiers]]
+- [[#derivation][Derivation]]
+  - [[#de-morgans-laws][De Morgan's laws]]
+  - [[#useful-equivalences][Useful equivalences]]
+  - [[#quantifier-order][Quantifier order]]
+  - [[#rules-of-inference-and-two-fallacies][Rules of inference and two fallacies]]
+- [[#worked-example][Worked Example]]
+  - [[#completeness-and-exclusivity-of-branches][Completeness and exclusivity of branches]]
+  - [[#pythons-and--or-return-operands][Python's and / or return operands]]
+- [[#assumptions][Assumptions]]
+- [[#misconceptions][Misconceptions]]
+- [[#connections][Connections]]
+
+* Intuition
+Every ~if~ condition is a proposition, every ~all()~ / ~any()~ is a quantifier, and most logic bugs are one of a few mistakes: negating a compound condition wrongly, reading "if" as "if and only if", swapping the order of "for all" and "there exists", or leaving a gap or overlap between branches.
+
+* Definitions
+** Connectives
+| Symbol | Name | Python |
+|---|---|---|
+| $\lnot p$ | not | ~not p~ |
+| $p \land q$ | and | ~p and q~ |
+| $p \lor q$ | or (inclusive) | ~p or q~ |
+| $p \oplus q$ | exclusive or | ~p != q~ (for bools) |
+| $p \to q$ | implies | ~not p or q~ |
+| $p \leftrightarrow q$ | if and only if | ~p == q~ (for bools) |
+
+** Implication
+$p \to q$ is false in exactly one case: $p$ true and $q$ false. When $p$ is false the implication is true whatever $q$ is (/vacuously true/).
+
+| | Statement | Equivalent to $p \to q$? |
+|---|---|---|
+| Contrapositive | $\lnot q \to \lnot p$ | yes |
+| Converse | $q \to p$ | no |
+| Inverse | $\lnot p \to \lnot q$ | no (it is the contrapositive of the converse) |
+
+Reading English: "p if q" is $q \to p$; "p only if q" is $p \to q$ ($q$ is necessary for $p$); "p unless q" is $\lnot q \to p$.
+
+** Quantifiers
+- $\forall x\,P(x)$: $P$ holds for every $x$. Python: ~all(P(x) for x in xs)~.
+- $\exists x\,P(x)$: $P$ holds for at least one $x$. Python: ~any(P(x) for x in xs)~.
+- Over an empty domain, $\forall$ is true and $\exists$ is false: ~all([])~ is ~True~, ~any([])~ is ~False~. This is vacuous truth again: "every element of an empty list is negative" has no counterexample.
+
+* Derivation
+** De Morgan's laws
+$$\lnot(p \land q) \equiv \lnot p \lor \lnot q \qquad \lnot(p \lor q) \equiv \lnot p \land \lnot q$$
+
+Negation flips each connective and negates each part. The same law for quantifiers:
+
+$$\lnot\forall x\,P(x) \equiv \exists x\,\lnot P(x) \qquad \lnot\exists x\,P(x) \equiv \forall x\,\lnot P(x)$$
+
+In code this is how to turn a loop condition into its exit condition or a guard clause into its positive form: ~while not (done or failed)~ runs while ~not done and not failed~; ~not all(ok)~ is ~any(not ok)~.
+
+** Useful equivalences
+- $p \to q \equiv \lnot p \lor q$: this is how to write "implies" in a language without it, e.g. ~assert not is_admin or has_2fa~.
+- $\lnot(p \to q) \equiv p \land \lnot q$: a counterexample to an implication is a case where the premise holds and the conclusion fails. Testing an implication means looking for exactly that case.
+- $(p \to r) \land (q \to r) \equiv (p \lor q) \to r$: two branches with the same result can be merged with ~or~.
+- $p \leftrightarrow q \equiv (p \to q) \land (q \to p)$: proving "iff" means proving both directions.
+
+** Quantifier order
+Same-type quantifiers commute; mixed ones do not:
+
+$$\forall x\,\exists y\,P(x,y) \quad\not\equiv\quad \exists y\,\forall x\,P(x,y)$$
+
+"Every task has some worker who can do it" is weaker than "some worker can do every task". In the first, $y$ may depend on $x$. In code the nesting order of ~all~ and ~any~ is the quantifier order:
+
+#+begin_src python
+can_do = {"w1": {"a"}, "w2": {"b"}}
+tasks = ["a", "b"]
+every_task_has_a_worker = all(any(t in s for s in can_do.values()) for t in tasks)
+one_worker_does_all = any(all(t in s for t in tasks) for s in can_do.values())
+assert every_task_has_a_worker and not one_worker_does_all
+#+end_src
+
+The $\epsilon$-$\delta$ definition of a limit ("for every $\epsilon$ there is a $\delta$") depends on this order: $\delta$ is allowed to depend on $\epsilon$. "Exactly one" needs its own quantifier, $\exists!$, or the expansion $\exists y\,(P(y) \land \forall z\,(P(z) \to z = y))$.
+
+** Rules of inference and two fallacies
+| Form | Valid? | Name |
+|---|---|---|
+| $p \to q$, $p$, therefore $q$ | yes | modus ponens |
+| $p \to q$, $\lnot q$, therefore $\lnot p$ | yes | modus tollens |
+| $p \to q$, $q$, therefore $p$ | *no* | affirming the consequent |
+| $p \to q$, $\lnot p$, therefore $\lnot q$ | *no* | denying the antecedent |
+
+Debugging example of the first fallacy: "if the cache is stale, the test fails; the test fails; so the cache is stale" ignores every other cause of failure. Modus tollens is the valid version: "the test passes, so the cache is not stale (if the implication really holds)".
+
+* Worked Example
+** Completeness and exclusivity of branches
+An ~if~ / ~elif~ chain over a value should be /complete/ (no value falls through) and /exclusive/ (no value matches two branches, or the order silently decides). For numeric conditions draw the boundaries on a number line and check each boundary value:
+
+#+begin_example
+if score < 60:    grade = "F"      (-inf, 60)
+elif score < 80:  grade = "C"      [60, 80)
+elif score > 80:  grade = "A"      (80, inf)
+                                    80 matches nothing: a gap
+#+end_example
+
+Half-open intervals (~lo <= x < hi~) tile a line with no gaps and no overlaps, the same reason the [[id:15164c45-500b-4cc2-83eb-023d1b487feb][binary search]] template uses them.
+
+** Python's and / or return operands
+Python's ~and~ / ~or~ short-circuit and return one of the operands, not a bool. ~None and True~ is ~None~, ~0 or "x"~ is ~"x"~, ~[] or None~ is ~None~. Truthiness is two-valued, so the logic laws still hold for the truth value, but code that stores the result (~x = a or default~) gets the operand. SQL's ~NULL~ is different: it is a third truth value, and ~NULL = NULL~ is unknown, not true.
+
+* Assumptions
+- These laws are for two-valued logic. With SQL ~NULL~, NaN comparisons (every comparison with NaN is false, so ~not (x < y)~ is not ~x >= y~) or ~Optional~ values, De Morgan still holds but "not less than" no longer means "greater or equal".
+- Floating point boundaries: ~score < 80~ and ~score >= 80~ are complementary only if ~score~ is never NaN.
+
+* Misconceptions
+- *"If p then q" means q only happens when p.* That is $q \to p$, the converse.
+- *"not (a and b)" is "not a and not b".* It is ~not a or not b~.
+- *"all() of an empty list should be False."* It is ~True~; an empty batch passes an ~all~ check. Guard with ~xs and all(...)~ when emptiness should fail.
+
+* Connections
+- Proof methods, at the level of knowing the names: direct proof (assume $p$, derive $q$); proof by contraposition (assume $\lnot q$, derive $\lnot p$); proof by contradiction (assume $\lnot p$, derive something always false); proving $p_1 \leftrightarrow \dots \leftrightarrow p_n$ by a cycle $p_1 \to p_2 \to \dots \to p_1$; nonconstructive existence proofs, which show something exists without exhibiting it. Induction is the proof form behind [[id:c2cf012a-4f1d-4d6a-993b-721e20cee9dc][Recursive Problem Solving]].
+- Functional completeness: NAND alone (or NOR alone) can express every Boolean function, which is why hardware is built from one gate type. Karnaugh maps simplify Boolean expressions by hand; for code, a truth table or an SMT solver does the job.

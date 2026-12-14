@@ -55,6 +55,18 @@ A comparison sort must distinguish all $n!$ orderings; each comparison has two o
 ** Amortised cost
 Some operations are occasionally expensive but cheap on average over any sequence. A dynamic array that doubles its capacity when full copies $1 + 2 + 4 + \dots + n < 2n$ elements over $n$ appends, so each append is amortised $O(1)$ even though a single append can be $O(n)$. This is a guarantee over the sequence, not an average over random inputs.
 
+** Sums that appear in loop analysis
+Nested loops turn into sums; four shapes cover most of them.
+
+| Sum | Order | Where it shows up |
+|---|---|---|
+| $1 + 2 + \dots + n = \frac{n(n+1)}{2}$ | $\Theta(n^2)$ | inner loop runs ~i~ times: insertion sort, all pairs |
+| $\sum_{i=1}^{n} i^d$ | $\Theta(n^{d+1})$ | $d$ more nested loops, each bounded by ~i~ |
+| $1 + 2 + 4 + \dots + 2^k < 2^{k+1}$ | $\Theta$(last term) | doubling arrays, building a heap level by level, BFS on a full binary tree |
+| $1 + \frac12 + \frac13 + \dots + \frac1n = H_n$ | $\Theta(\log n)$ | inner loop runs $n/i$ times: ~for i: for j in range(i, n, i)~ is $n H_n = \Theta(n \log n)$ |
+
+A geometric sum is dominated by its largest term, which is why amortised doubling is $O(1)$ per append. The harmonic sum is approximately $\int_1^n \frac{dx}{x} = \ln n$ (more precisely $H_n \approx \ln n + 0.5772$; at $n = 10^6$ both give $14.3927$), the integral-for-sum trick from [[id:a9beb330-d5ad-49f2-8131-dc367bd5db9f][Integrals, Riemann Sums and the Fundamental Theorem of Calculus]]. The same sum restricted to primes, $\sum_{p \le n} n/p$, is the $n \log\log n$ of the sieve in [[id:17e7ac6c-cc95-4b30-88db-a1e91da2055a][Number Theory Algorithms: GCD, Modular Arithmetic and Primes]].
+
 * Worked Example
 | Algorithm | Recurrence | $a, b, c^*$ | Case | Result |
 |---|---|---|---|---|

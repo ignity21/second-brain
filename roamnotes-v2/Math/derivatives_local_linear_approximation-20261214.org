@@ -1,0 +1,111 @@
+:PROPERTIES:
+:ID:       b46d3506-0b11-477d-8bbd-061066acc55b
+:ROAM_ALIASES: "导数"
+:VERIFIED_WITH: Python 3.15.2, NumPy 2.5.5 (2026-12-14)
+:END:
+#+title: Derivatives as Local Linear Approximation
+#+filetags: :Math:
+
+* TOC :TOC_2:
+- [[#intuition][Intuition]]
+- [[#definitions][Definitions]]
+- [[#derivation][Derivation]]
+  - [[#differentiable-implies-continuous][Differentiable implies continuous]]
+  - [[#chain-rule-slopes-multiply][Chain rule: slopes multiply]]
+  - [[#inverse-function-slopes-invert][Inverse function: slopes invert]]
+  - [[#log-derivative-relative-change][Log derivative: relative change]]
+- [[#worked-example][Worked Example]]
+  - [[#linear-approximation-by-hand][Linear approximation by hand]]
+  - [[#numerical-derivatives-and-the-choice-of-h][Numerical derivatives and the choice of h]]
+- [[#assumptions][Assumptions]]
+  - [[#lhôpitals-rule][l'Hôpital's rule]]
+  - [[#extreme-value-and-mean-value-theorems][Extreme value and mean value theorems]]
+- [[#misconceptions][Misconceptions]]
+- [[#connections][Connections]]
+
+* Intuition
+Zoom in far enough on a differentiable function and it looks like a straight line. The derivative is the slope of that line:
+
+$$f(x+h) \approx f(x) + f'(x)\,h \quad \text{for small } h$$
+
+Almost every use of derivatives is this sentence: gradient descent steps along the line, Newton's method solves the line instead of the curve, error propagation multiplies an input error by the slope, and the chain rule composes lines.
+
+* Definitions
+- *Derivative*: $f'(x) = \lim_{h\to 0} \frac{f(x+h)-f(x)}{h}$, when the limit exists. "Differentiable at $x$" means exactly that this limit exists.
+- *Limit*: $\lim_{x\to a} f(x) = L$ if for every $\epsilon > 0$ there is a $\delta > 0$ such that $0 < |x-a| < \delta \Rightarrow |f(x)-L| < \epsilon$. The order "for every ε, there exists δ" matters; [[id:6e454e8c-a2ab-4f87-ba93-662edf32eb6a][Propositional and Predicate Logic for Programmers]] explains why swapping quantifiers changes the meaning.
+- The two-sided limit exists only when both one-sided limits exist and agree.
+- *Continuous at $a$*: $f(a)$ is defined, the limit exists, and they are equal.
+- *Differential notation*: $dy = f'(x)\,dx$ is the linear approximation written for infinitesimal changes; $d(uv) = u\,dv + v\,du$ is the product rule in this form.
+- *Second derivative*: the rate of change of the slope. $f'' > 0$: the curve bends up (convex), so the tangent line underestimates; $f'' < 0$: bends down.
+
+* Derivation
+** Differentiable implies continuous
+$$\lim_{x\to a}\big(f(x)-f(a)\big) = \lim_{x\to a}(x-a)\cdot\lim_{x\to a}\frac{f(x)-f(a)}{x-a} = 0 \cdot f'(a) = 0$$
+
+The converse fails: $|x|$ is continuous at 0, but the left and right slopes are $-1$ and $1$, so there is no single tangent line. ReLU is the ML example; frameworks just pick a subgradient at the kink.
+
+** Chain rule: slopes multiply
+If $u = g(x)$ changes by $g'(x)\,h$, then $f(u)$ changes by $f'(u)$ times that:
+
+$$f(g(x+h)) \approx f\big(g(x) + g'(x)h\big) \approx f(g(x)) + f'(g(x))\,g'(x)\,h$$
+
+so $(f\circ g)'(x) = f'(g(x))\,g'(x)$, or $\frac{df}{dx} = \frac{df}{du}\frac{du}{dx}$. With vectors each factor becomes a Jacobian and the product becomes matrix multiplication; [[id:661e1889-ce72-4cbe-a0ca-7a88944a72e5][The Jacobian]] shows that form and its link to backpropagation.
+
+** Inverse function: slopes invert
+If $y = f(x)$ then $x = f^{-1}(y)$, and the tangent line of the inverse is the same line with axes swapped: $\frac{dx}{dy} = 1 / \frac{dy}{dx}$. Applied to $\ln x$, the inverse of $e^x$: $(\ln x)' = 1/e^{\ln x} = 1/x$.
+
+** Log derivative: relative change
+$$\frac{d}{dx}\ln y = \frac{y'}{y}$$
+
+The derivative of $\ln y$ is the /relative/ rate of change of $y$. Two uses:
+- Differentiating a product of many powers: take $\ln$ first, so products become sums and powers become factors.
+- Finance: a small change in $\ln P$ is the percentage change of $P$, which is why [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns in Quantitative Finance]] add across time.
+
+* Worked Example
+** Linear approximation by hand
+$\sqrt{4.1}$ with $f(x)=\sqrt{x}$, $f'(x) = \frac{1}{2\sqrt{x}}$ at $x=4$: $2 + 0.1 \cdot \frac{1}{4} = 2.025$. True value $2.02485$; the estimate is slightly high because $\sqrt{x}$ bends down ($f''<0$).
+
+** Numerical derivatives and the choice of h
+A finite difference is the definition with a small but finite $h$. Error of $\frac{d}{dx}\sin x$ at $x=1$ in float64:
+
+| $h$ | forward $\frac{f(x+h)-f(x)}{h}$ | central $\frac{f(x+h)-f(x-h)}{2h}$ |
+|---|---|---|
+| $10^{-2}$ | $4.2\times10^{-3}$ | $9.0\times10^{-6}$ |
+| $10^{-4}$ | $4.2\times10^{-5}$ | $9.0\times10^{-10}$ |
+| $10^{-6}$ | $4.2\times10^{-7}$ | $2.8\times10^{-11}$ |
+| $10^{-8}$ | $3.0\times10^{-9}$ | $2.6\times10^{-9}$ |
+| $10^{-12}$ | $4.3\times10^{-5}$ | $1.2\times10^{-5}$ |
+
+Shrinking $h$ reduces the truncation error (forward: $O(h)$, central: $O(h^2)$) but increases rounding error, because $f(x+h) - f(x)$ cancels almost all significant digits. The best $h$ is about $\sqrt{\epsilon} \approx 10^{-8}$ for forward and $\epsilon^{1/3} \approx 10^{-5}$ for central differences. Gradient checking in ML uses central differences for this reason.
+
+#+begin_src python
+import numpy as np
+f, df, x = np.sin, np.cos, 1.0
+for h in [1e-2, 1e-4, 1e-6, 1e-8, 1e-12]:
+    fwd = (f(x + h) - f(x)) / h
+    cen = (f(x + h) - f(x - h)) / (2 * h)
+    print(h, abs(fwd - df(x)), abs(cen - df(x)))
+#+end_src
+
+* Assumptions
+** l'Hôpital's rule
+For a $\frac{0}{0}$ or $\frac{\infty}{\infty}$ form, $\lim \frac{f}{g} = \lim \frac{f'}{g'}$ *if the right-hand limit exists* (and $g' \ne 0$ near the point). When $\lim \frac{f'}{g'}$ does not exist, the rule says nothing:
+
+$$\lim_{x\to\infty}\frac{x+\sin x}{x} = 1, \qquad \text{but} \qquad \frac{(x+\sin x)'}{x'} = 1+\cos x \text{ oscillates.}$$
+
+Other indeterminate forms are rewritten first: $0\cdot\infty$ as a quotient, and $1^\infty$, $0^0$, $\infty^0$ by taking $\ln$ so the exponent comes down as a product.
+
+** Extreme value and mean value theorems
+- *Extreme value theorem*: a function continuous on a /closed/ interval $[a,b]$ attains a maximum and a minimum. On an open interval or with a discontinuity it may not ($1/x$ on $(0,1]$).
+- To find them, check every candidate: points where $f'=0$, points where $f'$ does not exist, and the endpoints. Forgetting the endpoints is the usual mistake; in constrained optimization the optimum often sits on the boundary.
+- *Mean value theorem*: if $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, some $c$ has $f'(c) = \frac{f(b)-f(a)}{b-a}$: the average speed is reached at some instant. It is what turns "$f' = 0$ everywhere" into "$f$ is constant" and "$f'>0$" into "$f$ is increasing". Both need an interval with no gaps.
+
+* Misconceptions
+- *"Continuous means differentiable."* $|x|$ and ReLU are continuous with a kink; Brownian motion is continuous and differentiable nowhere.
+- *"f'(c) = 0 means an extremum."* $x^3$ at 0 is flat but neither; check the sign change of $f'$ or use $f''$ (multivariate: [[id:87392b85-d13e-4923-ab0f-938e1c50a18f][The Hessian]]).
+- *"Smaller h always gives a better numerical derivative."* Below about $10^{-8}$ the rounding error dominates (table above).
+- *"l'Hôpital proves a limit does not exist."* If $\lim f'/g'$ does not exist, the original limit may still exist.
+
+* Connections
+- [[id:bffd4dcf-0fb1-4480-9338-956d156b97b9][Gradient Descent]] moves against the derivative because the linear approximation says that direction decreases the function fastest, for a small enough step.
+- Rule tables (trigonometric, inverse trigonometric, quotient rule) are not kept here; ask an AI or use SymPy (~sympy.diff~).

@@ -1,0 +1,98 @@
+:PROPERTIES:
+:ID:       a9beb330-d5ad-49f2-8131-dc367bd5db9f
+:ROAM_ALIASES: "积分"
+:VERIFIED_WITH: Python 3.15.2, NumPy 2.5.5, SciPy 1.18.1 (2026-12-14)
+:END:
+#+title: Integrals, Riemann Sums and the Fundamental Theorem of Calculus
+#+filetags: :Math:
+
+* TOC :TOC_2:
+- [[#intuition][Intuition]]
+- [[#definitions][Definitions]]
+- [[#derivation][Derivation]]
+  - [[#fundamental-theorem-of-calculus][Fundamental theorem of calculus]]
+  - [[#integration-techniques-are-differentiation-rules-run-backwards][Integration techniques are differentiation rules run backwards]]
+  - [[#e-and-the-natural-logarithm][e and the natural logarithm]]
+- [[#worked-example][Worked Example]]
+  - [[#numerical-integration-error][Numerical integration error]]
+  - [[#an-integral-with-no-formula][An integral with no formula]]
+- [[#assumptions][Assumptions]]
+- [[#misconceptions][Misconceptions]]
+- [[#connections][Connections]]
+
+* Intuition
+An integral is an accumulated total: chop the interval into thin strips, add up height × width, and let the strips get thinner. The fundamental theorem says this accumulation and the derivative undo each other: the rate at which the accumulated area grows at $x$ is the height $f(x)$ there.
+
+* Definitions
+- *Riemann sum*: partition $a = x_0 < x_1 < \dots < x_n = b$, pick a sample point $x_i^*$ in each strip:
+  $$\sum_{i=1}^{n} f(x_i^*)\,(x_i - x_{i-1})$$
+  Left, right and midpoint sums differ only in where $x_i^*$ is.
+- *Definite integral*: $\int_a^b f(x)\,dx$ is the limit of Riemann sums as the /widest/ strip shrinks to zero. Every continuous function on $[a,b]$ is integrable.
+- *Antiderivative*: $F$ with $F' = f$. $\int f(x)\,dx = F(x) + C$ is the whole family.
+- $\int_a^b f = -\int_b^a f$: integrating "backwards" flips the sign.
+
+* Derivation
+** Fundamental theorem of calculus
+Define the accumulation function $A(x) = \int_a^x f(t)\,dt$. Increasing $x$ by $h$ adds one thin strip of width $h$ and height about $f(x)$:
+
+$$A(x+h) - A(x) \approx f(x)\,h \quad\Longrightarrow\quad A'(x) = f(x)$$
+
+(for continuous $f$; the error is bounded by how much $f$ varies within the strip). So $A$ is an antiderivative of $f$, and any other antiderivative $F$ differs from it by a constant. Since $A(a) = 0$:
+
+$$\int_a^b f(x)\,dx = F(b) - F(a)$$
+
+Variable limits follow from the chain rule: $\frac{d}{dx}\int_a^{g(x)} f(t)\,dt = f(g(x))\,g'(x)$; a variable /lower/ limit contributes $-f$.
+
+** Integration techniques are differentiation rules run backwards
+| Technique | Reverses | Form |
+|---|---|---|
+| Substitution ($u = g(x)$) | chain rule | $\int f(g(x))\,g'(x)\,dx = \int f(u)\,du$ |
+| Integration by parts | product rule | $\int u\,dv = uv - \int v\,du$ |
+
+Recognizing which rule produced the integrand is the whole skill; the trigonometric reduction formulas and half-angle tricks are lookup material (SymPy's ~integrate~ does them).
+
+** e and the natural logarithm
+- $\ln x = \int_1^x \frac{dt}{t}$, and $e$ is the number where that area reaches 1. This is why $(\ln x)' = 1/x$ exactly.
+- Equivalently $e = \lim_{n\to\infty}(1 + \frac{1}{n})^n = \sum_{k=0}^{\infty} \frac{1}{k!}$: compounding interest $n$ times a year at rate $1/n$ per period tends to $e$. Continuous compounding is where [[id:dae7eefe-f83e-4426-8440-676d382c28b9][Log Returns in Quantitative Finance]] come from.
+
+* Worked Example
+** Numerical integration error
+$\int_0^1 x^2\,dx = 1/3$ with $n$ strips:
+
+| $n$ | left sum | midpoint | trapezoid |
+|---|---|---|---|
+| 10 | $4.8\times10^{-2}$ | $8.3\times10^{-4}$ | $1.7\times10^{-3}$ |
+| 100 | $5.0\times10^{-3}$ | $8.3\times10^{-6}$ | $1.7\times10^{-5}$ |
+| 1000 | $5.0\times10^{-4}$ | $8.3\times10^{-8}$ | $1.7\times10^{-7}$ |
+
+Left / right sums have $O(1/n)$ error; midpoint and trapezoid are $O(1/n^2)$ because their errors on the two halves of each strip cancel to first order. Midpoint is about twice as accurate as trapezoid. Adaptive routines (~scipy.integrate.quad~) go further by placing more points where $f$ changes fast.
+
+** An integral with no formula
+$e^{-x^2/2}$ has no antiderivative in elementary functions, so the normal CDF is defined as an integral and computed numerically:
+
+#+begin_src python
+import numpy as np
+from scipy import integrate, stats
+
+pdf = lambda t: np.exp(-t * t / 2) / np.sqrt(2 * np.pi)
+value, abs_err = integrate.quad(pdf, -np.inf, 1.96)
+assert abs(value - stats.norm.cdf(1.96)) < 1e-12   # 0.9750021...
+
+xs = np.linspace(0, 1, 101)
+assert abs(np.trapezoid(xs**2, xs) - 1 / 3) < 2e-5  # np.trapz: deprecated in 2.0, removed in 2.4
+#+end_src
+
+* Assumptions
+- The fundamental theorem needs $f$ continuous on the interval. $\int_{-1}^{1} \frac{dx}{x^2}$ is /not/ $\left[-\frac{1}{x}\right]_{-1}^{1} = -2$ (a negative area for a positive function); the integrand blows up at 0 and the integral diverges.
+- Improper integrals (infinite limits or unbounded integrands) are limits of proper ones and can diverge: $\int_1^\infty \frac{dx}{x}$ diverges, $\int_1^\infty \frac{dx}{x^2} = 1$.
+- $\int \frac{dx}{x} = \ln|x| + C$ is only valid on one side of 0 at a time. The domain has two pieces, so the "constant" can differ on each: $C$ is locally constant, not one number.
+
+* Misconceptions
+- *"Every integral has a closed form."* Most do not (normal CDF, $\frac{\sin x}{x}$); numerical integration is the normal case, not a fallback.
+- *"$e = \sum 1/n$."* That is the harmonic series, which diverges; the series for $e$ is $\sum 1/n!$.
+- *"Trapezoid beats midpoint because it uses the endpoints."* Same order, but midpoint's constant is half as large.
+
+* Connections
+- Derivatives, which this undoes: [[id:b46d3506-0b11-477d-8bbd-061066acc55b][Derivatives as Local Linear Approximation]].
+- A probability density is something you integrate: $P(a \le X \le b) = \int_a^b f(x)\,dx$, and the CDF is the accumulation function of the PDF. [[id:0cd40c78-f1e1-4408-962c-f54770bf0606][Probability Rules and Random Variables]] explains why a density value is not a probability.
+- Arc length, volumes of revolution and other textbook applications are not kept.

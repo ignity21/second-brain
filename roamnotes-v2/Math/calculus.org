@@ -1,0 +1,10 @@
+:PROPERTIES:
+:ID:       9275f2ab-fd77-4901-8301-3d001f5c18d0
+:ROAM_ALIASES: "微积分"
+:END:
+#+title: Calculus
+#+filetags: :Math:
+
+* [[id:b46d3506-0b11-477d-8bbd-061066acc55b][Derivatives]]
+* [[id:b6ca8048-b617-4d44-99be-94793f8a5d00][Newton's Method]]
+* [[id:a9beb330-d5ad-49f2-8131-dc367bd5db9f][Integrals]]

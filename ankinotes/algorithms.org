@@ -992,3 +992,155 @@ Sorting Algorithms
 
 *** Source
 Sorting Algorithms
+
+** Euclid's gcd
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write iterative gcd and state why it is correct.
+
+*** Back
+~while b: a, b = b, a % b~ then ~return a~. Any common divisor of $a$ and $b$ divides $a - bq = a \bmod b$ and vice versa, so $\gcd(a,b)=\gcd(b, a\bmod b)$. $O(\log\min(a,b))$.
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Extended Euclid
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write ~ext_gcd(a, b)~ returning ~(g, s, t)~ with ~g == s*a + t*b~.
+
+*** Back
+#+begin_src python
+old_r, r, old_s, s, old_t, t = a, b, 1, 0, 0, 1
+while r:
+    q = old_r // r
+    old_r, r = r, old_r - q * r
+    old_s, s = s, old_s - q * s
+    old_t, t = t, old_t - q * t
+return old_r, old_s, old_t
+#+end_src
+Invariant: each remainder $r_i = s_i a + t_i b$.
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Modular inverse
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When does $a^{-1} \bmod m$ exist, and how to compute it (general $m$, prime $m$, Python built-in)?
+
+*** Back
+Iff $\gcd(a,m)=1$. General: ~ext_gcd~ gives $sa+tm=1$, inverse is ~s % m~. Prime $m$: ~pow(a, m - 2, m)~ (Fermat; wrong if $m$ is not prime). Python 3.8+: ~pow(a, -1, m)~ (~ValueError~ if not invertible).
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Fast modular exponentiation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write ~mod_pow(b, n, m)~ in $O(\log n)$.
+
+*** Back
+#+begin_src python
+result, b = 1, b % m
+while n:
+    if n & 1:
+        result = result * b % m
+    b = b * b % m
+    n >>= 1
+return result
+#+end_src
+Multiply in $b^{2^j}$ for each set bit $j$ of $n$.
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Sieve of Eratosthenes
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write a sieve returning primes $\le n$; where does crossing out start and stop?
+
+*** Back
+#+begin_src python
+is_prime = [True] * (n + 1)
+is_prime[0:2] = [False] * min(2, n + 1)
+for p in range(2, int(n**0.5) + 1):
+    if is_prime[p]:
+        is_prime[p * p :: p] = [False] * len(range(p * p, n + 1, p))
+return [i for i, ok in enumerate(is_prime) if ok]
+#+end_src
+Start at $p^2$ (smaller multiples already crossed out), outer loop only to $\sqrt n$. $O(n\log\log n)$.
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Negative modulo in C++
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In C++, what is ~-7 % 3~, and how to get a non-negative residue after ~(a - b) % MOD~?
+
+*** Back
+~-1~ (~%~ truncates toward zero). Use ~((x % m) + m) % m~. Python's ~%~ is already non-negative for positive ~m~.
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Overflow when multiplying ints in C++
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is ~long long r = x * y;~ wrong for ~int x = y = 1000000~, and the fix?
+
+*** Back
+The product is computed in ~int~ and overflows (UB) before widening. Write ~1LL * x * y~. For lcm, divide first: ~a / gcd(a, b) * b~.
+
+*** Source
+Number Theory Algorithms: GCD, Modular Arithmetic and Primes
+
+** Harmonic loop cost
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the cost of ~for i in range(1, n): for j in range(i, n, i): ...~?
+
+*** Back
+$\sum n/i = n H_n = \Theta(n\log n)$, since $H_n \approx \ln n$ (the integral of $1/x$).
+
+*** Source
+Asymptotic Complexity Analysis
+
+** Geometric sums in analysis
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why does a doubling dynamic array give amortised $O(1)$ appends, in terms of sums?
+
+*** Back
+Copies total $1+2+4+\dots+n < 2n$: a geometric sum is dominated by (is $\Theta$ of) its largest term.
+
+*** Source
+Asymptotic Complexity Analysis

@@ -1,0 +1,90 @@
+:PROPERTIES:
+:ID:       b6ca8048-b617-4d44-99be-94793f8a5d00
+:ROAM_ALIASES: "牛顿法"
+:VERIFIED_WITH: Python 3.15.2, SciPy 1.18.1 (2026-12-14)
+:END:
+#+title: Newton's Method for Root Finding
+#+filetags: :Math:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#definitions][Definitions]]
+- [[#derivation][Derivation]]
+- [[#worked-example][Worked Example]]
+- [[#assumptions][Assumptions]]
+- [[#misconceptions][Misconceptions]]
+- [[#connections][Connections]]
+
+* Intuition
+To solve $f(x) = 0$, replace the curve by its tangent line at the current guess (its [[id:b46d3506-0b11-477d-8bbd-061066acc55b][local linear approximation]]) and jump to where that line crosses zero. Repeat. Near a well-behaved root the line is an excellent stand-in, so the error shrinks very fast; far from the root the line can point anywhere.
+
+* Definitions
+$$x_{n+1} = x_n - \frac{f(x_n)}{f'(x_n)}$$
+
+- *Simple root*: $f(r) = 0$ and $f'(r) \ne 0$.
+- *Quadratic convergence*: $|e_{n+1}| \approx C\,|e_n|^2$, so the number of correct digits roughly doubles each step.
+
+* Derivation
+The tangent line at $x_n$ is $y = f(x_n) + f'(x_n)(x - x_n)$. Setting $y = 0$ gives the update.
+
+Why quadratic: expand around the root $r$ with $e_n = x_n - r$. By Taylor, $f(x_n) = f'(r)e_n + \tfrac12 f''(r)e_n^2 + \dots$ and $f'(x_n) = f'(r) + f''(r)e_n + \dots$. Substituting,
+
+$$e_{n+1} = e_n - \frac{f(x_n)}{f'(x_n)} \approx \frac{f''(r)}{2f'(r)}\,e_n^2$$
+
+The derivation divides by $f'(r)$, so it needs a simple root. At a double root, $f'(r) = 0$ and convergence drops to linear: the error halves each step.
+
+* Worked Example
+** Square root of 2
+$f(x) = x^2 - 2$ gives $x_{n+1} = x_n - \frac{x_n^2-2}{2x_n} = \frac{1}{2}\left(x_n + \frac{2}{x_n}\right)$ (the Babylonian method). From $x_0 = 1$:
+
+| $n$ | $x_n$ | error |
+|---|---|---|
+| 1 | 1.5 | $8.6\times10^{-2}$ |
+| 2 | 1.41667 | $2.5\times10^{-3}$ |
+| 3 | 1.4142157 | $2.1\times10^{-6}$ |
+| 4 | 1.41421356237469 | $1.6\times10^{-12}$ |
+| 5 | 1.4142135623730951 | 0 (float64) |
+
+** Division without dividing
+To compute $1/b$ using only multiplication, pick $f(x) = \frac{1}{x} - b$: then $x_{n+1} = x_n(2 - b x_n)$. This is how some hardware and big-number libraries implement division. It converges only for $0 < x_0 < 2/b$; for $b = 7$, $x_0 = 0.1$ reaches $1/7$ to full precision in 5 steps, while $x_0 = 0.3$ runs off to $-\infty$.
+
+#+begin_src python
+import math
+from scipy import optimize
+
+def newton(f, fp, x, steps):
+    for _ in range(steps):
+        x = x - f(x) / fp(x)
+    return x
+
+assert newton(lambda x: x * x - 2, lambda x: 2 * x, 1.0, 5) == math.sqrt(2)
+
+x = 0.1
+for _ in range(6):
+    x = x * (2 - 7 * x)
+assert math.isclose(x, 1 / 7)
+
+# Bracketing method: guaranteed to converge when f(a), f(b) have opposite signs
+assert math.isclose(optimize.brentq(lambda x: x * x - 2, 0, 2), math.sqrt(2))
+#+end_src
+
+* Assumptions
+Convergence is only guaranteed /locally/: near a simple root, with $f'$ continuous. Observed failures:
+
+| Situation | Example | What happens |
+|---|---|---|
+| Start in a cycle | $x^3 - 2x + 2$ from $x_0 = 0$ | $0, 1, 0, 1, \dots$ forever |
+| Tangent overshoots | $\sqrt[3]{x}$ from $x_0 = 1$ | $1, -2, 4, -8, 16$: each step doubles the error |
+| Flat tangent | $f'(x_n) \approx 0$ | huge jump, possibly to another root or overflow |
+| Multiple root | $(x-1)^2$ from 2 | error $1, 0.5, 0.25, \dots$: linear, not quadratic |
+| Start outside the basin | $1/b$ with $x_0 > 2/b$ | diverges |
+
+In practice: bracket the root first, or use a safeguarded method. ~scipy.optimize.brentq~ (bisection plus interpolation) always converges when $f(a)$ and $f(b)$ have opposite signs; ~scipy.optimize.newton~ is fast but does none of these checks.
+
+* Misconceptions
+- *"Newton's method always converges faster than bisection."* Only once it is close to a simple root. Bisection is slow but unconditional.
+- *"Newton's method is an optimizer."* It finds zeros. Minimizing $g$ means finding a zero of $g'$, so the update becomes $x - g'/g''$, and in many dimensions $x - H^{-1}\nabla g$ with [[id:87392b85-d13e-4923-ab0f-938e1c50a18f][The Hessian]] $H$. It then converges to any critical point, including maxima and saddle points, not only minima.
+
+* Connections
+- Newton's method for optimization needs the Hessian and a linear solve each step, which is too expensive for large models; [[id:7935b98b-7aab-49bf-b118-c342c17b04a4][BFGS]] builds an approximation of $H^{-1}$ from gradients instead.
+- Integer square root (LeetCode 69) can use the same update in integer arithmetic, $x \leftarrow (x + n // x) // 2$, stopping when it stops decreasing; binary search is the simpler alternative.

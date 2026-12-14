@@ -1,0 +1,342 @@
+#+title: Math
+
+* Deck
+:PROPERTIES:
+:ANKI_DECK: RoamCards::Math
+:END:
+
+** Derivative as linear approximation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What single approximation is behind gradient descent, Newton's method and error propagation?
+
+*** Back
+$f(x+h) \approx f(x) + f'(x)\,h$ for small $h$: near a point a differentiable function looks like its tangent line.
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** Differentiable vs continuous
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Does differentiable imply continuous, and does continuous imply differentiable? Give the counterexample.
+
+*** Back
+Differentiable ⇒ continuous, but not the converse: $|x|$ (or ReLU) is continuous at 0 with left and right slopes $-1$ and $1$, so no derivative there.
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** Chain rule intuition
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is $(f\circ g)'(x) = f'(g(x))\,g'(x)$, in terms of linear approximations?
+
+*** Back
+A small change $h$ in $x$ changes $g$ by $g'(x)h$, which changes $f$ by $f'(g(x))$ times that: slopes of composed linear maps multiply. With vectors the factors are Jacobians (backpropagation).
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** Log derivative
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does $\frac{d}{dx}\ln y = y'/y$ measure, and where is it used?
+
+*** Back
+The relative (percentage) rate of change of $y$. Used for differentiating products of powers and for log returns, which add over time.
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** Finite difference step size
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Numerical derivative in float64: why not make $h$ as small as possible, and which formula and $h$ to use?
+
+*** Back
+Below the optimum, rounding error from cancelling $f(x+h)-f(x)$ dominates. Forward difference: error $O(h)$, best $h \approx 10^{-8}$. Central difference $\frac{f(x+h)-f(x-h)}{2h}$: error $O(h^2)$, best $h \approx 10^{-5}$; used for gradient checking.
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** l'Hôpital's rule condition
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+$\lim_{x\to\infty}\frac{x+\sin x}{x}$: what does l'Hôpital's rule give, and what is the limit?
+
+*** Back
+Nothing: $\frac{1+\cos x}{1}$ has no limit, and the rule applies only when $\lim f'/g'$ exists. The limit is 1 (divide through by $x$).
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** Finding extreme values
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which candidate points must be checked to find the max and min of $f$ on $[a,b]$?
+
+*** Back
+Points where $f'=0$, points where $f'$ does not exist, and the endpoints $a$, $b$. Existence is guaranteed only for continuous $f$ on a closed interval.
+
+*** Source
+Derivatives as Local Linear Approximation
+
+** Newton's method update
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write Newton's update for solving $f(x)=0$ and where it comes from.
+
+*** Back
+$x_{n+1} = x_n - f(x_n)/f'(x_n)$: the zero of the tangent line at $x_n$.
+
+*** Source
+Newton's Method for Root Finding
+
+** Newton's method convergence
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How fast does Newton's method converge near a simple root, and near a double root?
+
+*** Back
+Simple root ($f'(r)\ne0$): quadratically, $e_{n+1}\approx\frac{f''}{2f'}e_n^2$, correct digits roughly double each step. Double root: only linearly (error halves each step).
+
+*** Source
+Newton's Method for Root Finding
+
+** Newton's method failure modes
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Name ways Newton's method fails, and what to use when a root must be found reliably.
+
+*** Back
+Cycling ($x^3-2x+2$ from 0 gives 0, 1, 0, …), overshooting ($\sqrt[3]{x}$ diverges), near-zero $f'$, starting outside the basin. Use a bracketing method such as ~scipy.optimize.brentq~ when $f(a)$, $f(b)$ have opposite signs.
+
+*** Source
+Newton's Method for Root Finding
+
+** Newton's method for optimization
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How is Newton's method used to minimize $g$, and what is its catch?
+
+*** Back
+Find a zero of the gradient: $x \leftarrow x - H^{-1}\nabla g$ with Hessian $H$. It converges to any critical point (maxima, saddles too), and forming / solving with $H$ is expensive, hence quasi-Newton methods like BFGS.
+
+*** Source
+Newton's Method for Root Finding
+
+** Fundamental theorem of calculus
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is $\frac{d}{dx}\int_a^x f(t)\,dt = f(x)$ for continuous $f$?
+
+*** Back
+Increasing $x$ by $h$ adds a thin strip of area about $f(x)\,h$, so the accumulation function grows at rate $f(x)$. Hence $\int_a^b f = F(b)-F(a)$ for any antiderivative $F$.
+
+*** Source
+Integrals, Riemann Sums and the Fundamental Theorem of Calculus
+
+** Integration techniques
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Substitution and integration by parts reverse which differentiation rules?
+
+*** Back
+Substitution reverses the chain rule; integration by parts ($\int u\,dv = uv - \int v\,du$) reverses the product rule.
+
+*** Source
+Integrals, Riemann Sums and the Fundamental Theorem of Calculus
+
+** Numerical integration error
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Error order of left Riemann sums vs midpoint and trapezoid rules with $n$ strips?
+
+*** Back
+Left / right: $O(1/n)$. Midpoint and trapezoid: $O(1/n^2)$, with midpoint about twice as accurate. Adaptive ~scipy.integrate.quad~ places points where $f$ changes fast.
+
+*** Source
+Integrals, Riemann Sums and the Fundamental Theorem of Calculus
+
+** FTC needs continuity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is $\int_{-1}^{1}\frac{dx}{x^2} = \left[-\frac1x\right]_{-1}^{1} = -2$ wrong?
+
+*** Back
+The integrand is unbounded at 0, so the fundamental theorem does not apply; the improper integral diverges (a positive function cannot have negative area).
+
+*** Source
+Integrals, Riemann Sums and the Fundamental Theorem of Calculus
+
+** Implication truth
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When is $p \to q$ false, and what is ~all([])~ in Python?
+
+*** Back
+Only when $p$ is true and $q$ is false; with $p$ false it is vacuously true. Likewise ~all([])~ is ~True~ and ~any([])~ is ~False~.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** Contrapositive vs converse
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which of converse $q\to p$, inverse $\lnot p\to\lnot q$, contrapositive $\lnot q\to\lnot p$ is equivalent to $p\to q$?
+
+*** Back
+Only the contrapositive. Concluding $p$ from $q$ (affirming the consequent) or $\lnot q$ from $\lnot p$ (denying the antecedent) are fallacies.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** Only if
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write "p only if q" and "p if q" as implications.
+
+*** Back
+"p only if q": $p \to q$ ($q$ is necessary). "p if q": $q \to p$.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** De Morgan on conditions
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Rewrite ~not (done or failed)~ and ~not all(ok)~ without the outer ~not~.
+
+*** Back
+~not done and not failed~; ~any(not x for x in ok)~. Negation flips and / or and ∀ / ∃.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** Quantifier order
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the difference between ~all(any(...) for t in tasks)~ and ~any(all(...) for t in tasks)~ for "workers can do tasks"?
+
+*** Back
+$\forall t\,\exists w$: every task has some worker (the worker may depend on the task). $\exists w\,\forall t$: one worker can do every task. The second is stronger.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** Branch completeness
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~if s < 60~ / ~elif s < 80~ / ~elif s > 80~: what is wrong, and how to avoid it?
+
+*** Back
+Not complete: 80 matches no branch. Draw the boundaries on a number line and check each boundary value; half-open intervals ~lo <= x < hi~ tile without gaps or overlaps.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** Python and / or results
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What do ~None and True~ and ~0 or "x"~ evaluate to?
+
+*** Back
+~None~ and ~"x"~: ~and~ / ~or~ short-circuit and return an operand, not a bool.
+
+*** Source
+Propositional and Predicate Logic for Programmers
+
+** Integer ceiling division
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Compute $\lceil a/b \rceil$ exactly for Python ints, and why not ~math.ceil(a / b)~?
+
+*** Back
+~-(-a // b)~, from $\lceil x\rceil = -\lfloor -x\rfloor$. ~a / b~ is a float and loses precision for large ints (~math.ceil((10**17 + 1) / 1)~ gives ~10**17~).
+
+*** Source
+Sets, Functions and Cardinality Basics
+
+** Inclusion–exclusion
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How many integers in $[1,100]$ are divisible by 3 or 5?
+
+*** Back
+$33 + 20 - 6 = 47$: $|A\cup B| = |A|+|B|-|A\cap B|$, the intersection being multiples of lcm$(3,5)=15$.
+
+*** Source
+Sets, Functions and Cardinality Basics

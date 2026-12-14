@@ -38,3 +38,16 @@ Put the eigenvectors in the columns of $P$ and the eigenvalues on the diagonal o
 \[M^{10}=PD^{10}P^{-1}=\begin{bmatrix}1 & 1 \\ 0 & -1\end{bmatrix}\begin{bmatrix}3^{10} & 0 \\ 0 & 2^{10}\end{bmatrix}\begin{bmatrix}1 & 1 \\ 0 & -1\end{bmatrix}=\begin{bmatrix}59049 & 58025 \\ 0 & 1024\end{bmatrix}\]
 
 Here $P^{-1}=P$. Powering a diagonal matrix only powers its diagonal entries. Checked with NumPy 2.5.4 ~matrix_power~ (2026-10-27).
+
+* Shortcut for 2×2 Matrices
+For $M=\begin{bmatrix}a & b \\ c & d\end{bmatrix}$ the eigenvalues satisfy $\lambda_1+\lambda_2=a+d$ (the trace) and $\lambda_1\lambda_2=ad-bc$ (the determinant). With mean $m=\frac{a+d}{2}$ and product $p=ad-bc$:
+
+\[\lambda=m\pm\sqrt{m^2-p}\]
+
+For the example above, $m=2.5$, $p=6$, so $\lambda=2.5\pm0.5$. When $m^2<p$ the eigenvalues are complex: the matrix rotates, and no real direction stays on its own line.
+
+* Computing with NumPy
+- ~np.linalg.eig(M)~ returns the eigenvectors as the *columns* of the second result, each scaled to unit length. Taking rows instead is a common bug.
+- For a symmetric matrix (covariance, Hessian) use ~np.linalg.eigh~: eigenvalues are real, returned in ascending order, and eigenvectors orthonormal.
+- Version drift: up to NumPy 2.4, ~eig~ and ~eigvals~ returned ~float64~ when all eigenvalues were real; NumPy 2.5 returns ~complex128~ even then (checked 2.4.6 vs 2.5.5, 2026-12-14). ~scipy.linalg.eig~ / ~eigvals~ return complex as well (SciPy 1.18.1). Use ~eigh~, or ~.real~ after checking that the imaginary parts are zero.
+

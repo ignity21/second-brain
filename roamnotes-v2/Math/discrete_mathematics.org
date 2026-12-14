@@ -1,0 +1,9 @@
+:PROPERTIES:
+:ID:       6aece7ce-0428-4c02-b391-e77f9529a6f1
+:ROAM_ALIASES: "离散数学"
+:END:
+#+title: Discrete Mathematics
+#+filetags: :Math:
+
+* [[id:6e454e8c-a2ab-4f87-ba93-662edf32eb6a][Logic]]
+* [[id:b9627b9b-51f5-4104-885e-97c556181f28][Sets and Functions]]

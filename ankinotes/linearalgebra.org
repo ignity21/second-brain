@@ -361,3 +361,31 @@ Perpendicular to both $\bm{a}$ and $\bm{b}$, oriented by the right-hand rule (fi
 
 *** Source
 Cross Product
+
+** 2×2 eigenvalue shortcut
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Eigenvalues of $\begin{bmatrix}a&b\\c&d\end{bmatrix}$ without the characteristic polynomial?
+
+*** Back
+$m = \frac{a+d}{2}$ (half the trace), $p = ad-bc$ (determinant), $\lambda = m \pm \sqrt{m^2-p}$. Complex when $m^2 < p$ (a rotation).
+
+*** Source
+Eigenvectors
+
+** NumPy eig pitfalls
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Reading ~w, V = np.linalg.eig(M)~: where are the eigenvectors, what dtype is ~w~ in NumPy 2.5, and what to use for symmetric matrices?
+
+*** Back
+Eigenvectors are the unit-length *columns* of ~V~. Since NumPy 2.5, ~complex128~ even when all eigenvalues are real (≤ 2.4 gave ~float64~). For symmetric matrices use ~np.linalg.eigh~: real, ascending, orthonormal.
+
+*** Source
+Eigenvectors

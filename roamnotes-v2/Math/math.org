@@ -1,0 +1,9 @@
+:PROPERTIES:
+:ID:       9eef6341-fb2b-4b21-b8a0-d9d88c93758c
+:ROAM_ALIASES: "数学"
+:END:
+#+title: Math
+#+filetags: :Math:
+
+* [[id:9275f2ab-fd77-4901-8301-3d001f5c18d0][Calculus]]
+* [[id:6aece7ce-0428-4c02-b391-e77f9529a6f1][Discrete Mathematics]]

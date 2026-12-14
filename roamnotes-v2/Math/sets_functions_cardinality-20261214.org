@@ -1,0 +1,51 @@
+:PROPERTIES:
+:ID:       b9627b9b-51f5-4104-885e-97c556181f28
+:ROAM_ALIASES: "集合与函数"
+:VERIFIED_WITH: Python 3.15.2 (2026-12-14)
+:END:
+#+title: Sets, Functions and Cardinality Basics
+#+filetags: :Math:
+
+* Intuition
+Discrete math's vocabulary for "collections" and "mappings". The parts that come up in programming are counting with inclusion–exclusion, recognizing when a mapping is a bijection (so two sets have the same size), and floor / ceiling identities behind integer division.
+
+* Definitions
+- $A \subseteq B$: every element of $A$ is in $B$; $\emptyset \subseteq S$ and $S \subseteq S$ for every $S$. $\emptyset$ (no elements) differs from $\{\emptyset\}$ (one element).
+- $A - B = A \cap \overline{B}$; $A \oplus B$ (symmetric difference) is in exactly one of them. Python: ~a - b~, ~a ^ b~.
+- A function $f: A \to B$ assigns exactly one element of $B$ to each element of $A$.
+
+| Property | Meaning | Consequence for finite sets |
+|---|---|---|
+| Injective (one-to-one) | different inputs, different outputs | $\lvert A\rvert \le \lvert B\rvert$ |
+| Surjective (onto) | every element of $B$ is hit | $\lvert A\rvert \ge \lvert B\rvert$ |
+| Bijective | both; has an inverse $f^{-1}$ | $\lvert A\rvert = \lvert B\rvert$ |
+
+For $f: A \to A$ with $A$ finite, injective and surjective are equivalent. The contrapositive of the injective row is the pigeonhole principle: $n+1$ items in $n$ boxes put two in one box.
+- Inverse image $f^{-1}[S] = \{a \in A \mid f(a) \in S\}$ exists for every function, invertible or not (e.g. all keys hashing to bucket 3).
+
+* Derivation
+** Inclusion–exclusion
+$$|A \cup B| = |A| + |B| - |A \cap B|$$
+
+Elements in both are counted twice by the first two terms. With three sets, add back the triple intersection. Example: integers in $[1, 100]$ divisible by 3 or 5: $33 + 20 - 6 = 47$ (multiples of 15 counted twice). This plus binary search on the answer solves "the n-th number divisible by a, b or c" (LeetCode 1201), where the pairwise intersections use lcm.
+
+** Floor and ceiling
+- $\lfloor x \rfloor = n \iff n \le x < n+1$; write $x = n + \epsilon$ with $0 \le \epsilon < 1$ to reason about it.
+- $\lfloor -x \rfloor = -\lceil x \rceil$. This gives integer ceiling division without floats: $\lceil a/b \rceil$ = ~-(-a // b)~ in Python, whose ~//~ floors.
+- $\lfloor x + n \rfloor = \lfloor x \rfloor + n$ for integer $n$.
+
+#+begin_src python
+import math
+a, b = 10**17 + 1, 1
+assert math.ceil(a / b) == 10**17       # wrong: a / b is a float and loses the +1
+assert -(-a // b) == 10**17 + 1         # exact integer ceiling division
+assert -(-7 // 2) == 4
+n = 100
+assert n // 3 + n // 5 - n // 15 == 47
+#+end_src
+
+In C++ ~/~ truncates toward zero, so the identity needs ~(a + b - 1) / b~ for non-negative operands; [[id:9150b3a4-1659-497a-a881-31991963f462][Python Numeric Semantics: int, float and Decimal]] compares the two languages' division.
+
+* Misconceptions
+- *"Infinite sets all have the same size."* The integers and the rationals are /countable/ (they can be listed as a sequence), but the reals are not: Cantor's diagonal argument builds a real that differs from the $n$-th listed one in the $n$-th digit. Same idea as the halting problem proof.
+- *"To show $|A| = |B|$ I need a bijection."* An injection each way is enough (Schröder–Bernstein).
