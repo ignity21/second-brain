@@ -5,7 +5,7 @@ description: Process learning materials in the repo-root inbox/ into org-roam no
 
 # 处理收件箱
 
-`inbox/` 位于仓库根目录（已 gitignore），存放待处理的原始材料；与 `roamnotes-v2/Unsorted/`（未分类的正式笔记）无关。只处理 `inbox/` 根下的文件，`archive/` 等子目录不管。
+`inbox/` 位于仓库根目录（已 gitignore），存放待处理的原始材料；与 `roamnotes/Unsorted/`（未分类的正式笔记）无关。只处理 `inbox/` 根下的文件，`archive/` 等子目录不管。
 
 ## 材料约定
 

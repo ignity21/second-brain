@@ -7,7 +7,7 @@ description: Create or modify Anki cards in ankinotes/*.org. Use when the user a
 
 创建或修改 `ankinotes/*.org` 时使用；这些文件默认是 Anki 笔记，不套用 org-roam 主索引和 TOC 结构。
 
-- Deck 按来源笔记所在的 `roamnotes-v2/` 大类目录决定：`RoamCards::<大类目录名>`，写入 `ankinotes/<目录名小写>.org`，例如 `Trading/` 的笔记 → `RoamCards::Trading` → `ankinotes/trading.org`，`C++/` → `RoamCards::C++` → `ankinotes/cpp.org`（文件名中的 `+` 写作 `p`）。一个大类一个文件、一个 Deck。文件不存在时直接新建，以 `#+title: <大类目录名>` 开头、`* Deck` 为唯一一级标题，在其 property drawer 中填写 `:ANKI_DECK:`。不来自 `roamnotes-v2/` 笔记的卡片，先请用户指定 Deck。
+- Deck 按来源笔记所在的 `roamnotes/` 大类目录决定：`RoamCards::<大类目录名>`，写入 `ankinotes/<目录名小写>.org`，例如 `Trading/` 的笔记 → `RoamCards::Trading` → `ankinotes/trading.org`，`C++/` → `RoamCards::C++` → `ankinotes/cpp.org`（文件名中的 `+` 写作 `p`）。一个大类一个文件、一个 Deck。文件不存在时直接新建，以 `#+title: <大类目录名>` 开头、`* Deck` 为唯一一级标题，在其 property drawer 中填写 `:ANKI_DECK:`。不来自 `roamnotes/` 笔记的卡片，先请用户指定 Deck。
 - 每张卡片是 Deck 下的二级标题，主题根据内容确定；字段使用三级标题，名称由 Note Type 决定。
 - 新卡片的 property drawer 只填 `:ANKI_NOTE_TYPE: <支持的类型名称>`，名称按下表原样填写。牌组继承自 Deck，不在卡片中重复填写 `:ANKI_DECK:`。
 - 不预填 `:ANKI_NOTE_ID:` 或 `:ANKI_NOTE_HASH:`，由同步流程生成；编辑已有卡片时保留已有同步字段。
@@ -78,7 +78,7 @@ This is a {{c1::apple::hint}}.
 - 答案先给直接结论，再给必要的理由或简短例子；避免含糊表述和多余背景。代码卡应能通过阅读推导，不依赖未写出的变量或配置。
 - 卡片语言跟随来源笔记：笔记以英语撰写就用英语制卡，中文笔记用中文；同一来源笔记内保持语言一致，不按习惯默认使用中文。
 - 从 org-roam 笔记提炼时，在 `Source` 字段写来源笔记的标题（`#+title`），不加 `Source:` 前缀，例如 `Gradient Descent`；多个来源用 `; ` 分隔写在一行。不要使用 org-roam 链接，以免同步到 Anki 后产生失效链接。不来自笔记的卡片省略 `Source`；纯个人经验在答案中标明其适用范围。
-- 卡片中的图片可直接使用相对路径链接，例如 `[[file:../roamnotes-v2/Python/images/example.webp]]`；上传 Anki 时作为媒体记录。
+- 卡片中的图片可直接使用相对路径链接，例如 `[[file:../roamnotes/Python/images/example.webp]]`；上传 Anki 时作为媒体记录。
 - 数学公式使用 Org 的 `$...$`（行内）或 `$$...$$`（块级）LaTeX 语法；同步器会将其转为 Anki 的 MathJax，而不是需要外部 LaTeX 程序生成的图片。不要把公式伪装成图片链接，也不要在公式前后遗留空的图片占位。
 - 行内代码一律用 `~code~`，不用 `=verbatim=`：代码中常含 `=`（如 `on="key"`、`literal=True`），后面紧跟 `"`、`[` 等字符时，Org 会把它当作 verbatim 的结束标记，导致代码被截断。两段代码之间不要只用 `/` 连接（如 `~a~/~b~` 会被解析成一段），改用 `and` 或 `、` 连接。
 - 中文内容中的 Org 行内标记按 AGENTS.md「Org 排版」书写：标记贴住内容，外侧与中文文字或中文标点各留一个半角空格，例如 `用 ~close()~ 关闭。`。需要标记的代码照常标记，不为省事去掉。

@@ -6,9 +6,9 @@
 
 | 位置 | 内容 |
 |---|---|
-| `roamnotes-v2/` | org-roam 笔记库。大写开头的目录是大类，每个大类有同名根索引（如 `Statistics/statistics.org`） |
-| `roamnotes-v2/LearningPath/` | 学习路径：按学习顺序串起各大类的笔记，见下文 |
-| `roamnotes-v2/Unsorted/` | 未分类的速记，定期归类 |
+| `roamnotes/` | org-roam 笔记库。大写开头的目录是大类，每个大类有同名根索引（如 `Statistics/statistics.org`） |
+| `roamnotes/LearningPath/` | 学习路径：按学习顺序串起各大类的笔记，见下文 |
+| `roamnotes/Unsorted/` | 未分类的速记，定期归类 |
 | `ankinotes/` | Anki 卡片，每个领域一个文件 |
 | `inbox/` | 待处理的学习材料（不进 git） |
 | `projects/` | 笔记配套的示例代码 |
@@ -16,7 +16,7 @@
 | `.agents/learning-goals.md` | 各领域学到什么程度，决定入库深度 |
 | `scripts/`、`publish/` | 维护脚本、笔记站导出与构建 |
 
-笔记站：推送到 `master` 且改动了 `roamnotes-v2/` 时，GitHub Actions 自动构建发布，手机上也能看。
+笔记站：推送到 `master` 且改动了 `roamnotes/` 时，GitHub Actions 自动构建发布，手机上也能看。
 
 ## 口令速查
 
@@ -59,7 +59,7 @@
 
 ### 从学习材料入库（收件箱）
 
-新知识从外部材料进来时用；复习已有笔记用上面的学习路径。`inbox/` 只放待处理的原始材料，不进 git；已经写成笔记、只是还没分类的，放 `roamnotes-v2/Unsorted/`。
+新知识从外部材料进来时用；复习已有笔记用上面的学习路径。`inbox/` 只放待处理的原始材料，不进 git；已经写成笔记、只是还没分类的，放 `roamnotes/Unsorted/`。
 
 **收集**：读到想入库的文章、视频、书的章节时，存一份材料到 `inbox/` 根下，一份一个文件，文件名能认出主题即可（如 `inbox/tcp-handshake.md`）。
 

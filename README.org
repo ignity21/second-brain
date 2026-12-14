@@ -1,8 +1,8 @@
-在线图谱：https://roam.ignity.xyz/ （push =roamnotes-v2/= 后由 =publish/= 与 GitHub Actions 自动发布）
+在线图谱：https://roam.ignity.xyz/ （push =roamnotes/= 后由 =publish/= 与 GitHub Actions 自动发布）
 
 * 目录
 
-- =roamnotes-v2/= ：org-roam 笔记库；=roamnotes/= 是待迁移的旧版笔记。
+- =roamnotes/= ：org-roam 笔记库。
 - =ankinotes/= ：Anki 卡片。
 - =projects/= 、=notebooks/= ：配合笔记的示例代码与 notebook。
 - =inbox/= ：学习材料暂存区（gitignore）；处理后的材料移到 =inbox/archive/= 。

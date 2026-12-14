@@ -1,6 +1,6 @@
 ---
 name: cc-note-writing
-description: Decide what an org-roam note in roamnotes-v2/ should contain, by note type (library/tool, language feature, algorithm, theory, practice, experience, misconception/decision). Use when writing a new note, organizing the user's key points or drafts into a note, or rewriting/slimming an existing note's content. Also for rewriting old notes or early excerpts into the library. Not for Anki cards (anki-cards).
+description: Decide what an org-roam note in roamnotes/ should contain, by note type (library/tool, language feature, algorithm, theory, practice, experience, misconception/decision). Use when writing a new note, organizing the user's key points or drafts into a note, or rewriting/slimming an existing note's content. Also for rewriting old notes or early excerpts into the library. Not for Anki cards (anki-cards).
 ---
 
 # 笔记写作
@@ -11,7 +11,7 @@ description: Decide what an org-roam note in roamnotes-v2/ should contain, by no
 
 ## 流程
 
-0. **先找落点，能并入就不新建**：在 `roamnotes-v2/` 里用 grep 搜关键词（英文术语加中文别名，范围含 `#+title`、`:ROAM_ALIASES:` 和各级标题），再读命中笔记所在的中间索引，看相邻节点；只看文件名会漏掉章节级的落点。内容属于某篇现有笔记的主题、能放进其已有章节或自然新增一节（类型模板相符）时，直接写进去，沿用原 ID，不建文件。以下情况才新建：主题独立到可被单独链接和检索、类型与现有笔记不同、并入会让现有笔记失焦。并入时不动 `:mine:` 内容，并按 AGENTS.md 检查受影响笔记的 TOC。合并两篇已有笔记时，以有更多外部入链的一篇为主笔记、保留其 ID；被并入的笔记仍有入链时，把它的 ID 放到承接其内容的标题上（标题级节点），否则废弃该 ID 并把入链改指新位置。
+0. **先找落点，能并入就不新建**：在 `roamnotes/` 里用 grep 搜关键词（英文术语加中文别名，范围含 `#+title`、`:ROAM_ALIASES:` 和各级标题），再读命中笔记所在的中间索引，看相邻节点；只看文件名会漏掉章节级的落点。内容属于某篇现有笔记的主题、能放进其已有章节或自然新增一节（类型模板相符）时，直接写进去，沿用原 ID，不建文件。以下情况才新建：主题独立到可被单独链接和检索、类型与现有笔记不同、并入会让现有笔记失焦。并入时不动 `:mine:` 内容，并按 AGENTS.md 检查受影响笔记的 TOC。合并两篇已有笔记时，以有更多外部入链的一篇为主笔记、保留其 ID；被并入的笔记仍有入链时，把它的 ID 放到承接其内容的标题上（标题级节点），否则废弃该 ID 并把入链改指新位置。
 1. **判定类型**：每篇笔记选一个主类型，读取对应模板。混合内容按读者用途归类，例如「Python 刷题常用标准库」是库类笔记，目标档位为「能写」。
 
    | 类型 | 例子 | 模板 |

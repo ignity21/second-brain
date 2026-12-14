@@ -4,7 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - "roamnotes-v2/**"
+      - "roamnotes/**"
       - "publish/**"
       - ".github/workflows/publish-roam-ui.yml"
   workflow_dispatch:

@@ -5,7 +5,7 @@ Usage:
 
 With no arguments the whole library is checked.  With files, the whole
 library is still parsed (the tree and links span files), but only problems
-involving the given files are reported; files outside ``roamnotes-v2/``
+involving the given files are reported; files outside ``roamnotes/``
 (such as ``ankinotes/*.org``) get only the inline-markup check.
 
 Checks:
@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-LIBRARY = REPO / "roamnotes-v2"
+LIBRARY = REPO / "roamnotes"
 NON_CATEGORY_DIRS = {"assets"}
 UNSORTED = "Unsorted"
 LEARNING = "Learning"

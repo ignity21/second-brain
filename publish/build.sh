@@ -12,7 +12,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 ui=$(cd "${1:?usage: publish/build.sh ORG-ROAM-UI-DIR [OUT-DIR]}" && pwd)
 out=$(realpath -m "${2:-$repo/site}")
-roam="$repo/roamnotes-v2"
+roam="$repo/roamnotes"
 base_path=${BASE_PATH-/second-brain}
 
 rm -rf "$out"
