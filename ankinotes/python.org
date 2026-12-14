@@ -1384,3 +1384,59 @@ Speeding Up Python: Vectorization, JIT and Compiled Extensions
 
 *** Source
 Speeding Up Python: Vectorization, JIT and Compiled Extensions
+
+** SQLAlchemy identity map and flush vs commit
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a SQLAlchemy ~Session~, what does the identity map guarantee, and what is the difference between ~flush()~ and ~commit()~?
+
+*** Back
+Within one session, one database row is one Python object: ~session.get(User, 1)~ and a query returning that row give the same object, and a second ~get~ does not hit the database. ~flush()~ sends pending INSERT / UPDATE / DELETE inside the current transaction (new objects get primary keys); ~commit()~ flushes and commits. The session autoflushes before each query.
+
+*** Source
+SQLAlchemy
+
+** SQLAlchemy expire_on_commit
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+After ~session.commit()~ and leaving the ~with Session(engine) as session:~ block, reading ~user.name~ raises ~DetachedInstanceError~. Why, and what is the common fix?
+
+*** Back
+By default ~commit()~ expires every loaded attribute so the next access reloads from the database; once the session is closed the object is detached and cannot reload. Use ~Session(engine, expire_on_commit=False)~ to keep the loaded (possibly stale) values, or read what you need before the session closes.
+
+*** Source
+SQLAlchemy
+
+** SQLAlchemy N+1 and loader strategies
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Looping over users and touching ~user.posts~ runs 1 + N queries. Which loader option do you use for this one-to-many collection, which for a many-to-one like ~Post.user~, and why?
+
+*** Back
+Collection: ~.options(selectinload(User.posts))~, two queries (users, then ~WHERE user_id IN (...)~). Many-to-one: ~joinedload(Post.user)~, one query with a LEFT OUTER JOIN. ~joinedload~ on a collection repeats parent rows, and ~scalars(...)~ then requires ~.unique()~. ~raiseload("*")~ proves a code path does no lazy loading.
+
+*** Source
+SQLAlchemy
+
+** Alembic autogenerate and renames
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You rename a column in a SQLAlchemy model and run ~alembic revision --autogenerate~. What does the draft do, and what should it be?
+
+*** Back
+It drops the old column and adds a new one, which loses the data if applied as is. Rewrite it with ~op.alter_column(..., new_column_name=...)~ (or ~op.rename_table~ for tables). Autogenerate also writes nothing for data changes and misses anonymous constraints; name constraints via a ~MetaData~ naming convention.
+
+*** Source
+SQLAlchemy

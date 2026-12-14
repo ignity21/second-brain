@@ -1,6 +1,6 @@
 # 迁移最早的笔记仓库 ~/repos/notes 的总计划
 
-Status: In progress — 下一步：补做批次 10 的 Anki 卡（笔记已提交，卡未做），再在新 session 中做批次 12（概率统计 → `Statistics/`）；每批一个 session。批次 5 的 29 张、批次 6 的 28 张、批次 7 的 27 张、批次 8 的 21 张、批次 9 的 27 张、批次 11 的 20 张卡未推送（Anki 未运行）
+Status: In progress — 下一步：在新 session 中做批次 12（概率统计 → `Statistics/`）；每批一个 session。批次 5 的 29 张、批次 6 的 28 张、批次 7 的 27 张、批次 8 的 21 张、批次 9 的 27 张、批次 10 的 37 张、批次 11 的 20 张卡未推送（Anki 未运行）
 
 `~/repos/notes` 是最早的笔记仓库（856 个提交，最后提交 2026-09-23，曾发布为 GitHub Pages）。本文件是这次迁移的汇总文件；各批次需要单独任务文件时，在其 Status 写明由本文件统筹。
 
@@ -40,7 +40,7 @@ Status: In progress — 下一步：补做批次 10 的 Anki 卡（笔记已提�
 - [x] 7. Python 语言 b（约 1,950 行）：`python/cookbook.org` → `Python/`（预计大部分是可查询的配方，删减最多）
 - [x] 8. Python 生态（约 1,510 行）：`python/asyncio.org`、`python/high_performance_python.org`、`python/pytest.org` → `Python/`（`gui/pyqt.org`、`web/flask.org`、`data/web_scraping.org` 跳过）
 - [x] 9. 设计模式（约 1,790 行）：`cs/designPattern.org` → `Programming/`
-- [ ] 10. 数据库（约 2,110 行；笔记已于 2026-12-14 提交，Anki 卡未做）：`db/database.org`、`db/hpmysql.org`、`db/mongo.org`、`db/elasticsearch.org` → `SystemDesign/`
+- [x] 10. 数据库（约 2,110 行）：`db/database.org`、`db/hpmysql.org`、`db/mongo.org`、`db/elasticsearch.org` → `SystemDesign/`
 - [x] 11. 架构与 DDIA（约 450 行）：`architecture/*`（Kafka、Redis in Action）、`Books/ddia.org` → `SystemDesign/`
 - [ ] 12. 数学 a：概率统计（约 1,450 行）：`math/probability.org`、`math/statistics.org`、`math/distributions.org`、`MOOC/intro_to_statistics.org`、`MOOC/math_recaps/statistics.org`、`ankidecks/` → `Statistics/`（`ankidecks/` 两个小卡组对照 `ankinotes/statistics.org` 合并或丢弃）
 - [ ] 13. 数学 b（约 1,700 行）：`math/calculus.org` → 新大类 `Calculus/`；`math/discreteMath.org` → 新大类 `Math/`；`math/linear_algebra.org` → `LinearAlgebra/`；`math/basic.org`、`math/程序员的数学.org` 按内容分到 `Math/` 或上述大类。新大类各建同名一级索引（目录名未在 Doom 配置或脚本中硬编码，无需同步配置）
@@ -90,3 +90,4 @@ Status: In progress — 下一步：补做批次 10 的 Anki 卡（笔记已提�
 - 2026-12-12：批次 10 方案（用户确认档位）。档位：关系数据库「能判断，索引设计和常用 SQL 能写」；MongoDB 建模与索引「能判断」、其余「知道」，ES 只记倒排索引；SQLAlchemy ORM 只补模型（能判断）；核对用 docker 临时容器（mysql:9、postgres:18、mongo:8）和本机 sqlite 3.54。已写入 learning-goals。落点：Data Storage 下新建中间索引 `relational_databases`（SQL 查询语义、表设计与范式、SQL 索引、MySQL 查询诊断 4 篇）和 `document_search_stores`（MongoDB、倒排索引 2 篇），Data Storage 变为 7 个子节点；`database_transactions` 补 InnoDB 可重复读与 next-key lock、autocommit；`Python/sqlalchemy` 补 ORM（Session、flush / commit、identity map、懒加载与 N+1、`expire_on_commit`、Alembic autogenerate 边界）。不迁：关系代数（含除法）、FD / MVD 推理规则与形式定义、DDL / DML 语法、SHOW 命令、GRANT、触发器语法、数据类型清单、benchmark 采集脚本与 awk / gnuplot、sysbench 命令、`SHOW PROFILE`、oprofile、Flexviews、Mongo shell / CRUD / 聚合操作符 / GridFS / 副本集命令、ES CRUD 与批量接口、SQLAlchemy Core 与 ORM 的 API 清单。
 - 2026-12-14：批次 10 的笔记与索引提交（`b0d4fb7`），制卡被用户中断、改做批次 11；批次 10 卡片仍待做，做完再勾选。
 - 2026-12-14：批次 11（架构与 DDIA）完成。档位：Kafka、Redis「能判断」（用户选择，已写入 learning-goals）。`Books/ddia.org` 第 1–2 章已被 2026-10-27 迁入的 Reliability and Availability、Scalability、Maintainability and Architecture Principles、Data Models 完整覆盖（含简单架构的组成部件），不迁；图片 `DDIA/simple_data_system_architecture.png` 不迁。`architecture/architecture.org`（SSO / OAuth / 推送三行提纲）已由 OAuth 笔记覆盖，其余不迁。新建 2 篇英语库类笔记接入 Distributed Building Blocks（变为 7 个子节点）：`SystemDesign/kafka`（Apache Kafka：分区与顺序、ISR 与提交、消费者组、acks 表、交付语义、不丢消息配置、分区数估算、坑、版本漂移）和 `SystemDesign/redis`（Redis：单线程执行、按场景选类型、pipeline / MULTI / Lua 对比、Pub/Sub / List / Stream 对比、RDB / AOF、默认 `noeviction`、锁与故障转移、版本漂移、许可证与 Valkey）。核对：用户不同意拉取 docker 镜像，本机无 Redis / Kafka，改为对照官方文档（Kafka 4.4 配置页与升级说明、Redis 8.12 文档与 `redis.conf`），redis-py 8.2.0 用 uv 实测 `pipeline(transaction=True)` 默认值；`:VERIFIED_WITH:` 写明是文档核对。源中的过时说法已更正：默认分区策略是 sticky 而非 round-robin、`acks` / 幂等默认值（3.0 起）、ZooKeeper 已移除（4.0）、CMS GC、`--zookeeper` 参数、`HMSET` / `RPOPLPUSH`。删去：Kafka 版本史（0.8–2.0）、JVM 堆参数、安装与 docker 验证命令、各配置项清单；Redis 各类型命令表、`SORT` 语法、过期命令表、Pub/Sub 命令表。未迁图片（Kafka 思维导图、压缩比图）。源中无用户自己的判断，没有 `My Take`。`ankinotes/systemdesign.org` 新增 20 张卡（英语，概念类）；Anki 未运行，尚未推送。
+- 2026-12-14：批次 10 补做卡片，批次 10 完成。`ankinotes/systemdesign.org` 新增 33 张（SQL 查询语义 8、表设计与范式 6、SQL 索引 8、MySQL 诊断 4、InnoDB 可重复读 1、MongoDB 建模与索引 4、倒排索引 2），`ankinotes/python.org` 新增 4 张（SQLAlchemy identity map / flush、`expire_on_commit`、N+1 与加载策略、Alembic 改名）。按档位不制卡：MongoDB 写关注 / 读关注与事务 API、ES 分片与 refresh、基准测试指标、pt-* 等工具清单。Anki 未运行，未推送。

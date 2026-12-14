@@ -805,3 +805,490 @@ RDB only: everything since the last snapshot, typically minutes. AOF with the de
 
 *** Source
 Redis
+
+** SQL: filtering on a window function
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You want only rows where ~ROW_NUMBER() OVER (...) = 1~, but putting it in ~WHERE~ fails. Why, and what is the fix?
+
+*** Back
+Window functions are computed after ~WHERE~, ~GROUP BY~ and ~HAVING~ in the logical evaluation order, so ~WHERE~ cannot see them. Compute the window function in a subquery or CTE, then filter on its alias in the outer query.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: top row per group
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write a query that returns the highest-paid employee of each department from ~emp(id, name, dept, salary)~.
+
+*** Back
+#+begin_src sql
+SELECT * FROM (
+  SELECT e.*, ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, id) AS rn
+  FROM emp e
+) t
+WHERE rn = 1;
+#+end_src
+Add a tie-breaker (here ~id~) to ~ORDER BY~, or use ~RANK()~ to return all tied rows.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: recursive CTE
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Write a recursive CTE that walks the manager chain of employee 4 in ~emp(id, mgr)~, returning each ancestor ID with its depth.
+
+*** Back
+#+begin_src sql
+WITH RECURSIVE chain(id, depth) AS (
+  SELECT 4, 0                                  -- anchor
+  UNION ALL
+  SELECT e.mgr, c.depth + 1                    -- step joins back to the CTE
+  FROM emp e JOIN chain c ON e.id = c.id
+  WHERE e.mgr IS NOT NULL
+)
+SELECT id, depth FROM chain;
+#+end_src
+It stops when the step returns no rows; with cycles, ~UNION ALL~ never stops.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: NOT IN with a nullable subquery
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~SELECT * FROM dept d WHERE d.id NOT IN (SELECT dept FROM emp)~ returns no rows, although department 3 has no employees. Why, and what should you write instead?
+
+*** Back
+~emp.dept~ contains a NULL. ~3 <> NULL~ is unknown, so ~NOT IN~ is never true for any row. Use ~NOT EXISTS (SELECT 1 FROM emp e WHERE e.dept = d.id)~, or ~LEFT JOIN ... WHERE e.id IS NULL~.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: outer join filter in ON vs WHERE
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~dept LEFT JOIN emp e ON e.dept = d.id WHERE e.salary > 85~ loses departments that have no such employee. Why, and how do you keep every department?
+
+*** Back
+The NULL-extended rows fail ~e.salary > 85~ in ~WHERE~, so the outer join behaves like an inner join. Move the condition into the join: ~ON e.dept = d.id AND e.salary > 85~. Conditions on the optional side go in ~ON~; conditions that should drop rows of the preserved side go in ~WHERE~.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: aggregates and NULL
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Table ~emp~ has 5 rows; one has ~dept~ NULL and the others are in 2 departments. What do ~count(*)~, ~count(dept)~ and ~count(DISTINCT dept)~ return, and how many groups does ~GROUP BY dept~ produce?
+
+*** Back
+5, 4 and 2: ~count(col)~ and other aggregates skip NULLs (so ~avg~ over 10 and NULL is 10). ~GROUP BY dept~ gives 3 groups, because all NULLs form one group.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: non-aggregated column with GROUP BY
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What happens with ~SELECT dept, name FROM emp GROUP BY dept~ in SQLite, PostgreSQL and current MySQL?
+
+*** Back
+SQLite returns an arbitrary ~name~ per group. PostgreSQL raises an error, and so does MySQL 5.7+, whose default ~sql_mode~ includes ~ONLY_FULL_GROUP_BY~. Old MySQL tutorials relying on it are wrong on current servers.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** SQL: timestamp ranges
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why should "all orders in January 2026" not be written as ~t BETWEEN '2026-01-01' AND '2026-01-31'~ on a timestamp column? Write the correct predicate.
+
+*** Back
+~BETWEEN~ is inclusive on both ends: with timestamps it either cuts off most of the last day (it ends at midnight on the 31st) or, with ~'2026-02-01'~, includes midnight of the next day. Use a half-open range: ~t >= '2026-01-01' AND t < '2026-02-01'~.
+
+*** Source
+SQL Query Semantics: Joins, NULLs, Grouping and Subqueries
+
+** Normalization: anomalies
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Table ~enrollment(student, course, instructor, instructor_office)~ stores the office on every row. Name the three anomalies this invites, with an example of each.
+
+*** Back
+- Update: an instructor moves office; every row must change, and missing one leaves contradictory data.
+- Insert: a new instructor's office cannot be recorded until a student enrolls.
+- Delete: when the last student drops the course, the office is lost.
+Cure: store each fact once, by splitting the table so each describes one kind of thing.
+
+*** Source
+Relational Schema Design and Normalization
+
+** Normalization: 2NF vs 3NF violation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In ~order_item(order_id, product_id, product_name)~ and in ~employee(id, dept, dept_name)~, which normal form does each violate, and what is the fix?
+
+*** Back
+~order_item~ violates 2NF: ~product_name~ depends on only part of the composite key (~product_id~); move it to ~product~. ~employee~ violates 3NF: ~dept_name~ depends on a non-key column (~id → dept → dept_name~); move it to ~dept~.
+
+*** Source
+Relational Schema Design and Normalization
+
+** Normalization: 3NF but not BCNF
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In ~enrollment(student, course, instructor)~, ~(student, course) → instructor~ and ~instructor → course~. Why is it in 3NF but not BCNF, and what does the BCNF decomposition cost?
+
+*** Back
+Every column is part of a candidate key, so 3NF holds; but ~instructor → course~ has a left side that is not a key, which BCNF forbids. Splitting into ~teaches(instructor, course)~ and ~takes(student, instructor)~ removes the redundancy, but ~(student, course) → instructor~ can no longer be enforced within one table. 3NF always preserves dependencies; BCNF may not.
+
+*** Source
+Relational Schema Design and Normalization
+
+** Schema design: when to denormalize
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What do you gain and pay when you denormalize a schema, and what should you have before doing it?
+
+*** Back
+Gain: fewer joins on hot read paths, and one table can carry an index covering both filter and sort. Pay: every copy must be updated (or tolerate staleness), bigger rows, less of the working set in memory. Do it for a measured read path, and name the component (job, trigger, application code) that keeps the copies consistent; summary tables and materialized views are the controlled forms.
+
+*** Source
+Relational Schema Design and Normalization
+
+** Schema design: random UUID primary key in InnoDB
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why is a random UUIDv4 stored as ~CHAR(36)~ a poor InnoDB primary key, and what are the alternatives?
+
+*** Back
+InnoDB stores rows in primary-key order, so random keys insert into random pages (page splits, cold buffer pool), and every secondary index stores the primary key, so a 36-byte key bloats them all. Alternatives: ~BINARY(16)~ via ~UUID_TO_BIN()~, time-ordered UUIDv7, or an auto-increment primary key with the UUID as a separate unique column.
+
+*** Source
+Relational Schema Design and Normalization
+
+** Schema design: mapping a class hierarchy
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Superclass ~S~ with subclasses ~S1~ and ~S2~: name the three table mappings and when each fits.
+
+*** Back
+- Class (joined) table: ~S~, ~S1~, ~S2~ share the key; good for queries across all of ~S~ and overlapping subclasses; costs a join per object.
+- Concrete table: only ~S1~ and ~S2~, each with the inherited columns; for disjoint subclasses queried separately; cross-type queries need ~UNION~.
+- Single table with a ~type~ column: few subclass columns, simple queries; many NULLs, ~NOT NULL~ rules need ~CHECK~.
+
+*** Source
+Relational Schema Design and Normalization
+
+** InnoDB clustered vs secondary index
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In InnoDB, what does a leaf of the primary-key index hold, what does a leaf of a secondary index hold, and what does a lookup through a secondary index cost?
+
+*** Back
+The primary key index is the table (clustered): its leaves hold full rows in key order. A secondary index leaf holds the indexed columns plus the primary key, so a lookup finds the primary key and then descends the clustered index again to fetch the row (回表). A covering index avoids that second descent.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Composite index: range then equality
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+With an index on ~(a, b)~, how is ~WHERE a > 1 AND b = 2~ executed, and how is ~WHERE a = 1 AND b > 2~ executed?
+
+*** Back
+~a > 1 AND b = 2~ seeks only on ~a~: within the range of ~a~, ~b~ values are not sorted, so ~b~ is just filtered. ~a = 1 AND b > 2~ seeks on both columns, because rows with ~a = 1~ are sorted by ~b~. Nothing after a range column helps seeking.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Composite index: column order
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Design one index for ~SELECT ... FROM orders WHERE user_id = ? AND status = ? AND created_at > ? ORDER BY created_at~. What rule decides the column order?
+
+*** Back
+~(user_id, status, created_at)~. Order: equality columns first (their order among themselves serves other queries, e.g. a column queried alone goes first), then the ~ORDER BY~ columns, then the range column last. Here the sort column and the range column are the same, so the result comes out sorted with no filesort.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Covering index
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is a covering index, how does ~EXPLAIN~ show it in MySQL and PostgreSQL, and how do you add payload columns?
+
+*** Back
+An index that contains every column the query reads, so the table is never visited. MySQL ~Extra~ shows "Using index"; PostgreSQL shows "Index Only Scan". PostgreSQL adds non-key columns with ~INCLUDE (...)~; MySQL appends them to the key. In InnoDB it skips the second B+tree descent per row.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Index not used: function on the column
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~WHERE YEAR(created) = 2026~ does not use the index on ~created~. Why, and how do you rewrite it?
+
+*** Back
+The index is sorted by ~created~, not by ~YEAR(created)~, so the engine must compute the function for every row. Isolate the column: ~created >= '2026-01-01' AND created < '2027-01-01'~, or build an expression index.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Index not used: implicit conversion
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+~phone~ is a ~VARCHAR~ with an index; ~WHERE phone = 13800000000~ does a full scan in MySQL. Why?
+
+*** Back
+Comparing a string column with a number makes MySQL convert every row's string to a number, so the index on the string values cannot be used to seek. Compare with the column's own type: ~phone = '13800000000'~.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Index not used: low selectivity
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+An index on ~status~ exists, but ~WHERE status = 'active'~ (matching 90% of rows) uses a full table scan. Is this a bug?
+
+*** Back
+No. When most rows match, many random index lookups plus row fetches cost more than one sequential scan, and the optimizer chooses the scan. Selectivity = ~count(DISTINCT col) / count(*)~; low-selectivity columns make poor leading index columns.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** Indexes: cost of extra indexes
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You have an index on ~(a)~ and one on ~(a, b)~, plus separate single-column indexes on ~a~ and ~b~ for ~WHERE a = 1 AND b = 2~. What is wrong?
+
+*** Back
+~(a)~ is redundant next to ~(a, b)~ (a leftmost prefix), and every index slows inserts, deletes and updates of its columns and uses memory. Separate indexes on ~a~ and ~b~ are much weaker than one composite ~(a, b)~ for the combined predicate.
+
+*** Source
+SQL Indexes: B+Trees, Composite, Covering and Clustered
+
+** MySQL EXPLAIN Extra flags
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In MySQL's tabular ~EXPLAIN~, what do "Using index", "Using index condition", "Using filesort" and "Using temporary" mean?
+
+*** Back
+- Using index: covering index, table not visited.
+- Using index condition: a filter on index columns pushed down into the index scan.
+- Using filesort: a sort step (in memory or on disk), the index did not give the order.
+- Using temporary: an internal temporary table, usually for ~GROUP BY~ / ~DISTINCT~.
+
+*** Source
+MySQL Query Performance Diagnosis
+
+** MySQL EXPLAIN vs EXPLAIN ANALYZE
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What is the difference between ~EXPLAIN~ and ~EXPLAIN ANALYZE~ in MySQL 8+, and what is the danger?
+
+*** Back
+~EXPLAIN~ shows the plan with estimates only. ~EXPLAIN ANALYZE~ executes the query and reports actual rows, loops and time per iterator. Running it on a slow ~UPDATE~ / ~DELETE~ is not a dry run. (On MySQL 9.7 plain ~EXPLAIN~ prints the TREE format; use ~FORMAT=TRADITIONAL~ for the table.)
+
+*** Source
+MySQL Query Performance Diagnosis
+
+** MySQL: which queries to optimize first
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+How do you rank queries for optimization, and what statistic most often signals a missing or unusable index?
+
+*** Back
+By total time (count × average latency) from the slow query log with ~pt-query-digest~ or performance_schema statement digests (~sys.statement_analysis~), not by the single slowest run. A large ratio of rows examined to rows sent signals a missing or unusable index.
+
+*** Source
+MySQL Query Performance Diagnosis
+
+** MySQL: metadata lock pile-up
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+During a stall, hundreds of threads show "Waiting for table metadata lock". What is the usual cause?
+
+*** Back
+An ~ALTER TABLE~ is waiting for its metadata lock behind one long-running transaction that touched the table, and every new query on the table queues behind the ~ALTER~. Find and end the long transaction (or kill the ~ALTER~). ~Threads_running~ spikes while throughput stays flat.
+
+*** Source
+MySQL Query Performance Diagnosis
+
+** InnoDB repeatable read: plain vs locking reads
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In MySQL repeatable read, transaction A counts 2 rows; B inserts a third and commits. What do A's ~SELECT count(*)~ and ~SELECT count(*) ... FOR UPDATE~ return, and why?
+
+*** Back
+2 and 3. Plain reads use the snapshot taken at A's first read. Locking reads (and ~UPDATE~ / ~DELETE~) read the latest committed rows and take next-key locks. If A then updates all rows, it touches 3 rows, and its later plain reads also see 3 because it sees its own write.
+
+*** Source
+Database Transactions and Isolation
+
+** MongoDB: embed vs reference
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+When should a MongoDB child entity be embedded in its parent document, and when referenced?
+
+*** Back
+Embed when the child is small, read with the parent, owned by one parent (one-to-few), and rarely changing. Reference when it is large or usually excluded, shared by many parents, grows without bound, changes often and every reader needs the latest value, or writes to it should not rewrite the parent. The document is the unit of atomicity: design documents for the queries.
+
+*** Source
+MongoDB: Document Modeling, Indexing and Transactions
+
+** MongoDB: compound index order (ESR)
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Which order rule do MongoDB compound index fields follow, and how do you check that a query uses the index well?
+
+*** Back
+ESR: Equality fields first, then Sort fields, then Range fields (~$gt~, ~$lt~, ~$in~ with many values, regex), the same logic as SQL B-tree indexes. In ~explain("executionStats")~, look for ~IXSCAN~ without a ~SORT~ stage and ~totalKeysExamined~ / ~totalDocsExamined~ close to ~nReturned~; ~COLLSCAN~ or examined ≫ returned is bad.
+
+*** Source
+MongoDB: Document Modeling, Indexing and Transactions
+
+** MongoDB: unique index and missing fields
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A unique index on ~email~ rejects the second document that has no ~email~ field. Why, and how do you enforce uniqueness only where the field exists?
+
+*** Back
+A unique index treats a missing field as ~null~, so only one document may lack it. Add ~partialFilterExpression: {email: {$exists: true}}~ to the unique index.
+
+*** Source
+MongoDB: Document Modeling, Indexing and Transactions
+
+** MongoDB: operators that index poorly
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why do ~$ne~ / ~$nin~ queries and an ~$or~ over values of one field perform poorly in MongoDB, and what is the better form for the latter?
+
+*** Back
+~$ne~ / ~$nin~ match the complement of a value, which is most of the index, so they scan widely. ~$or~ plans each clause separately and merges results; for alternatives on one field, ~$in~ is a single index scan.
+
+*** Source
+MongoDB: Document Modeling, Indexing and Transactions
+
+** Inverted index structure
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+What does an inverted index map, and what per-posting data does a phrase query like ~"new york"~ need beyond document IDs?
+
+*** Back
+It maps each term (after analysis) to a sorted postings list of documents containing it; multi-word queries intersect or merge the lists. Phrase and proximity queries need term positions in each document (term frequency serves scoring, offsets serve highlighting).
+
+*** Source
+Inverted Indexes and Full-Text Search (Elasticsearch)
+
+** Elasticsearch text vs keyword
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A ~term~ query for "New York" on an Elasticsearch ~text~ field finds nothing. Why, and what should you query?
+
+*** Back
+A ~text~ field is analyzed: the stored terms are lowercased, split tokens such as "new" and "york", so the exact string is not a term. Query the ~keyword~ field (often a ~.keyword~ subfield), which stores the whole value as one exact term for filters, sorting and aggregations.
+
+*** Source
+Inverted Indexes and Full-Text Search (Elasticsearch)
