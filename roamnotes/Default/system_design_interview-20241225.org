@@ -1,7 +1,0 @@
-:PROPERTIES:
-:ID:       bed8b081-8910-4309-9aa5-b4fc5179b0ef
-:END:
-#+title: System Design Interview
-#+filetags: :Interview:SystemDesign:
-
-* [[id:66b1a5a2-36a4-4421-8edc-a470ec0e2292][Web Application Design]]

@@ -2,7 +2,7 @@
 
 ## 仓库结构
 
-- `roamnotes-v2/`：org-roam 笔记库；`roamnotes/`：旧版库，已全部迁入 v2，仅作备份。
+- `roamnotes-v2/`：org-roam 笔记库。
 - `ankinotes/`：Anki 卡片。
 - `projects/`：配合笔记的简单示例代码（如 C++ 多线程、zmq 客户端 + 服务端），每个示例一个子目录并自带依赖说明，由对应笔记链接。
 - `scripts/`：笔记维护脚本；`publish/`：笔记站导出与构建脚本。

@@ -1,7 +1,0 @@
-:PROPERTIES:
-:ID:       f350adc2-8a9a-4058-b0e5-f099edce5004
-:END:
-#+title: AI Prompts
-
-* Cheat Sheet
-[[file:images/screenshots/Cheat_Sheet/2024-09-15_18-30-41_screenshot.png]]
