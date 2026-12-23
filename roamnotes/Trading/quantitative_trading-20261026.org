@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "量化交易"
 :END:
 #+title: Quantitative Trading
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * TOC :TOC_1:
 - [[#research-workflow][Research Workflow]]
@@ -47,7 +47,14 @@ stop
 * Data
 - *Tick data* records every trade or quote as it happens, so the time between records varies (heterogeneous). It is needed for microstructure and execution research.
 - *Bars* (minute, daily) are sampled at regular intervals (homogeneous) and summarize ticks into open, high, low, close, volume. They are enough for most signal research.
+- *Intraday volume pattern*: equity volume is typically U-shaped—high at the open (price discovery as overnight information is priced in), lower and steadier midday, and high again at the close (day traders flattening positions and funds rebalancing before overnight risk).
 - *Corporate actions*: splits and dividends make raw prices jump without any change in value. Adjusted prices divide history by an adjustment factor (for a cash dividend $D$ on a stock priced $S$ at the ex-date, $1 + D/S$). Each new action rescales the whole adjusted history, so store raw prices plus the actions and adjust on read; a signal computed on one vendor's adjusted series cannot be compared with another's.
+- *Gaps, overnight moves, and clock choice*:
+  - *Overnight vs intraday returns*: split close-to-close returns at the open ($1 + r_{\text{daily}} = (1 + r_{\text{overnight}})(1 + r_{\text{intraday}})$). Two stocks with the same +5% daily return—one gapping up overnight on news or foreign trading, the other rallying intraday—have different tradability and forward behavior.
+  - *Weekends and holidays*: trading time (one step per session), calendar time (elapsed days $n$), and event time treat closures differently. Ignoring closures distorts time-based rates; conversely, naive linear scaling ($r/n$) understates weekend shocks and does not compound properly (geometric daily rate is $(1+r)^{1/n}-1$; average daily log return is $R_n/n$). Distinguish comparing *growth rates* ($R_n/n$) from comparing *volatility-scaled surprises* ($R_n/\sqrt{n}$, assuming uncorrelated shocks). On a single date with a shared calendar, dividing all stocks by the same $n$ leaves cross-sectional ranks and z-scores unchanged, though it still affects fixed cutoffs and stocks with different holidays or halts. Instead of assuming a scaling rule, keep raw returns alongside elapsed days / post-weekend flags and test whether the gap itself carries signal.
+- *Listings and delistings*:
+  - *Pre-IPO*: a stock does not exist before its IPO; backfilling with the IPO price and zero volume distorts statistics. Maintain a dynamic daily stock universe instead.
+  - *Delistings and buyouts*: shareholders are paid out—the price does not drop to zero. Force-exit on the delisting date at the final payout/price and remove the ticker from the universe.
 - *Outliers*: fat-finger trades, vendor errors (zeros, duplicates, missing days; a day with zero volume is a clue) and real events (earnings, mergers). Cross-check a suspicious value against a second source before changing it: deleting a real crash makes a backtest look safer than reality. For factor values, winsorize each date's cross-section (clip at, say, the 5th and 95th percentiles) or use ranks. A quick screen for price data: flag daily returns more than about 4 standard deviations from the mean, then check whether news or an index move explains them; also compute returns between mixed fields (yesterday's high to today's close), which catches a single bad high or low that close-to-close returns miss.
 - *Which price to backtest on*: highs and lows are much noisier than opens and closes (a single odd print sets them), so daily strategies usually trade on the close, or the next open.
 - *Crisis periods*: keeping them skews the fit toward rare days; dropping them hides how the strategy behaves when it matters most. Keep them in the evaluation and decide stop-loss rules for them explicitly.

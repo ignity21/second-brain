@@ -18,6 +18,8 @@
 
 笔记站：推送到 `master` 且改动了 `roamnotes/` 时，GitHub Actions 自动构建发布，手机上也能看。
 
+在 org-roam-ui 的标签筛选中选 `AIForTrading`，可查看与 Udacity AI for Trading 课程章节对应的笔记。
+
 ## 口令速查
 
 对 agent 说这些话就能开启对应的工作流。不必一字不差，意思对就行。

@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "对数收益率"
 :END:
 #+title: Log Returns in Quantitative Finance
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * TOC :TOC_1:
 - [[#intuition][Intuition]]

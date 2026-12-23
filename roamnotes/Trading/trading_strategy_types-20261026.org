@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "交易策略类型"
 :END:
 #+title: Trading Strategy Types
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * TOC :TOC_1:
 - [[#what-a-strategy-is][What a Strategy Is]]

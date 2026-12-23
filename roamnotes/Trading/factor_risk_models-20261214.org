@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "因子风险模型"
 :END:
 #+title: Factor Risk Models for Equity Portfolios
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * TOC :TOC_1:
 - [[#intuition][Intuition]]

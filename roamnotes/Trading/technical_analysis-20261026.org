@@ -14,6 +14,7 @@
 - [[#donchian-channels][Donchian Channels]]
 - [[#vwap][VWAP]]
 - [[#chart-patterns][Chart Patterns]]
+- [[#moving-averages-and-rolling-price-location][Moving Averages and Rolling Price Location]]
 
 * Premise
 Technical analysis forecasts price direction from past price and volume alone. It can work for two reasons:
@@ -39,6 +40,8 @@ Middle band = 20-period moving average (SMA or EMA); upper and lower bands = mid
 - If returns were roughly normal, about 95% of closes would fall inside the bands, so a close outside is "stretched" and a mean-reversion strategy bets on a return toward the middle.
 - Narrow bands (a squeeze) mean volatility is unusually low; low volatility tends to be followed by a large move, in either direction.
 - In a strong trend price can "walk the band" for a long time; fading it then is fighting the trend.
+- *Re-entry vs band-movement trap*: waiting for price to cross back inside the band avoids firing repeated buy signals during a multi-day slide, *but* price can re-enter without actually recovering if rolling $\sigma$ widens (pushing the lower band down) or the rolling mean drops. For example, with price flat at $89 and mean at $100, $\sigma$ rising from $5 to $6 shifts the lower band from $90 to $88 and moves the z-score from $-2.20$ to $-1.83$. Test requiring an actual uptick ($P_t > P_{t-1}$ for buys) rather than re-entry alone.
+- *Continuous factor view*: a binary $\pm 2\sigma$ cutoff treats scores of 2.1 and 3.5 identically. For quantitative research, keep the continuous z-score $z_t = (P_t - \mu_t)/\sigma_t$ (or robust alternatives: percentile rank, median/MAD, or trend residual) and separate *deviation* ($z_t$), *recovery* ($\Delta z_t$), and *recovery persistence* (fraction of recent periods with $\Delta z > 0$) instead of hard-coding a single trigger.
 
 * RSI
 Relative Strength Index:
@@ -96,3 +99,5 @@ $$VWAP = \frac{\sum_i p_i v_i}{\sum_i v_i} \quad \text{from the session open}$$
 - *Stop-loss*: just below the last low inside the triangle, or below the rising trendline.
 - *Profit target*: the common measured-move rule projects the triangle's height (at its widest) up from the breakout point. It is a convention, not a law; check it on your own data.
 - Patterns are more reliable on longer time frames. A breakout without volume often fails and falls back into the pattern.
+
+* [[id:877a4912-78f5-448c-924c-60328a3f6627][Moving Averages and Rolling Price Location]]

@@ -2,7 +2,7 @@
 :ID:       aa44b41e-2505-47ef-9b6a-c4f78a33af41
 :END:
 #+title: Random Forest
-#+filetags: ML
+#+filetags: :ML:AIForTrading:
 
 - Key idea: randomizing the feature choice to reduce the similarity of trees.
 

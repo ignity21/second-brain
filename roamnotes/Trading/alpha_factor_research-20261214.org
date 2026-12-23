@@ -4,7 +4,7 @@
 :VERIFIED_WITH: pandas 3.1.2, SciPy 1.18.1, NumPy 2.5.5, Python 3.15.2 (2026-12-14)
 :END:
 #+title: Alpha Factor Research for Equity Portfolios
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * TOC :TOC_1:
 - [[#what-an-alpha-factor-is][What an Alpha Factor Is]]
@@ -91,6 +91,13 @@ Bets are only independent if they are not driven by the same factor: long 30 oil
 | Alternative data | Satellite images (parking lots, oil tanks), card transactions, app usage | Expensive and hard to work with, which is why it can still pay |
 
 A *conditional factor* multiplies two ranked factors, for example momentum × skewness: the largest positions go to stocks extreme on both. Academic papers are a cheap source of ideas and baselines; prefer papers you can replicate with data you have, and follow the citations.
+
+*Evaluating alternative data*: accurately predicting an official figure (e.g., crop yields from satellite imagery) adds no alpha if the market already expects the same outcome. Measure the *surprise* relative to the consensus available at decision time ($\text{Surprise}_t = \text{Estimate}_t - \text{Consensus}_t$) and check five criteria:
+- *Timeliness*: when the processed signal is actually usable, including capture, delivery, and processing lag.
+- *Accuracy*: whether it beats consensus forecasts, not just whether it correlates with the target.
+- *Novelty*: how much is already explained by public data (e.g., weather reports).
+- *Incremental predictive power*: whether adding the surprise improves out-of-sample return forecasts over conventional factors.
+- *Market pricing*: whether prices already move before the signal becomes available.
 
 * Pitfalls
 - *Forward-return alignment*: an alpha computed from date t's close can only earn returns after t. Pairing it with date t's own return is look-ahead and inflates every metric.

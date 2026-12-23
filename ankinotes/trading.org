@@ -1259,3 +1259,115 @@ CPI prices a fixed basket bought by urban households; PCE covers all personal co
 
 *** Source
 Macroeconomic Drivers of Markets
+
+** Bollinger Bands re-entry trap
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a Bollinger Bands mean-reversion rule that buys when price crosses back inside the lower band, why can a buy signal fire even if the stock price has not risen at all? How do you guard against it?
+
+*** Back
+The lower band itself can drop below the price if rolling volatility $\sigma$ widens or the rolling mean falls (e.g., flat price at $89 with mean $100: $\sigma$ rising from $5 to $6 lowers the $-2\sigma$ band from $90 to $88). Guard by testing an explicit price-recovery condition ($P_t > P_{t-1}$ for buys) rather than relying on band re-entry alone.
+
+*** Source
+Technical Analysis
+
+** Weekend return scaling and cross-sectional invariance
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A stock posts a log return $R_n$ over an $n$-day weekend or holiday closure. When should you divide by $n$ vs $\sqrt{n}$, and how does dividing all stocks by the same $n$ affect cross-sectional rankings on that date?
+
+*** Back
+Divide by $n$ to compare average daily growth rates, and by $\sqrt{n}$ to compare volatility-scaled surprises (assuming uncorrelated daily shocks). On a single date with a shared calendar, dividing every stock by the same $n$ leaves cross-sectional ranks and z-scores unchanged, though it still shifts fixed absolute cutoffs and breaks if stocks have different holidays or halts.
+
+*** Source
+Quantitative Trading
+
+** Handling pre-IPO and delisted stocks in backtest data
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In historical equity backtest data, why should you neither backfill pre-IPO dates with the IPO price (and zero volume) nor let a delisted or acquired stock drop to zero? What is the right handling for each?
+
+*** Back
+Pre-IPO backfilling injects fake flat prices that distort rolling statistics—maintain a dynamic daily universe of active tickers instead. In a delisting or buyout, shareholders are paid out rather than wiped out—force-exit at the final payout or delisting price on the delisting date and remove the ticker from the universe.
+
+*** Source
+Quantitative Trading
+
+** Look-through exposure and holdings-based ETF correlation
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You hold 30% AAPL, 40% SPY (7% AAPL), and 30% QQQ (9% AAPL). What is your actual AAPL exposure, and when does holdings-based ETF correlation beat historical return correlation?
+
+*** Back
+Look-through AAPL exposure is $30\% + 40\% \times 7\% + 30\% \times 9\% = 35.5\%$. Holdings-based correlation ($\hat\rho_{A,B} = \frac{w_A^\top\Sigma w_B}{\sqrt{w_A^\top\Sigma w_A}\sqrt{w_B^\top\Sigma w_B}}$ using point-in-time weights) reacts immediately after a major index rebalance, where historical ETF return correlation lags.
+
+*** Source
+Securities and Exchange Mechanics
+
+** Where alpha comes from in alternative data
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+A satellite-imagery model accurately predicts official crop yields before the government report. Why might it still produce zero trading alpha, and what five checks should it pass?
+
+*** Back
+Alpha requires a surprise relative to what the market already expects ($\text{Estimate}_t - \text{Consensus}_t$). Check: (1) timeliness (capture, delivery, and processing lag), (2) accuracy vs consensus, (3) novelty beyond public data (e.g., weather), (4) out-of-sample incremental power over conventional factors, and (5) whether prices already move before the signal is usable.
+
+*** Source
+Alpha Factor Research for Equity Portfolios
+
+** SMA drop-off effect vs EMA
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Why can a Simple Moving Average (SMA) jump on a day when the stock price barely moves, and how does an Exponential Moving Average (EMA) avoid this?
+
+*** Back
+In a finite equal-weight window, an unusually high or low bar from $N$ periods ago leaves the window all at once (*drop-off effect*), shifting the average even if today's price is flat. An EMA avoids this discrete cliff because older observations decay smoothly with exponentially decreasing weights instead of dropping out abruptly.
+
+*** Source
+Moving Averages and Rolling Price Location
+
+** Trimmed mean vs winsorized mean for price outliers
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+Both a trimmed mean and a winsorized mean address the arithmetic mean's 0% breakdown point against price spikes or gaps. How do they differ in handling extreme bars, and what is the trade-off?
+
+*** Back
+A *trimmed mean* drops the top and bottom $p\%$ of observations before averaging, removing tail pull but discarding extreme bars even if they mark a real regime shift. A *winsorized mean* clamps extreme values to quantile bounds (e.g., 5% and 95%) before averaging, preserving the direction of an extreme move while capping its distortion.
+
+*** Source
+Moving Averages and Rolling Price Location
+
+** Pairing center and scale estimators for outlier resistance
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+You replace the rolling SMA with a rolling median to make a Bollinger-style deviation score $z_t = (P_t - \hat{\mu}_t) / \hat{\sigma}_t$ robust to a single bad tick or gap, but keep rolling standard deviation for $\hat{\sigma}_t$. Why does this still fail, and what should you use instead?
+
+*** Back
+Rolling standard deviation is not robust—a single extreme bar still inflates $\hat{\sigma}_t$ and compresses z-scores across the window. Pair a robust center with a robust scale (rolling median with MAD or IQR), or use rolling quantiles (e.g., 10%, 50%, and 90%) directly.
+
+*** Source
+Moving Averages and Rolling Price Location

@@ -1,0 +1,71 @@
+:PROPERTIES:
+:ID:       877a4912-78f5-448c-924c-60328a3f6627
+:ROAM_ALIASES: "均线与滚动价格中心" "移动平均线"
+:END:
+#+title: Moving Averages and Rolling Price Location
+#+filetags: :Trading:TA:AIForTrading:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#smoothness-vs-lag][Smoothness vs. Lag]]
+- [[#outlier-sensitivity-and-robust-statistics][Outlier Sensitivity and Robust Statistics]]
+- [[#common-moving-average-variants][Common Moving Average Variants]]
+- [[#beyond-averages-rolling-location-summaries][Beyond Averages: Rolling Location Summaries]]
+- [[#choosing-an-estimator][Choosing an Estimator]]
+
+* Intuition
+A price by itself has no scale: knowing a stock trades at $115 says nothing about whether it is cheap or stretched. Because asset prices are non-stationary and can grow by orders of magnitude over time, a full-history average is useless as a benchmark.
+
+The underlying need is not a "moving average" specifically—it is a *rolling central-tendency (location) summary* of recent prices. A rolling window estimator compresses the last $N$ bars into a single local reference price $\hat{\mu}_t$ so we can:
+- separate local price level from bar-to-bar noise, and
+- measure how far the current price $P_t$ has deviated from where it has recently traded.
+
+The Simple Moving Average (SMA) is just one specific estimator for this job: the arithmetic mean, which is optimal under symmetric, light-tailed noise with no outliers—conditions financial prices rarely satisfy.
+
+* Smoothness vs. Lag
+Every rolling smoother faces an unavoidable trade-off between *noise suppression (smoothness)* and *responsiveness (lag)*:
+- *Longer window or flatter weights*: smoother curve, fewer whipsaws in choppy markets, but slower to turn when a real regime shift starts.
+- *Shorter window or heavier recent weights*: faster reaction at turning points, but more false signals from single-bar noise.
+
+Finite equal-weight windows (SMA) also suffer from the *drop-off effect*: when an unusually high or low bar from $N$ periods ago leaves the window, the average jumps even if today's price did not move. Exponential weighting removes this discrete cliff because old observations decay smoothly rather than dropping out all at once.
+
+* Outlier Sensitivity and Robust Statistics
+The arithmetic mean has a *0% breakdown point*: a single extreme observation—a flash crash, an earnings gap, or a bad tick—can pull the mean arbitrarily far from the bulk of the data. Worse, when price gaps between two trading ranges, the mean can land in an empty price zone where almost no trading actually occurred.
+
+*Robust statistics* bound or eliminate the influence of extreme values on the location estimate (see [[id:925a0f11-b567-4e43-a9a7-41006a814c33][Descriptive Statistics]] for basic robust measures):
+
+| Estimator | Mechanism | Strength | Trade-off |
+|---|---|---|---|
+| Rolling median | 50th percentile of the window | 50% breakdown point; ignores isolated spikes and bad prints | Moves in discrete steps; sluggish when a genuine trend starts |
+| Trimmed mean | Drop top and bottom $p\%$ (e.g., 10% each), average the rest | Uses more data than the median and stays smoother while removing tail pull | Discards extreme bars completely, even when they signal a real regime shift |
+| Winsorized mean | Clamp values beyond quantile bounds (e.g., 5% / 95%) to the boundary before averaging | Preserves the *direction* of an extreme move while capping its distortion | Still shifts slightly on large outliers; requires choosing clip thresholds |
+| Huber / M-estimator | Quadratic loss for small residuals, linear loss for large residuals | Smooth compromise between mean (small noise) and median (large shocks) | Extra scale/cutoff parameter; iterative rather than closed-form |
+
+* Common Moving Average Variants
+Standard moving averages all stay within the weighted-mean family and differ mainly in how they assign weights across time, volume, or market state:
+
+| Variant | Weighting / Construction | Core Advantage | Main Weakness |
+|---|---|---|---|
+| SMA | Equal weight ($1/N$) over last $N$ bars | Transparent, smooth; widely watched levels (20/50/200-day) carry market consensus | High lag; drop-off effect when old extreme bars exit the window |
+| EMA | Exponentially decaying weights ($\alpha = 2/(N+1)$) | Lower lag than SMA; no drop-off cliff; $O(1)$ recursive state | More sensitive to recent spikes and whipsaws in sideways markets |
+| WMA / LWMA | Linearly decaying weights ($N, N-1, \dots, 1$) | More responsive than SMA while keeping a strict finite window | Still has a finite window boundary; less standard in practice than EMA |
+| VWMA | Volume-weighted average over a rolling window ($\sum P_i V_i / \sum V_i$) | Anchors to participation and capital flow; low-volume drift barely moves it | Requires clean volume data; distinct from intraday session VWAP, which resets daily |
+| KAMA | Adaptive smoothing driven by an efficiency ratio (net move / total path) | Speeds up in clean trends and slows down in noisy ranges | More parameters and less intuitive than fixed-period MAs |
+| HMA / DEMA / TEMA | Algebraic combinations of multiple MAs to cancel phase lag | Very low lag while remaining smooth; spots turns early | Can *overshoot* price at sharp reversals and amplify high-frequency noise |
+
+* Beyond Averages: Rolling Location Summaries
+Reframing the problem from "which moving average?" to "how should we summarize recent price location?" opens up estimators outside the weighted-mean family:
+
+| Family | Examples | What It Anchors To | When It Fits Best |
+|---|---|---|---|
+| Robust location | Rolling median, trimmed / winsorized mean, Huber | Center of the typical trading distribution | Noisy feeds, fat-tailed assets, earnings-gap resilience |
+| Quantiles & range | Tukey trimean ($(Q_{25}+2Q_{50}+Q_{75})/4$), rolling quantiles (10/50/90%), Donchian midrange ($(\max+\min)/2$) | Distribution percentiles or range extremes | Skewed / non-normal bands; Donchian midrange is intentionally *non-robust* and suits breakout channels |
+| Volume distribution | Point of Control (POC, volume-by-price mode), Value Area (e.g., 70% volume zone) | Price where actual liquidity and positioning clustered | Avoiding "empty-gap" averages after jumps; identifying real acceptance zones |
+| Trend-adjusted reference | Rolling OLS, Theil-Sen (median slope), or Huber regression endpoint $\hat{P}_t$ | Expected price *given the local slope* | Strong trends where any flat-level average permanently lags price |
+| Bar-level input | Typical Price ($(H+L+C)/3$), OHLC4 ($(O+H+L+C)/4$) instead of Close | Full-bar price action rather than a single closing print | Reducing closing-auction noise before any rolling estimator is applied |
+
+* Choosing an Estimator
+- *Match the estimator to the regime*: low-lag or trend-adjusted references (EMA, KAMA, rolling regression) fit trend-following; consensus or robust levels (SMA, median, quantiles) fit mean-reversion and deviation scoring.
+- *Pair center and scale consistently*: a robust center (rolling median) loses much of its outlier protection if paired with a non-robust spread (rolling standard deviation). Pair median with MAD or IQR, or use rolling quantiles directly.
+- *Do not confuse consensus with statistical optimality*: 50- and 200-day SMAs are statistically crude, yet they can still matter in discretionary or crowd-aware trading precisely because other participants watch them.
+- *Separate filtering from signal logic*: changing the smoother changes lag, turnover, and drawdown profile simultaneously—vary one choice at a time on a fixed universe and horizon before concluding an estimator is "better."

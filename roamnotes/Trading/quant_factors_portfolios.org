@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "因子投资与组合构建"
 :END:
 #+title: Factor Investing and Portfolio Construction
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * [[id:da58fc01-618a-4fef-9e85-76ae35b48dc4][Factor Risk Models]]
 * [[id:e19f9059-c27e-42db-b0f7-782a3e3cb76b][Alpha Factor Research]]

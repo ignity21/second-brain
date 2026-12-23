@@ -3,6 +3,18 @@
 :END:
 #+title: Classification Metrics
 #+filetags: :ML:
+
+* TOC :TOC_2:
+- [[#confusion-matrix][Confusion Matrix]]
+  - [[#metrics][Metrics]]
+  - [[#metrics-for-class-imbalance][Metrics For Class Imbalance]]
+  - [[#scikit-learn-example][scikit-learn Example]]
+- [[#metrics-for-binary-classificationimbalanced][Metrics for Binary Classification(Imbalanced)]]
+  - [[#roc-curve][ROC Curve]]
+  - [[#quantified-metric-roc-auc][Quantified Metric: ROC AUC]]
+- [[#cost-sensitive-evaluation-and-threshold-selection][Cost-Sensitive Evaluation and Threshold Selection]]
+  - [[#optimal-decision-threshold][Optimal Decision Threshold]]
+
 * Confusion Matrix
 |              | predicted false | predicted true |
 | actual false | correct         | false positive |
@@ -112,3 +124,27 @@ A single scalar value that summarizes the performance of the classifier across a
 from sklearn.metrics import roc_auc_score
 print(roc_auc_score(y_test, y_pred_probs))
 #+end_src
+
+* Cost-Sensitive Evaluation and Threshold Selection
+Accuracy weights every mistake equally. When false positives and false negatives carry different economic costs, a model with higher accuracy can produce more expensive decisions.
+
+$$\text{Total error cost} = N_{FP}\,C_{FP} + N_{FN}\,C_{FN}$$
+
+Example (100 trade opportunities; false positive loses $100, false negative forgoes $20 relative to taking only profitable trades):
+
+| Model | FP | FN | Accuracy | Total error cost |
+|---|---|---|---|---|
+| A | 8 | 2 | 90% | $840 |
+| B | 2 | 13 | 85% | $460 |
+
+Model B makes five more mistakes but cuts error cost by $380 because one false positive costs as much as five false negatives.
+
+** Optimal Decision Threshold
+With calibrated probabilities $p$ (probability that acting is profitable), fixed error costs, and zero cost for correct decisions, act when the expected cost of acting $(1-p)\,C_{FP}$ is lower than the expected cost of skipping $p\,C_{FN}$:
+
+$$p > \frac{C_{FP}}{C_{FP} + C_{FN}}$$
+
+With $C_{FP} = 100$ and $C_{FN} = 20$, trade only when $p > 100/120 \approx 83.3\%$.
+
+- Estimate error costs on training data, choose the model and threshold on validation data, and evaluate once on an untouched test period.
+- In trading, track cash losses separately from forgone gains and verify net portfolio returns after fees, slippage, and position limits.

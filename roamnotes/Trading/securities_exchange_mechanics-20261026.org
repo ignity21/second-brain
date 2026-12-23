@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "证券与交易机制"
 :END:
 #+title: Securities and Exchange Mechanics
-#+filetags: :Trading:
+#+filetags: :Trading:AIForTrading:
 
 * TOC :TOC_1:
 - [[#claims-on-a-company][Claims on a Company]]
@@ -85,3 +85,11 @@ Large dealers called *authorized participants* (APs) keep an ETF's price near it
 - *Discount* (ETF price < NAV): the AP buys ETF shares on the exchange, hands them to the sponsor for the underlying stocks (redemption), and sells the stocks.
 
 The arbitrage only works when the underlying assets can be traded at the same time. Premiums and discounts widen when the underlying market is closed (an Asian-stock ETF trading during US hours) or illiquid (bond ETFs in March 2020); the ETF price is then often the better estimate of value than the stale NAV.
+
+** Look-Through Exposure and Holdings-Based Correlation
+- *Look-through exposure*: holding a stock directly alongside ETFs that contain it hides concentration. For example, 30% AAPL + 40% SPY (at 7% AAPL) + 30% QQQ (at 9% AAPL) yields $30\% + 40\% \times 7\% + 30\% \times 9\% = 35.5\%$ total AAPL exposure.
+- *Holdings vs return correlation*: historical return correlation captures co-movement even between non-overlapping assets, but lags after a major index rebalance. Combining current constituent weight vectors $w_A, w_B$ with an estimated constituent covariance matrix $\Sigma$ gives a structural correlation forecast:
+
+  $$\hat\rho_{A,B} = \frac{w_A^\top \Sigma w_B}{\sqrt{w_A^\top \Sigma w_A}\sqrt{w_B^\top \Sigma w_B}}$$
+
+  Always use point-in-time published holdings when backtesting to avoid look-ahead bias.

@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "市场微观结构"
 :END:
 #+title: Market Microstructure
-#+filetags: :Trading:
+#+filetags: :Trading:AIForTrading:
 
 * Mental Model
 A US stock trades on many venues at once: exchanges, Electronic Communication Networks (ECN), and dark pools. Every venue competes for order flow, so where an order goes is a decision with a price: fees, the chance of being filled, and how much the order reveals. Microstructure studies how these rules turn orders into prices.

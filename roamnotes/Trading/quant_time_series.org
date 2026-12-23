@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "金融时间序列分析"
 :END:
 #+title: Financial Time Series Analysis
-#+filetags: :Trading:Quant:
+#+filetags: :Trading:Quant:AIForTrading:
 
 * [[id:eac5469b-751c-4dbd-81f4-20b7deb306b3][Time Series Models]]
 * [[id:c2b289cf-3c4f-412a-b1eb-6617d4e8eb1f][Volatility]]

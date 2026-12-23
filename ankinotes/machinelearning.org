@@ -123,3 +123,17 @@ Same parameters: scaling $J$ by a constant does not move the minimum. The $\frac
 
 *** Source
 Linear Regression
+
+** Cost-sensitive classification threshold
+:PROPERTIES:
+:ANKI_NOTE_TYPE: CC Basic
+:END:
+
+*** Front
+In a trading classifier with calibrated win probability $p$, a false positive loses $C_{FP} = \$100$ and a false negative forgoes $C_{FN} = \$20$ (correct decisions have zero error cost). Why can a lower-accuracy model beat a higher-accuracy one, and what is the optimal probability threshold to trade?
+
+*** Back
+Accuracy weights every mistake equally, whereas here one false positive costs as much as five false negatives ($\text{Total cost} = N_{FP}C_{FP} + N_{FN}C_{FN}$). Trade when expected FP cost is below expected FN cost: $(1-p)C_{FP} < p C_{FN} \implies p > \frac{C_{FP}}{C_{FP} + C_{FN}} = \frac{100}{120} \approx 83.3\%$.
+
+*** Source
+Classification Metrics
