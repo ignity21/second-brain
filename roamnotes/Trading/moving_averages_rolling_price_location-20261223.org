@@ -7,11 +7,14 @@
 
 * TOC :TOC_1:
 - [[#intuition][Intuition]]
+- [[#start-from-the-question][Start from the Question]]
 - [[#smoothness-vs-lag][Smoothness vs. Lag]]
+- [[#modeling-level-and-noise][Modeling Level and Noise]]
 - [[#outlier-sensitivity-and-robust-statistics][Outlier Sensitivity and Robust Statistics]]
 - [[#common-moving-average-variants][Common Moving Average Variants]]
 - [[#beyond-averages-rolling-location-summaries][Beyond Averages: Rolling Location Summaries]]
 - [[#choosing-an-estimator][Choosing an Estimator]]
+- [[#my-take][My Take]]
 
 * Intuition
 A price by itself has no scale: knowing a stock trades at $115 says nothing about whether it is cheap or stretched. Because asset prices are non-stationary and can grow by orders of magnitude over time, a full-history average is useless as a benchmark.
@@ -20,7 +23,48 @@ The underlying need is not a "moving average" specifically—it is a *rolling ce
 - separate local price level from bar-to-bar noise, and
 - measure how far the current price $P_t$ has deviated from where it has recently traded.
 
-The Simple Moving Average (SMA) is just one specific estimator for this job: the arithmetic mean, which is optimal under symmetric, light-tailed noise with no outliers—conditions financial prices rarely satisfy.
+The Simple Moving Average (SMA) is just one specific estimator for this job: the arithmetic mean, which is optimal when the level is constant and the noise is independent and roughly normal—conditions financial prices rarely satisfy.
+
+* Start from the Question
+The reference is chosen by the question being asked. Restricting it to a recent window is a modeling assumption, not a fact about markets: old prices stop being informative (keep the window short), yet single prices are noisy (keep it long).
+
+Today's close is $115$:
+
+| Last 5 closes | Mean | Reading of $115$ |
+|---|---|---|
+| 100, 101, 99, 100, 100 | 100 | far above the recent level |
+| 110, 112, 113, 114, 115 | 112.8 | only slightly above |
+
+Even "most representative" depends on how misses are penalized. For =99, 100, 100, 101, 130=: the mean ($106$, a price nothing traded near) minimizes squared error, the median ($100$) minimizes absolute error, and the mode ($100$) maximizes exact hits.
+
+** Questions, References and What They Are For
+| Question | Reference | Research topic | Driver |
+|---|---|---|---|
+| How far from the usual level? | Mean, median | Mean reversion, short-term reversal (Jegadeesh 1990), pairs trading | Sentiment or liquidity shocks may overshoot and come back |
+| Is this price unusual? | Rolling quantiles | Deviation thresholds | Draw the edges of the normal range |
+| Has it broken out of the recent range? | High, low (Donchian) | Trend following (Turtle rules), 52-week high effect (George & Hwang 2004) | Information is absorbed slowly, or the old high acts as an anchor |
+| Given the trend, where should it be now? | Regression endpoint | Time-series momentum, trend regression | Separate the deviation from the trend itself |
+| Where did most volume trade? | POC, Value Area | Disposition effect (Shefrin & Statman 1985), capital gains overhang (Grinblatt & Han 2005), Market Profile (Steidlmayer) | Traded prices leave positions whose holders remember their cost |
+| What is the best forecast for tomorrow? | Latest price | Random walk, efficient markets | The baseline every other reference has to beat |
+
+- *Volume example*: most shares changed hands near $100$ and the price is now $90$. Trapped holders may sell at break-even on a rebound, so $100$ may act as resistance. Large orders also care where liquidity is thick (VWAP is the usual execution benchmark). The disposition effect is well documented; "POC is support/resistance" is mostly practitioner lore and needs a backtest.
+- *Evidence on MA rules*: Brock, Lakonishok & LeBaron (1992) found moving-average and range-breakout rules predictive on about 90 years of Dow data; how much survives costs and data snooping is disputed.
+
+Read any such idea as a chain: *whose behavior → what trace it leaves in prices → which reference measures it → whether data supports it*.
+
+** The Same Deviation, Two Readings
+"Price is above its average" is a fact, not a signal. Betting that the gap closes is mean reversion; betting that it marks a trend is trend following. The holding horizon and data decide.
+
+A stock climbs steadily from $50$ to $80$ over 60 days (about $0.5$ a day). Its 20-day SMA is near $75$, because the SMA sits at the middle of the window, $9.5$ days back: $9.5 \times 0.5 \approx 4.75$. The "$+5$ premium" is almost all lag. Against a regression endpoint ($\approx 80$) the deviation is about zero.
+
+** Rank and Quantile
+Percentile rank maps a price to its position in the window; a quantile maps a percentage back to a price. Rolling quantiles mark when a price is unusual, which a center alone cannot.
+
+If the 10%, 50% and 90% quantiles are =97, 100, 110=:
+- the usual range is $97$–$110$, and its width ($13$) measures dispersion;
+- the range is asymmetric ($+10$ / $-3$), which Bollinger's mean $\pm 2\sigma$ cannot show.
+
+Crossing an edge can be traded either way (revert to the median, or follow the breakout). Neither rank nor quantile looks at time order: a steadily rising series ranks at the top every day. After a regime shift the old edges no longer apply.
 
 * Smoothness vs. Lag
 Every rolling smoother faces an unavoidable trade-off between *noise suppression (smoothness)* and *responsiveness (lag)*:
@@ -28,6 +72,22 @@ Every rolling smoother faces an unavoidable trade-off between *noise suppression
 - *Shorter window or heavier recent weights*: faster reaction at turning points, but more false signals from single-bar noise.
 
 Finite equal-weight windows (SMA) also suffer from the *drop-off effect*: when an unusually high or low bar from $N$ periods ago leaves the window, the average jumps even if today's price did not move. Exponential weighting removes this discrete cliff because old observations decay smoothly rather than dropping out all at once.
+
+Too short a window hugs the price: with $N = 1$ the deviation is always zero. Pick $N$ by the time scale of the deviation being measured. In the steady climb above, going from 20 to 5 days cuts the lag from about $4.75$ to $1$, but (with independent noise) doubles the noise left in the average, which shrinks as $1/\sqrt{N}$.
+
+* Modeling Level and Noise
+Choosing a window and an estimator amounts to assuming how the level moves and what the noise looks like:
+
+$$P_t = \mu_t + \varepsilon_t$$
+
+| Assumption | What follows |
+|---|---|
+| Constant level, independent near-normal noise | Mean; the longer the window the better |
+| Occasional large spikes (fat tails) | Median or another robust estimator |
+| Level follows a random walk, plus noise | EMA (the steady-state Kalman filter) |
+| Level has a trend | Regression endpoint, or estimate level and slope together |
+
+A finite window is justified only because the level moves too: fast level and little noise favor a short window, the opposite a long one. "Noise" has no objective definition: swings of a few days are noise to a months-long trend and the signal to an intraday trader.
 
 * Outlier Sensitivity and Robust Statistics
 The arithmetic mean has a *0% breakdown point*: a single extreme observation—a flash crash, an earnings gap, or a bad tick—can pull the mean arbitrarily far from the bulk of the data. Worse, when price gaps between two trading ranges, the mean can land in an empty price zone where almost no trading actually occurred.
@@ -40,6 +100,8 @@ The arithmetic mean has a *0% breakdown point*: a single extreme observation—a
 | Trimmed mean | Drop top and bottom $p\%$ (e.g., 10% each), average the rest | Uses more data than the median and stays smoother while removing tail pull | Discards extreme bars completely, even when they signal a real regime shift |
 | Winsorized mean | Clamp values beyond quantile bounds (e.g., 5% / 95%) to the boundary before averaging | Preserves the *direction* of an extreme move while capping its distortion | Still shifts slightly on large outliers; requires choosing clip thresholds |
 | Huber / M-estimator | Quadratic loss for small residuals, linear loss for large residuals | Smooth compromise between mean (small noise) and median (large shocks) | Extra scale/cutoff parameter; iterative rather than closed-form |
+
+For where Huber comes from, with charts and a worked example, see [[id:16898c99-fb5e-462d-a8ad-cfc0de99450e][Huber Estimator]].
 
 * Common Moving Average Variants
 Standard moving averages all stay within the weighted-mean family and differ mainly in how they assign weights across time, volume, or market state:
@@ -69,3 +131,9 @@ Reframing the problem from "which moving average?" to "how should we summarize r
 - *Pair center and scale consistently*: a robust center (rolling median) loses much of its outlier protection if paired with a non-robust spread (rolling standard deviation). Pair median with MAD or IQR, or use rolling quantiles directly.
 - *Do not confuse consensus with statistical optimality*: 50- and 200-day SMAs are statistically crude, yet they can still matter in discretionary or crowd-aware trading precisely because other participants watch them.
 - *Separate filtering from signal logic*: changing the smoother changes lag, turnover, and drawdown profile simultaneously—vary one choice at a time on a fixed universe and horizon before concluding an estimator is "better."
+
+* My Take :mine:
+- 滚动均值这类量是一个中间成果：我们要得出的结论受过去一段时间窗口内价格的影响。
+- 「高于均线所以该卖」本质是在做均值回归；反过来说成趋势行情（均线突破）也成立。
+- 窗口很短时反应快，但稳定性差。
+- 这些选择是可以有依据的，抽象地讲就是对噪声建模。

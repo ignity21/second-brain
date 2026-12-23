@@ -1,0 +1,164 @@
+:PROPERTIES:
+:ID:       16898c99-fb5e-462d-a8ad-cfc0de99450e
+:ROAM_ALIASES: "Huber 估计"
+:END:
+#+title: Huber Estimator for Robust Location
+#+filetags: :Math:Statistics:
+
+* TOC :TOC_1:
+- [[#intuition][Intuition]]
+- [[#where-it-comes-from][Where It Comes From]]
+- [[#penalty-and-force][Penalty and Force]]
+- [[#worked-example][Worked Example]]
+- [[#choosing-the-threshold][Choosing the Threshold]]
+- [[#on-a-price-series][On a Price Series]]
+- [[#assumptions-and-misconceptions][Assumptions and Misconceptions]]
+- [[#connections][Connections]]
+
+* Intuition
+不删掉异常值，只限制它能施加的影响：离中心近的数据照常参与，离得远的数据“使的力”封顶。
+
+把求中心想成拔河。每个数据点按偏差 $r = x - \mu$ 把中心往自己那边拉，拉力抵消为零的位置就是估计值：
+- *均值* ：拉力等于偏差，一个离得很远的点能把中心拖走。
+- *中位数* ：每个点只出 1 份力，只看在左边还是右边。
+- *Huber* ：偏差在 $\delta$ 以内时像均值，超出后拉力固定为 $\delta$。
+
+#+begin_src plantuml :file images/huber_force.png
+@startchart
+scale 1400 width
+title 拉力与偏差的关系（δ = 2）
+h-axis [-6, " ", " ", " ", -4, " ", " ", " ", -2, " ", " ", " ", 0, " ", " ", " ", 2, " ", " ", " ", 4, " ", " ", " ", 6]
+v-axis -6 --> 6
+line "均值" [-6, -5.5, -5, -4.5, -4, -3.5, -3, -2.5, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6] #dc2626
+line "中位数" [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] #6b7280
+line "Huber" [-2, -2, -2, -2, -2, -2, -2, -2, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2, 2, 2, 2, 2, 2, 2, 2] #2563eb
+legend top
+@endchart
+#+end_src
+
+#+RESULTS:
+[[file:images/huber_force.png]]
+
+图中中位数在 0 附近的斜线是连点画出来的，实际是在 $r = 0$ 处从 $-1$ 直接跳到 $+1$ 。
+
+* Where It Comes From
+1. 噪声服从正态分布时，均值（最小二乘）是最精确的估计。
+2. 真实数据常常是“大部分正常，混了少量脏的”。John Tukey（1960）指出，只要掺进一点这样的数据，经典估计量的优势就很快消失。
+3. Peter Huber（1964）把它变成一个问题：数据有 $1-\varepsilon$ 来自正态分布，剩下 $\varepsilon$ 来自任意的（对称）分布，哪个估计量在最坏情况下仍然最好？Huber 估计量就是答案。
+
+所以它是从“要防住最坏情况”推导出来的，不是对某批行情拟合出来的。
+
+* Penalty and Force
+三种估计量都在找让总惩罚最小的 $\mu$，区别只在怎么罚偏差。这类“换一个惩罚函数”的估计量统称 M 估计量（M-estimator）。
+
+| 估计量 | 惩罚 $\rho(r)$ | 拉力 $\psi(r) = \rho'(r)$ |
+|---|---|---|
+| 均值 | $r^2/2$ | $r$ |
+| 中位数 | $\lvert r \rvert$ | $\pm 1$ |
+| Huber，$\lvert r \rvert \le \delta$ | $r^2/2$ | $r$ |
+| Huber，$\lvert r \rvert > \delta$ | $\delta(\lvert r \rvert - \delta/2)$ | $\pm\delta$ |
+
+总惩罚最小处导数为零，即 $\sum_i \psi(x_i - \mu) = 0$，这就是上面的“拔河平衡”。Huber 惩罚里的 $-\delta/2$ 只是让两段在 $\lvert r \rvert = \delta$ 处接得上。
+
+#+begin_src plantuml :file images/huber_penalty.png
+@startchart
+scale 1400 width
+title 惩罚与偏差的关系（δ = 2）
+h-axis [-6, " ", " ", " ", -4, " ", " ", " ", -2, " ", " ", " ", 0, " ", " ", " ", 2, " ", " ", " ", 4, " ", " ", " ", 6]
+v-axis 0 --> 18
+line "均值（平方）" [18, 15.12, 12.5, 10.12, 8, 6.12, 4.5, 3.12, 2, 1.12, 0.5, 0.12, 0, 0.12, 0.5, 1.12, 2, 3.12, 4.5, 6.12, 8, 10.12, 12.5, 15.12, 18] #dc2626
+line "中位数（绝对值）" [6, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6] #6b7280
+line "Huber" [10, 9, 8, 7, 6, 5, 4, 3, 2, 1.12, 0.5, 0.12, 0, 0.12, 0.5, 1.12, 2, 3, 4, 5, 6, 7, 8, 9, 10] #2563eb
+legend top
+@endchart
+#+end_src
+
+#+RESULTS:
+[[file:images/huber_penalty.png]]
+
+* Worked Example
+窗口 =99, 100, 100, 101, 130= ，取 $\delta = 2$。均值 $106$，中位数 $100$。
+
+拉力可以改写成权重：$w = \min(1, \delta / \lvert r \rvert)$，估计值就是加权平均。从中位数出发反复“算权重 → 加权平均”（迭代重加权最小二乘，IRLS）：
+
+| 轮次 | 当前中心 | =130= 的权重 | 新的中心 |
+|---|---|---|---|
+| 1 | 100 | 2 / 30 ≈ 0.067 | 100.492 |
+| 2 | 100.492 | 2 / 29.51 ≈ 0.068 | 100.4999 |
+| 3 | 100.4999 | 0.068 | 100.500 |
+
+验算：四个近点的拉力 $-1.5 - 0.5 - 0.5 + 0.5 = -2$ ， =130= 封顶为 $+2$，合力为零。 =130= 换成 =500= ，结果仍是 $100.5$。
+
+#+begin_src python
+import statistics as st
+
+def huber(x, delta=None):
+    if delta is None:  # 阈值随窗口自身的波动走
+        med = st.median(x)
+        delta = 1.345 * 1.4826 * st.median(abs(v - med) for v in x)
+    mu = st.median(x)
+    if delta == 0:
+        return mu
+    for _ in range(1000):
+        w = [min(1, delta / abs(v - mu)) if v != mu else 1 for v in x]
+        new = sum(a * v for a, v in zip(w, x)) / sum(w)
+        if abs(new - mu) < 1e-9:
+            break
+        mu = new
+    return new
+
+print(round(huber([99, 100, 100, 101, 130], delta=2), 3))  # 100.5
+print(round(huber([99, 100, 100, 101, 130]), 3))           # 100.499
+#+end_src
+
+* Choosing the Threshold
+$\delta$ 决定“多远算远”：很大时退化成均值，趋近 $0$ 时趋近中位数。常用设法是按当前数据的波动来定：
+
+$$\delta = 1.345\,\hat\sigma, \qquad \hat\sigma = 1.4826 \times \mathrm{MAD}, \qquad \mathrm{MAD} = \mathrm{median}\,\lvert x_i - \mathrm{median}(x) \rvert$$
+
+- MAD 是“典型偏差”，本身不怕极端值；乘 $1.4826$ 后在正态数据上与标准差可比。
+- $1.345$ 是按“数据干净时仍有约 95% 效率”选的：要达到同样精度，只比均值多需要约 5% 的数据。
+- 滚动使用时每个窗口重算 $\delta$，波动变大它自动放宽；固定的只是倍数。
+- 窗口里一半以上的值相同时 MAD 为 $0$，上面的代码退回中位数。
+
+它比另外两个好多少，看估计量的方差（越小越准；大样本、$\sigma = 1$ 且尺度已知，1.00 是干净数据上的均值）：
+
+| 数据 | 均值 | 中位数 | Huber（1.345） |
+|---|---|---|---|
+| 纯正态 | 1.00 | 1.57 | 1.05 |
+| 掺 10% 波动为 3 倍的数据 | 1.80 | 1.80 | 1.30 |
+
+* On a Price Series
+5 根 K 线的滚动窗口（人造数据）：第 9 天插针到 130，第 16 天起水平从 100 跳到 110。
+
+#+begin_src plantuml :file images/huber_rolling_spike_jump.png
+@startchart
+scale 1400 width
+title 5 日滚动中心：插针与台阶
+h-axis [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+v-axis 98 --> 112
+line "均值" [100.2, 100.2, 99.8, 100, 106, 105.8, 106, 106, 106, 100.2, 100.2, 102, 104.4, 106.2, 108, 110.2, 110.2, 109.8, 110] #dc2626
+line "中位数" [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 101, 109, 110, 110, 110, 110, 110] #6b7280
+line "Huber" [100.2, 100.2, 99.8, 100, 100.5, 100, 100.5, 100.5, 100.5, 100.2, 100.2, 100.5, 101.66, 107.34, 109.5, 110.2, 110.2, 109.8, 110] #2563eb
+legend top
+@endchart
+#+end_src
+
+#+RESULTS:
+[[file:images/huber_rolling_spike_jump.png]]
+
+- *插针* ：均值被抬到 106，并持续 5 天直到它移出窗口；中位数不动，Huber 最多到 100.5。
+- *台阶* ：均值每天走 2；Huber 前两天压住（100.5、101.7），第三天起跟上。抗插针的代价就是对真变化慢一两拍。
+
+拖动插针高度和阈值看变化：[[file:demos/huber_estimator.html][Huber 拔河与滚动窗口演示]]
+
+* Assumptions and Misconceptions
+- *不识别真假* ：只按偏离大小限幅。错价和重新定价在它眼里一样。
+- *不是删除* ：远处的点仍有 $\delta$ 那么大的拉力。
+- *脏数据要大致对称* ：总在同一侧的极端值会带来偏差。
+- *小窗口优势打折* ：效率表是大样本结论，价格序列前后相关，也不满足独立假设。
+- *能防插针不等于能赚钱* ：倍数和窗口若按回测收益来挑，同样会过拟合，要看邻近参数和样本外。
+
+* Connections
+- MAD 和分位数见 [[id:925a0f11-b567-4e43-a9a7-41006a814c33][Descriptive Statistics]]。
+- 同样的惩罚函数用在回归上是 Huber 回归，用在模型训练上是 Huber loss。
