@@ -1,0 +1,41 @@
+:PROPERTIES:
+:ID:       be901679-f60f-43b4-913a-1414209242e5
+:ROAM_ALIASES: "GCSE 提示词框架"
+:END:
+#+title: The GCSE Framework for Writing Prompts
+#+filetags: :LLM:Prompt:
+
+* The Four Elements
+A vague prompt gets back questions or a generic answer, because the model has to guess what you left out. GCSE names what to add. Use it to write a new prompt or to check a draft; it is guidance, not a form to fill in.
+
+| Element | What to write | If it is missing |
+|---|---|---|
+| *Goal* | The outcome you want, not just the topic | The answer is about the right subject but doesn't do the job |
+| *Context* | What the model needs but can't guess: situation, audience, constraints | It assumes a typical situation instead of yours |
+| *Source* | The real material to work from | It fills in with generic or invented content |
+| *Expectations* | What the finished answer looks like: length, tone, format | You get its default length and shape |
+
+Context and Source are easy to mix up: Context is the background that shapes the answer, Source is the material the answer is made from.
+
+* Example: Agenda for a Team Sync
+Without GCSE, the prompt is only the first line: "Help me write the agenda for Thursday's team sync." The rest is what the framework adds:
+
+| Element | Prompt text |
+|---|---|
+| Goal | I want a focused agenda that gets our 30-minute Thursday sync through every item and out on time. |
+| Context | It's the whole product team — our eng, design, and support leads — and we meet weekly to align on priorities and unblock each other. |
+| Source | This week: the pricing doc still unsigned after three weeks, the checkout launch slipping past this Friday's target, and the second-designer hire down to its final two. |
+| Expectations | Five items max, in priority order, each timeboxed to fit the 30 minutes, with an owner named for each. |
+
+Source does the most work here: without the three real issues, no model could produce more than a template agenda. The prompt still has a gap, since it asks for owners but names nobody; the model has to ask, guess, or fall back on roles.
+
+* When to Use It
+- *Skip it* for quick questions and simple tasks; they usually work as typed.
+- *Use it* when the task depends on details the model can't guess, has several parts or constraints, or the first answer came back generic.
+- When a complete prompt still gives poor results, the prompt is no longer the likely cause; then consider [[id:5147c72c-e527-4250-b57f-5d5e7e80215b][a larger model or a higher effort level]].
+
+* Prompting Habits
+- *Treat the first answer as a draft.* Refine it in the same conversation, where the context is already in place.
+- *Say why.* A reason is Context in one line, and lets the model handle cases the instruction didn't cover.
+- *Show an example.* The model matches a sample more closely than a description of one. It may also copy incidental features, so pick a sample whose length and tone you want too.
+- *Let it ask.* Invite questions before it begins, especially when you aren't sure what is missing.
