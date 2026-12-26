@@ -10,3 +10,4 @@
 * [[id:5147c72c-e527-4250-b57f-5d5e7e80215b][Model Size vs Effort Level]]
 * [[id:be901679-f60f-43b4-913a-1414209242e5][GCSE Prompt Framework]]
 * [[id:bf335931-f1cd-49f4-b0d7-07dc0827e190][Web Search and Research in Claude]]
+* [[id:8f952e06-2adc-4732-91b9-9949264678b7][Claude Artifacts]]

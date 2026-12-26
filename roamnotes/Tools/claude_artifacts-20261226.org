@@ -1,0 +1,42 @@
+:PROPERTIES:
+:ID:       8f952e06-2adc-4732-91b9-9949264678b7
+:ROAM_ALIASES: "Claude Artifacts 类型与用法"
+:END:
+#+title: Claude Artifacts: When to Use Them and Which Type
+#+filetags: :LLM:
+
+* When to Make One
+An artifact is a work product kept outside the chat. It is worth making when the result is substantial, likely to be reused, and stands on its own; otherwise a chat reply is enough.
+
+- Claude often makes one unprompted. If it doesn't, name the type and its shape, and point it at the material, as with Source in the [[id:be901679-f60f-43b4-913a-1414209242e5][GCSE framework]].
+- Claude Code can publish artifacts too, for example an interactive page built from a note. A new one is private until you share it.
+- Use artifacts for things to show or interact with; long-term knowledge stays in org-roam. Two copies of the same content drift apart.
+
+* Types and Ideas
+Types available on my account on 2026-12-26; the set keeps growing. The ideas are starting points, not limits.
+
+| Type | Good for | Ideas |
+|---|---|---|
+| *Docs* | Text that people keep editing and sharing | Report, proposal, plan, memo, resume |
+| *Slides* | Presenting | Tech talk, project review, a deck built from an existing Doc |
+| *Sheets* | Tables with formulas that people fill in | Budget, tracker, comparison matrix |
+| *Data* | Charts and metrics, from live queries, files, or saved numbers | KPI dashboard, recurring report, backtest results |
+| *Whiteboard* | Arranging ideas on a shared canvas | Brainstorm, architecture sketch, retro board |
+| *Design* | Visual work on a canvas | UI mockup, landing page, poster, one-pager |
+| *Design System* | A brand reference that later designs build on | Colors, type scale, component guidelines |
+| *3D Builds* | Physical objects | Printable part, laser-cut file, build plan with cut list |
+| Custom page | Anything no type covers | Interactive explainer, calculator, small game |
+
+There are also phone widget types (beta), for a Home Screen widget on iPhone or Android.
+
+* Match the Edit to the Change
+| Change | How |
+|---|---|
+| Typo or small fix | Edit it directly |
+| One passage or slide | Comment to Claude on that part |
+| Overall structure or tone | Ask in the conversation |
+
+The first two leave the rest untouched, so prefer them once most of the artifact is right.
+
+* Check Before Sharing
+Polished layout says nothing about accuracy. Check facts and figures the same way as in [[id:bf335931-f1cd-49f4-b0d7-07dc0827e190][answers from web search]].
