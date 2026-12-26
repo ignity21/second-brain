@@ -1,0 +1,21 @@
+:PROPERTIES:
+:ID:       bf335931-f1cd-49f4-b0d7-07dc0827e190
+:ROAM_ALIASES: "Claude 联网搜索与研究"
+:END:
+#+title: Web Search, Web Fetch, and Research in Claude
+#+filetags: :LLM:
+
+* Why Search at All
+A model's knowledge stops at its training cutoff, a date that differs per model. Anything that may have changed since then has to come from the live web.
+
+* Which One to Use
+| Mode | Use it when | How it starts | Cost |
+|---|---|---|---|
+| *Web search* | The answer is current, fast-moving, or date-sensitive | Claude decides; say "search the web" to make sure | Low |
+| *Web fetch* | You already know the page and want all of it read, not a snippet | Paste the URL and ask Claude to read it | Grows with page length |
+| *Research* | One search can't cover the question; it needs many that build on each other | You choose it; not on every plan | Highest; usually takes a few minutes |
+
+* Checking the Answer
+- *No citations means probably no search.* If the topic may have changed, ask for a search before relying on the answer.
+- *A citation is a starting point, not a guarantee.* When the claim matters, open the source and confirm it says what Claude reported.
+- *Ask for multiple sources* when a claim is worth cross-checking.
