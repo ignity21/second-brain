@@ -31,6 +31,7 @@
   rg -n '^Status:' .agents/tasks/ | rg -v 'Status: Complete'
   ```
 - 仓库级 skills 放 `.agents/skills/<name>/SKILL.md`。撰写、整理或改写笔记内容时用 `cc-note-writing` skill；创建或修改 Anki 卡片时用 `anki-cards` skill；用户说「处理收件箱」或要从 `inbox/` 材料提取笔记时用 `inbox-processing` skill；建或改学习路径、用户在本库里学习或复习（「继续 <主题> 路径」「考我」）时用 `learning-path` skill；改笔记站前端、发布脚本或工作流，以及推送后确认部署时用 `notes-site` skill；修改 `AGENTS.md`、`CLAUDE.md` 或 `.agents/skills/` 下的指导内容时用 `cc-agent-instructions` skill（用户级）。
+- 讲解时需要图示才能讲清，或用户说「画出来」时，读取 `~/.claude/skills/show-me/SKILL.md` 并照做，不用等用户输入 `/show-me`（该 skill 设为手动触发，读文件即可；本库授权这样用）。
 
 ## 入库原则
 
