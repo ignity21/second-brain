@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "Claude Artifacts 类型与用法"
 :END:
 #+title: Claude Artifacts: When to Use Them and Which Type
-#+filetags: :LLM:
+#+filetags: :LLM:Claude:
 
 * When to Make One
 An artifact is a work product kept outside the chat. It is worth making when the result is substantial, likely to be reused, and stands on its own; otherwise a chat reply is enough.

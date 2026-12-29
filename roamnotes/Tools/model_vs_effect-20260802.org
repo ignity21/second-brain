@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "模型与努力程度的选择"
 :END:
 #+title: Choosing LLM Model Size vs Effort Level
-#+filetags: :LLM:Agent:
+#+filetags: :LLM:Agent:Claude:
 
 
 * TOC :TOC_2:

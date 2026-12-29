@@ -3,7 +3,7 @@
 :ROAM_ALIASES: "Claude 联网搜索与研究"
 :END:
 #+title: Web Search, Web Fetch, and Research in Claude
-#+filetags: :LLM:
+#+filetags: :LLM:Claude:
 
 * Why Search at All
 A model's knowledge stops at its training cutoff, a date that differs per model. Anything that may have changed since then has to come from the live web.
